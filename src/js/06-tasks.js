@@ -7,7 +7,6 @@ const TasksView = {
   render(pane) {
     const courses = Store.scoped('courses');
     const courseById = Object.fromEntries(courses.map(c => [c.id, c]));
-    const rooms = Store.scoped('chatRooms');
     const audits = Store.scoped('auditLogs');
     let tasks = Store.scoped('tasks');
 
@@ -61,7 +60,6 @@ const TasksView = {
         const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
         const doneSubs = subs.filter(s => s.done).length;
         const hasIm = Boolean(t.imTitle || t.imUrl || t.imNotes);
-        const boundRoom = rooms.find(r => r.taskId === t.id);
         const auditCount = audits.filter(a => a.entityType === 'task' && a.entityId === t.id).length;
         const canEdit = typeof RBAC === 'undefined' || t.scope !== 'section' || RBAC.can('editCourse', t.courseId);
 
@@ -87,12 +85,11 @@ const TasksView = {
 
               <div class="row-gap" style="margin-top:8px;flex-wrap:wrap">
                 ${hasIm ? `<button class="badge cyan" data-tim="${t.id}" type="button">${iconSvg('file', 11)} IM</button>` : ''}
-                ${boundRoom ? `<button class="badge emerald" data-tchat="${boundRoom.id}" type="button">${iconSvg('chat', 11)} Group Chat</button>` : ''}
                 ${auditCount > 0 ? `<button class="badge amber" data-taudit="${t.id}" type="button">${iconSvg('history', 11)} Updated (${auditCount})</button>` : ''}
                 ${!canEdit && t.scope === 'section'
                   ? `<button class="badge" data-tsuggest="${t.id}" type="button">${iconSvg('alert', 11)} Suggest Fix</button>`
                   : `<button class="badge" data-tedit="${t.id}" type="button">${iconSvg('edit', 11)} Edit</button>`}
-                ${t.activityType === 'Project' && !boundRoom && RBAC.can('groupings', t.courseId)
+                ${t.activityType === 'Project' && RBAC.can('groupings', t.courseId)
                   ? `<button class="badge" data-tgroup="${t.id}" type="button">${iconSvg('shuffle', 11)} Groupings</button>` : ''}
               </div>
             </div>
@@ -127,7 +124,6 @@ const TasksView = {
       };
     });
     pane.querySelectorAll('[data-tim]').forEach(b => { b.onclick = () => this.openQuickImViewer(b.dataset.tim); });
-    pane.querySelectorAll('[data-tchat]').forEach(b => { b.onclick = () => Modules.openChatRoom && Modules.openChatRoom(b.dataset.tchat); });
     pane.querySelectorAll('[data-taudit]').forEach(b => { b.onclick = () => Modules.openAuditForEntity && Modules.openAuditForEntity('task', b.dataset.taudit); });
     pane.querySelectorAll('[data-tgroup]').forEach(b => {
       b.onclick = () => {

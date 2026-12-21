@@ -39,10 +39,7 @@ const Dashboard = {
     const stripIso = DateUtil.addDays(todayIso, this.selectedOffset);
     const stripClasses = ScheduleEngine.getDaySchedule(stripIso, semId);
     const days7 = Array.from({ length: 7 }, (_, i) => DateUtil.addDays(todayIso, i - 1));
-    const rooms = Store.scoped('chatRooms');
-    const activeProjects = pendingTasks.filter(t =>
-      (Array.isArray(t.subtasks) && t.subtasks.length > 0) || rooms.some(r => r.taskId === t.id)
-    );
+    const activeProjects = pendingTasks.filter(t => Array.isArray(t.subtasks) && t.subtasks.length > 0);
 
     const attendance = Store.scoped('attendance');
     let worstAbs = null;
@@ -58,20 +55,20 @@ const Dashboard = {
 
     pane.innerHTML = `
       ${isFreshPersonal ? `
-        <div class="hero-card">
+        <div class="welcome-teal-card">
           <div class="hero-card-bg-art"></div>
           <div style="position:relative;z-index:1">
-            <div class="row-gap" style="margin-bottom:8px">
-              <img src="${BRAND_ICON_URI}" width="34" height="34" alt="Cenisco" style="border-radius:9px" />
+            <div class="row-gap" style="margin-bottom:9px">
+              <img src="${BRAND_ICON_URI}" width="38" height="38" alt="Cenisco" style="border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.22)" />
               <div>
-                <strong style="font-size:15px">Welcome to Cenisco</strong>
-                <div class="muted-xs">100% offline-first academic manager</div>
+                <strong style="font-size:16px;color:#fff;display:block">Welcome to Cenisco</strong>
+                <div class="welcome-teal-sub">Centralized Iskolar · Offline-first academic hub</div>
               </div>
             </div>
-            <div class="muted" style="margin-bottom:12px">Start by adding your courses for this semester or joining your class section code.</div>
+            <div class="welcome-teal-body">Import your class schedule from a photo or file, add your courses, or host/join your section to get started.</div>
             <div class="grid-2">
-              <button class="btn-primary btn-sm" id="btnOnbCourse" type="button">${iconSvg('plus', 14)} Add Course</button>
-              <button class="btn-ghost btn-sm" id="btnOnbSection" type="button">Join Section</button>
+              <button class="welcome-btn-solid" id="btnOnbImport" type="button">${iconSvg('camera', 14)} Import Schedule</button>
+              <button class="welcome-btn-glass" id="btnOnbSection" type="button">${iconSvg('users', 14)} Section Hub</button>
             </div>
           </div>
         </div>
@@ -81,13 +78,13 @@ const Dashboard = {
         <div class="hero-card-bg-art"></div>
         <div style="position:relative;z-index:1">
           <div class="row-between">
-            <span class="badge ${heroStatus === 'Happening Now' ? 'emerald' : ''}">${iconSvg('clock', 12)} ${escHtml(heroStatus)}</span>
+            <span class="badge ${heroStatus === 'Happening Now' ? 'teal' : ''}">${iconSvg('clock', 12)} ${escHtml(heroStatus)}</span>
             <span class="muted-xs">${DateUtil.shortDay(todayIso)}, ${DateUtil.formatShort(todayIso)}</span>
           </div>
           ${heroClass ? `
             <div style="margin-top:10px">
               <div class="row-gap">
-                <span class="dot" style="background:${escHtml(heroCourse?.accentColor || 'var(--emerald)')}"></span>
+                <span class="dot" style="background:${escHtml(heroCourse?.accentColor || 'var(--teal-bright)')}"></span>
                 <strong style="font-size:16px" class="truncate">${escHtml(heroCourse?.code || 'Class')} · ${escHtml(heroCourse?.title || '')}</strong>
               </div>
               <div class="muted" style="margin-top:3px">
@@ -103,12 +100,12 @@ const Dashboard = {
           ` : `
             <div style="margin-top:10px">
               <strong style="font-size:16px">Clear Schedule Ahead</strong>
-              <div class="muted" style="margin-top:2px">${pendingTasks.length ? `${pendingTasks.length} pending activities in your queue.` : 'Tap + below to add courses, classes, or tasks.'}</div>
+              <div class="muted" style="margin-top:2px">${pendingTasks.length ? `${pendingTasks.length} pending activities in your queue.` : 'Tap + on the bottom right to add courses, classes, or tasks.'}</div>
             </div>
           `}
           <div class="hero-stats">
             <div><div class="hero-stat-val">${dueToday}</div><div class="hero-stat-lbl">Due Today</div></div>
-            <div><div class="hero-stat-val" style="color:var(--emerald-text)">${gwaInfo.gwa || '—'}</div><div class="hero-stat-lbl">Term GWA</div></div>
+            <div><div class="hero-stat-val" style="color:var(--teal-text)">${gwaInfo.gwa || '—'}</div><div class="hero-stat-lbl">Term GWA</div></div>
             <div><div class="hero-stat-val">${subPct !== null ? `${subPct}%` : pendingTasks.length}</div><div class="hero-stat-lbl">${subPct !== null ? 'Milestones' : 'Pending'}</div></div>
           </div>
         </div>
@@ -135,7 +132,7 @@ const Dashboard = {
             const isCan = s.status === 'cancelled';
             return `<button class="mini-class-card ${isCan ? 'is-cancelled' : ''}" data-open-occ="${s.sessionId}|${stripIso}|${s.originalDate || stripIso}" type="button">
               <div class="row-between">
-                <span class="row-gap"><span class="dot" style="background:${escHtml(c?.accentColor || 'var(--emerald)')}"></span><strong style="font-size:12.5px">${escHtml(c?.code || 'Class')}</strong></span>
+                <span class="row-gap"><span class="dot" style="background:${escHtml(c?.accentColor || 'var(--teal-bright)')}"></span><strong style="font-size:12.5px">${escHtml(c?.code || 'Class')}</strong></span>
                 ${s.status === 'rescheduled' ? '<span class="badge amber">Moved</span>' : isCan ? '<span class="badge red">Cancelled</span>' : ''}
               </div>
               <div class="muted-xs ${isCan ? 'strike' : ''}" style="margin-top:5px">${DateUtil.format12h(s.startTime)} – ${DateUtil.format12h(s.endTime)}</div>
@@ -183,17 +180,14 @@ const Dashboard = {
             const subs = Array.isArray(p.subtasks) ? p.subtasks : [];
             const done = subs.filter(s => s.done).length;
             const nextStep = subs.find(s => !s.done);
-            const boundRoom = rooms.find(r => r.taskId === p.id);
             return `<button class="proj-card" data-proj-id="${p.id}" type="button">
               <div class="row-between">
                 <strong class="truncate" style="font-size:13px">${escHtml(p.title)}</strong>
-                ${boundRoom ? '<span class="badge emerald">Chat</span>' : ''}
+                <span class="badge teal">${Math.round((done / subs.length) * 100)}%</span>
               </div>
               <div class="muted-xs truncate" style="margin-top:4px">${nextStep ? `Next: ${escHtml(nextStep.title)}` : 'Ready for review'}</div>
-              ${subs.length > 0 ? `
-                <div class="prog-track"><div class="prog-fill" style="width:${Math.round((done / subs.length) * 100)}%"></div></div>
-                <div class="muted-xs" style="margin-top:4px">${done}/${subs.length} completed</div>
-              ` : ''}
+              <div class="prog-track"><div class="prog-fill" style="width:${Math.round((done / subs.length) * 100)}%"></div></div>
+              <div class="muted-xs" style="margin-top:4px">${done}/${subs.length} completed</div>
             </button>`;
           }).join('')}
         </div>
@@ -203,7 +197,7 @@ const Dashboard = {
       <div class="bento-2">
         <button class="bento-card" id="btnPulseGrades" type="button">
           <div class="muted-xs">Grade Watch</div>
-          <div style="font-size:20px;font-weight:700;margin-top:4px;color:var(--emerald-text)">${gwaInfo.gwa || '—'}</div>
+          <div style="font-size:20px;font-weight:700;margin-top:4px;color:var(--teal-text)">${gwaInfo.gwa || '—'}</div>
           <div class="muted-xs truncate" style="margin-top:4px">${gwaInfo.lowestCourse ? `Watch: ${escHtml(gwaInfo.lowestCourse.course.code)} (${gwaInfo.lowestCourse.pct}%)` : 'Add scores in Courses'}</div>
         </button>
         <button class="bento-card" id="btnPulseAttend" type="button">
@@ -227,8 +221,8 @@ const Dashboard = {
       </div>
     `;
 
-    const onbC = pane.querySelector('#btnOnbCourse');
-    if (onbC) onbC.onclick = () => Modules.openCourseForm && Modules.openCourseForm(null);
+    const onbI = pane.querySelector('#btnOnbImport');
+    if (onbI) onbI.onclick = () => Modules.openImportSchedule && Modules.openImportSchedule();
     const onbS = pane.querySelector('#btnOnbSection');
     if (onbS) onbS.onclick = () => Modules.openSectionHub && Modules.openSectionHub();
 
@@ -261,9 +255,8 @@ const Dashboard = {
     });
     pane.querySelectorAll('[data-proj-id]').forEach(b => {
       b.onclick = () => {
-        const room = rooms.find(r => r.taskId === b.dataset.projId);
-        if (room && Modules.openChatRoom) Modules.openChatRoom(room.id);
-        else UI.switchTab(2);
+        const t = Store.state.tasks.find(x => x.id === b.dataset.projId);
+        if (t && Modules.openTaskForm) Modules.openTaskForm(t);
       };
     });
     pane.querySelector('#btnTogglePin').onclick = () => { this.pinExpanded = !this.pinExpanded; this.render(pane); };

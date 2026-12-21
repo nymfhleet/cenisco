@@ -4,6 +4,7 @@ const Modules = {
   onQuickAdd: null,
   onOpenSemesterManager: null,
   openAddSession: null,
+  openImportSchedule: null,
   openTaskForm: null,
   openQuickImViewer: null,
   openCourseForm: null,
@@ -12,8 +13,6 @@ const Modules = {
   openAuditForEntity: null,
   openSuggestCorrection: null,
   openGroupings: null,
-  openChatHub: null,
-  openChatRoom: null,
   openSyncHub: null,
   openSmartPaste: null,
   openFocusTimer: null,
@@ -63,7 +62,7 @@ const UI = {
     document.querySelectorAll('.dock-btn').forEach((btn, idx) => {
       const isAct = idx === this.activeTab;
       btn.classList.toggle('active', isAct);
-      btn.innerHTML = iconSvg(map[idx], 21, isAct);
+      btn.innerHTML = iconSvg(map[idx], 22, isAct);
     });
   },
 
@@ -120,8 +119,20 @@ const UI = {
     this.renderTab(this.activeTab);
   },
 
+  clearDrawerDragStyles() {
+    const drawer = document.getElementById('drawer');
+    const stage = document.getElementById('appStage');
+    const scrim = document.getElementById('drawerScrim');
+    [drawer, stage, scrim].forEach(el => {
+      el.classList.remove('drawer-dragging');
+      el.style.transform = '';
+      el.style.opacity = '';
+    });
+  },
+
   setDrawer(open) {
     this.closePopover();
+    this.clearDrawerDragStyles();
     this.drawerOpen = open;
     if (open && Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
     document.getElementById('drawer').classList.toggle('open', open);
@@ -129,7 +140,6 @@ const UI = {
     document.getElementById('drawerScrim').classList.toggle('open', open);
   },
 
-  // Toggleable inline auto-flipping popover (tapping same anchor closes it cleanly)
   openPopover(anchorEl, items, onSelect) {
     if (this.activePopover && this.activePopoverAnchor === anchorEl) {
       this.closePopover();
@@ -309,11 +319,11 @@ const UI = {
     });
     el.addEventListener('pointermove', (e) => {
       if (!active) return;
-      const dx = e.clientX - sx, dy = Math.max(0, e.clientY - sy);
-      if (!dragged && (Math.abs(dx) > 6 || dy > 6)) dragged = true;
+      const dx = e.clientX - sx, dy = Math.min(0, e.clientY - sy);
+      if (!dragged && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) dragged = true;
       if (dragged) {
         el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-        el.style.opacity = String(Math.max(0.25, 1 - (Math.abs(dx) + dy) / 220));
+        el.style.opacity = String(Math.max(0.25, 1 - (Math.abs(dx) + Math.abs(dy)) / 200));
       }
     });
     const finish = (e) => {
@@ -323,7 +333,7 @@ const UI = {
       const dx = e.clientX - sx, dy = e.clientY - sy;
       const dt = Math.max(1, Date.now() - startT);
       const vx = Math.abs(dx) / dt;
-      if (dragged && (Math.abs(dx) > 65 || dy > 36 || vx > 0.55)) {
+      if (dragged && (Math.abs(dx) > 60 || dy < -28 || vx > 0.55)) {
         this.hideToast();
       } else {
         el.style.transform = 'translate3d(0,0,0)';
@@ -363,35 +373,118 @@ const UI = {
       });
     };
 
+    // Unified 1:1 Finger-Tracking Gesture Engine:
+    // - Left-edge swipe (sx <= 40px) slides sidebar smoothly from ANY tab
+    // - On Dashboard (tab 0), swiping right from ANYWHERE slides sidebar smoothly
+    // - When sidebar is open, swiping left anywhere slides sidebar smoothly closed
+    // - Otherwise, horizontal swipes live-peek between tabs
+    const shell = document.getElementById('viewportShell');
+    const drawer = document.getElementById('drawer');
+    const stage = document.getElementById('appStage');
+    const scrim = document.getElementById('drawerScrim');
     const vp = document.getElementById('tabViewport');
     const track = document.getElementById('tabTrack');
-    let sx = 0, sy = 0, lock = null;
-    vp.addEventListener('touchstart', (e) => {
-      if (e.touches.length !== 1 || e.target.closest('[data-hscroll]')) return;
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY; lock = null;
+
+    let sx = 0, sy = 0, startT = 0, mode = null, startedInHScroll = false, lastProgress = 0;
+
+    const getDrawerWidth = () => drawer.getBoundingClientRect().width || 310;
+    const applyDrawerProgress = (p) => {
+      const clamped = Math.max(0, Math.min(1, p));
+      lastProgress = clamped;
+      const w = getDrawerWidth();
+      stage.style.transform = `translate3d(${clamped * w}px, 0, 0)`;
+      drawer.style.transform = `translate3d(${-24 * (1 - clamped)}%, 0, 0)`;
+      drawer.style.opacity = String(0.4 + 0.6 * clamped);
+      scrim.style.opacity = String(clamped);
+    };
+
+    shell.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      if (this.sheetOpen || this.entryOpen || this.subOpen || this.calcOpen) { mode = 'blocked'; return; }
+      if (e.target.closest('#undoToast') || e.target.closest('input[type="range"]')) { mode = 'blocked'; return; }
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      startT = Date.now();
+      mode = null;
+      startedInHScroll = Boolean(e.target.closest('[data-hscroll]'));
     }, { passive: true });
-    vp.addEventListener('touchmove', (e) => {
-      if (lock === 'v') return;
-      const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (!lock && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-        lock = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
-        if (lock === 'h' && this.activeTab === 0 && dx > 0 && sx < 34) {
-          lock = 'v'; this.setDrawer(true); return;
+
+    shell.addEventListener('touchmove', (e) => {
+      if (mode === 'blocked' || mode === 'v' || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - sx;
+      const dy = e.touches[0].clientY - sy;
+
+      if (!mode) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx) * 1.15) { mode = 'v'; return; }
+
+        if (this.drawerOpen) {
+          if (dx < 0) {
+            mode = 'drawer-close';
+            [drawer, stage, scrim].forEach(el => el.classList.add('drawer-dragging'));
+          } else {
+            mode = 'v'; return;
+          }
+        } else {
+          const fromLeftEdge = sx <= 40;
+          const fromDashboardRight = this.activeTab === 0 && dx > 0 && !startedInHScroll;
+          if ((fromLeftEdge && dx > 0) || fromDashboardRight) {
+            mode = 'drawer-open';
+            if (Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
+            [drawer, stage, scrim].forEach(el => el.classList.add('drawer-dragging'));
+          } else if (!startedInHScroll && e.target.closest('#tabViewport')) {
+            mode = 'tab';
+            track.classList.add('dragging');
+          } else {
+            mode = 'v'; return;
+          }
         }
       }
-      if (lock === 'h') {
-        track.classList.add('dragging');
+
+      if (mode === 'drawer-open') {
+        applyDrawerProgress(dx / getDrawerWidth());
+      } else if (mode === 'drawer-close') {
+        applyDrawerProgress(1 + (dx / getDrawerWidth()));
+      } else if (mode === 'tab') {
+        // If user starts dragging left on tab 0 then reverses right past 0, smoothly transition to drawer-open
+        if (this.activeTab === 0 && dx > 0) {
+          track.classList.remove('dragging');
+          track.style.transform = 'translate3d(0%, 0, 0)';
+          mode = 'drawer-open';
+          if (Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
+          [drawer, stage, scrim].forEach(el => el.classList.add('drawer-dragging'));
+          applyDrawerProgress(dx / getDrawerWidth());
+          return;
+        }
         const base = -(this.activeTab * vp.clientWidth);
-        track.style.transform = `translate3d(${base + dx}px, 0, 0)`;
+        const maxDrag = this.activeTab === 3 && dx < 0 ? dx * 0.25 : dx;
+        track.style.transform = `translate3d(${base + maxDrag}px, 0, 0)`;
       }
     }, { passive: true });
-    vp.addEventListener('touchend', (e) => {
-      if (lock !== 'h') return;
-      const dx = e.changedTouches[0].clientX - sx;
-      if (dx < -55 && this.activeTab < 3) this.switchTab(this.activeTab + 1);
-      else if (dx > 55 && this.activeTab > 0) this.switchTab(this.activeTab - 1);
-      else this.switchTab(this.activeTab);
-    });
+
+    const endTouch = (e) => {
+      if (!mode || mode === 'v' || mode === 'blocked') { mode = null; return; }
+      const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : sx;
+      const dx = endX - sx;
+      const dt = Math.max(1, Date.now() - startT);
+      const vx = dx / dt;
+
+      if (mode === 'drawer-open') {
+        const shouldOpen = lastProgress > 0.28 || vx > 0.35;
+        this.setDrawer(shouldOpen);
+      } else if (mode === 'drawer-close') {
+        const shouldStayOpen = lastProgress > 0.72 && vx > -0.35;
+        this.setDrawer(shouldStayOpen);
+      } else if (mode === 'tab') {
+        if ((dx < -55 || vx < -0.45) && this.activeTab < 3) this.switchTab(this.activeTab + 1);
+        else if ((dx > 55 || vx > 0.45) && this.activeTab > 0) this.switchTab(this.activeTab - 1);
+        else this.switchTab(this.activeTab);
+      }
+      mode = null;
+    };
+
+    shell.addEventListener('touchend', endTouch, { passive: true });
+    shell.addEventListener('touchcancel', endTouch, { passive: true });
   },
 
   bindArchiveRestore() {

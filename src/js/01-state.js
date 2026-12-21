@@ -23,15 +23,13 @@ function createBlankWorkspace() {
     attendance: [],
     pinnedNotes: {},
     section: {
-      joined: false, name: '', joinCode: '', inboundEmail: '',
+      joined: false, name: '', program: '', joinCode: '', inboundEmail: '',
       crossSubjectCodes: [], activeRole: 'section_admin', beadleCourseId: null, currentUserId: 'mem_me'
     },
     roster: [],
     auditLogs: [],
     suggestions: [],
     groupingRuns: [],
-    chatRooms: [],
-    chatMessages: [],
     sync: {
       icsSubscriptions: [], classroomConnected: false,
       liteCommuteMode: false, profMode: false, lastSyncAt: null, conflicts: []
@@ -45,9 +43,13 @@ const AppMeta = (() => {
   try {
     const raw = StorageAdapter.get(STORAGE_KEY_META);
     const parsed = raw ? JSON.parse(raw) : {};
-    return { theme: parsed.theme === 'light' ? 'light' : 'dark', noAnim: Boolean(parsed.noAnim), otaRepo: String(parsed.otaRepo || ''), otaToken: String(parsed.otaToken || '') };
+    return {
+      theme: parsed.theme === 'light' ? 'light' : 'dark',
+      noAnim: Boolean(parsed.noAnim),
+      otaRepo: DEFAULT_OTA_REPO
+    };
   } catch {
-    return { theme: 'dark', noAnim: false, otaRepo: '', otaToken: '' };
+    return { theme: 'dark', noAnim: false, otaRepo: DEFAULT_OTA_REPO };
   }
 })();
 
@@ -70,7 +72,7 @@ function migrateState(rawState) {
   const fallbackSem = merged.semesters.find(s => s.status === 'active')?.id || merged.semesters[0].id;
   if (!merged.semesters.some(s => s.id === merged.activeSemesterId)) merged.activeSemesterId = fallbackSem;
 
-  ['courses','sessions','sessionOverrides','tasks','attendance','auditLogs','suggestions','groupingRuns','chatRooms'].forEach(key => {
+  ['courses','sessions','sessionOverrides','tasks','attendance','auditLogs','suggestions','groupingRuns'].forEach(key => {
     if (!Array.isArray(merged[key])) merged[key] = [];
     merged[key].forEach(item => { if (item && !item.semesterId) item.semesterId = fallbackSem; });
   });

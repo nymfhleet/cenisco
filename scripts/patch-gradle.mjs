@@ -34,18 +34,18 @@ if (!gradle.includes('androidx.core:core-splashscreen')) {
 }
 
 const signingBlock = `    signingConfigs {
-    release {
-        def ksPropsFile = rootProject.file("keystore.properties")
-        if (ksPropsFile.exists()) {
-            def ksProps = new Properties()
-            ksProps.load(new FileInputStream(ksPropsFile))
-            storeFile rootProject.file(ksProps['storeFile'])
-            storePassword ksProps['storePassword']
-            keyAlias ksProps['keyAlias']
-            keyPassword ksProps['keyPassword']
+        release {
+            def ksPropsFile = rootProject.file("keystore.properties")
+            if (ksPropsFile.exists()) {
+                def ksProps = new Properties()
+                ksPropsFile.withInputStream { ksProps.load(it) }
+                storeFile rootProject.file(ksProps['storeFile'])
+                storePassword ksProps['storePassword']
+                keyAlias ksProps['keyAlias']
+                keyPassword ksProps['keyPassword']
+            }
         }
-    }
-}`;
+    }`;
 
 if (!gradle.includes('signingConfigs {')) {
   gradle = gradle.replace(/buildTypes\s*\{/, `${signingBlock}\n    buildTypes {`);

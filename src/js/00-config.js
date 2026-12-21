@@ -2,11 +2,12 @@ const APP_NAME = 'Cenisco';
 const APP_SLUG = 'cenisco';
 const APP_VERSION = '/* {{APP_VERSION}} */';
 const APP_VERSION_CODE = /* {{APP_VERSION_CODE}} */;
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
+const DEFAULT_OTA_REPO = 'nymfhleet/cenisco';
 const BRAND_ICON_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' +
   '<rect width="96" height="96" rx="22" fill="#FAFAFA"/>' +
-  '<path d="M58 26a22 22 0 1 0 0 44" fill="none" stroke="#059669" stroke-width="14" stroke-linecap="round"/>' +
+  '<path d="M58 26a22 22 0 1 0 0 44" fill="none" stroke="#0d9488" stroke-width="14" stroke-linecap="round"/>' +
   '<circle cx="62" cy="48" r="8" fill="#F97316"/></svg>'
 );
 
@@ -17,13 +18,13 @@ const ACTIVITY_WEIGHTS = Object.freeze({
 
 const ACTIVITY_TYPES = Object.keys(ACTIVITY_WEIGHTS);
 
-const COURSE_COLORS = ['#10b981', '#06b6d4', '#f97316', '#a855f7', '#f59e0b', '#ef4444'];
+const COURSE_COLORS = ['#14b8a6', '#06b6d4', '#f97316', '#a855f7', '#f59e0b', '#ef4444'];
 
 const ROLES = Object.freeze([
-  { id: 'section_admin', label: 'Admin' },
-  { id: 'professor', label: 'Prof' },
-  { id: 'subject_beadle', label: 'Beadle' },
-  { id: 'group_leader', label: 'Leader' },
+  { id: 'section_admin', label: 'Section Admin' },
+  { id: 'professor', label: 'Professor' },
+  { id: 'subject_beadle', label: 'Subject Beadle' },
+  { id: 'group_leader', label: 'Group Leader' },
   { id: 'student', label: 'Student' }
 ]);
 
@@ -55,13 +56,14 @@ const SVG_PATHS = {
   repeat: '<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
   external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
   users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="17" y1="11" x2="23" y2="11"/>',
   shuffle: '<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>',
   sync: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
   paste: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
+  camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
-  send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
   history: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',

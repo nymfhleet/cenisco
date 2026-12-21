@@ -38,55 +38,219 @@ const IcsParser = {
   }
 };
 
+// Intricate Multi-Task Smart Paste Parser (handles lists, course headers, rich PHT dates/times, URLs, & duplicate detection)
 const SmartPasteEngine = {
-  extract(text) {
-    const raw = String(text || '').trim();
-    const lower = raw.toLowerCase();
-    let actType = 'Assignment';
-    if (/\b(exam|midterm|finals)\b/.test(lower)) actType = 'Exam';
-    else if (/\b(quiz|short test)\b/.test(lower)) actType = 'Quiz';
-    else if (/\b(lab|laboratory|coding|packet tracer)\b/.test(lower)) actType = 'Lab';
-    else if (/\b(project|capstone|presentation)\b/.test(lower)) actType = 'Project';
-    else if (/\b(paper|essay|reaction|review)\b/.test(lower)) actType = 'Paper';
+  extractTime(text) {
+    const lower = text.toLowerCase();
+    if (/\bmidnight\b/.test(lower)) return '23:59';
+    if (/\bnoon\b/.test(lower)) return '12:00';
+    const m12 = text.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
+    if (m12) {
+      let h = Number(m12[1]);
+      const mm = Number(m12[2] || 0);
+      const ap = m12[3].toLowerCase();
+      if (ap === 'pm' && h < 12) h += 12;
+      if (ap === 'am' && h === 12) h = 0;
+      if (h <= 23 && mm <= 59) return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+    const m24 = text.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+    if (m24) return `${String(Number(m24[1])).padStart(2, '0')}:${m24[2]}`;
+    return '23:59';
+  },
 
-    const urlMatch = raw.match(/https?:\/\/[^\s)]+/i);
-    const courses = Store.scoped('courses');
-    let courseId = '';
-    for (const c of courses) {
-      if (lower.includes(c.code.toLowerCase()) || lower.includes(c.code.replace(/\s+/g, '').toLowerCase())) {
-        courseId = c.id; break;
+  extractDateIso(text) {
+    const today = getPhtParts().isoDate;
+    const curYear = Number(today.slice(0, 4));
+    const lower = text.toLowerCase();
+
+    // 1. YYYY-MM-DD
+    const iso = text.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+    if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+
+    // 2. Month name + Day (e.g., Dec 25, December 25, Jan. 8, 2027)
+    const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+    const monRe = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?\b/i;
+    const mm = text.match(monRe);
+    if (mm) {
+      const mIdx = months.indexOf(mm[1].slice(0, 3).toLowerCase()) + 1;
+      const day = Number(mm[2]);
+      let yr = mm[3] ? Number(mm[3]) : curYear;
+      if (!mm[3]) {
+        const candidate = `${yr}-${String(mIdx).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        if (candidate < DateUtil.addDays(today, -30)) yr++;
       }
+      if (mIdx >= 1 && day >= 1 && day <= 31) return `${yr}-${String(mIdx).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     }
 
-    const today = getPhtParts().isoDate;
-    let dueIso = '';
-    const isoMatch = raw.match(/\b(\d{4}-\d{2}-\d{2})\b/);
-    if (isoMatch) dueIso = `${isoMatch[1]}T23:59:00+08:00`;
-    else if (/\btomorrow\b/.test(lower)) dueIso = `${DateUtil.addDays(today, 1)}T23:59:00+08:00`;
-    else if (/\btoday\b/.test(lower)) dueIso = `${today}T23:59:00+08:00`;
-    else {
-      const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
-      for (let i = 0; i < 7; i++) {
-        if (lower.includes(days[i])) {
-          const delta = (i - DateUtil.dow(today) + 7) % 7 || 7;
-          dueIso = `${DateUtil.addDays(today, delta)}T23:59:00+08:00`;
-          break;
+    // 3. MM/DD or MM/DD/YYYY
+    const sl = text.match(/\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])(?:\/(\d{2,4}))?\b/);
+    if (sl) {
+      const mIdx = Number(sl[1]), day = Number(sl[2]);
+      let yr = sl[3] ? (sl[3].length === 2 ? 2000 + Number(sl[3]) : Number(sl[3])) : curYear;
+      return `${yr}-${String(mIdx).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    // 4. Relative words
+    if (/\b(today|tonight)\b/.test(lower)) return today;
+    if (/\btomorrow\b|\btmrw\b/.test(lower)) return DateUtil.addDays(today, 1);
+
+    // 5. Day of week (next Monday / Friday / etc.)
+    const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+    const shortDays = ['sun','mon','tue','wed','thu','fri','sat'];
+    for (let i = 0; i < 7; i++) {
+      const re = new RegExp(`\\b(next\\s+)?(?:${days[i]}|${shortDays[i]}(?:s|rs)?)\\b`, 'i');
+      const dm = lower.match(re);
+      if (dm) {
+        let delta = (i - DateUtil.dow(today) + 7) % 7;
+        if (delta === 0) delta = 7;
+        if (dm[1] && delta < 7) delta += 7;
+        return DateUtil.addDays(today, delta);
+      }
+    }
+    return '';
+  },
+
+  detectCourse(text, fallbackCourseId = '') {
+    const lower = text.toLowerCase();
+    const courses = Store.scoped('courses');
+    for (const c of courses) {
+      const codeLo = c.code.toLowerCase();
+      const compact = codeLo.replace(/\s+/g, '');
+      if (lower.includes(codeLo) || lower.includes(compact)) return c.id;
+      if (c.title && c.title.length > 4 && lower.includes(c.title.toLowerCase())) return c.id;
+    }
+    return fallbackCourseId;
+  },
+
+  detectType(text) {
+    const lower = text.toLowerCase();
+    if (/\b(exam|midterm|finals|prelim|long test|practical test)\b/.test(lower)) return 'Exam';
+    if (/\b(project|capstone|presentation|pitch|defense|prototype)\b/.test(lower)) return 'Project';
+    if (/\b(lab|laboratory|coding|packet tracer|mp\d|machine problem|hands-on)\b/.test(lower)) return 'Lab';
+    if (/\b(paper|essay|reaction|review|reflection|report|case study)\b/.test(lower)) return 'Paper';
+    if (/\b(quiz|short test|seatwork|sw\d|q\d)\b/.test(lower)) return 'Quiz';
+    if (/\b(read|reading|chapter|module|slides)\b/.test(lower)) return 'Reading';
+    return 'Assignment';
+  },
+
+  parseSingleBlock(rawBlock, inheritedCourseId = '') {
+    const raw = String(rawBlock || '').trim();
+    if (!raw) return null;
+    const courseId = this.detectCourse(raw, inheritedCourseId);
+    const activityType = this.detectType(raw);
+    const dateIso = this.extractDateIso(raw);
+    const timeHHMM = this.extractTime(raw);
+    const dueAt = dateIso ? `${dateIso}T${timeHHMM}:00+08:00` : '';
+    const urlMatch = raw.match(/https?:\/\/[^\s)<>]+/i);
+
+    // Clean lead bullet / numbering / "Reminder:" prefix for a crisp title
+    const firstLine = raw.split(/\r?\n/)[0]
+      .replace(/^\s*(?:[-*•–—]|\d+[.)]|#\d+)\s*/, '')
+      .replace(/^(?:reminder|announcement|update|notice|todo|task|deadline)\s*[:\-]\s*/i, '')
+      .replace(/https?:\/\/[^\s)<>]+/gi, '')
+      .trim();
+
+    const title = firstLine.slice(0, 80) || 'Parsed Activity';
+    const existingDup = Store.scoped('tasks').some(t =>
+      !t.completed && t.title.toLowerCase() === title.toLowerCase()
+    );
+
+    return {
+      id: uid('sp'),
+      include: true,
+      title,
+      courseId,
+      activityType,
+      dueAt,
+      imUrl: urlMatch ? urlMatch[0] : '',
+      imNotes: raw,
+      isDuplicate: existingDup
+    };
+  },
+
+  extractMultiple(text) {
+    const raw = String(text || '').trim();
+    if (!raw) return [];
+
+    const lines = raw.split(/\r?\n/);
+    const chunks = [];
+    let currentCourseHeader = '';
+    let buffer = [];
+
+    const flushBuffer = () => {
+      if (!buffer.length) return;
+      const joined = buffer.join('\n').trim();
+      if (joined) chunks.push({ text: joined, inheritedCourseId: currentCourseHeader });
+      buffer = [];
+    };
+
+    const isListItem = (l) => /^\s*(?:[-*•–—]|\d+[.)]|#\d+)\s+/.test(l);
+    const isCourseHeaderLine = (l) => {
+      const clean = l.trim();
+      if (clean.length > 48 || /\d{1,2}:\d{2}/.test(clean)) return '';
+      const matched = this.detectCourse(clean, '');
+      if (matched && (clean.endsWith(':') || clean.split(/\s+/).length <= 5)) return matched;
+      return '';
+    };
+
+    const hasExplicitBullets = lines.some(l => isListItem(l));
+    const nonEmptyLines = lines.map(l => l.trim()).filter(Boolean);
+
+    if (hasExplicitBullets) {
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) { flushBuffer(); continue; }
+        const hdrCourse = isCourseHeaderLine(trimmed);
+        if (hdrCourse && !isListItem(line)) {
+          flushBuffer();
+          currentCourseHeader = hdrCourse;
+          continue;
+        }
+        if (isListItem(line)) {
+          flushBuffer();
+          buffer.push(trimmed);
+        } else {
+          buffer.push(trimmed);
         }
       }
+      flushBuffer();
+    } else if (raw.includes('\n\n')) {
+      for (const para of raw.split(/\n{2,}/)) {
+        const trimmed = para.trim();
+        if (!trimmed) continue;
+        const hdr = isCourseHeaderLine(trimmed);
+        if (hdr) { currentCourseHeader = hdr; continue; }
+        chunks.push({ text: trimmed, inheritedCourseId: currentCourseHeader });
+      }
+    } else if (nonEmptyLines.length > 1) {
+      // Check if multiple lines each carry their own task/date/activity keyword
+      const taskLikeCount = nonEmptyLines.filter(l =>
+        this.extractDateIso(l) || /\b(quiz|lab|exam|project|paper|assignment|due|submit|deadline|homework|activity|presentation)\b/i.test(l)
+      ).length;
+      if (taskLikeCount >= 2) {
+        for (const l of nonEmptyLines) {
+          const hdr = isCourseHeaderLine(l);
+          if (hdr) { currentCourseHeader = hdr; continue; }
+          chunks.push({ text: l, inheritedCourseId: currentCourseHeader });
+        }
+      } else {
+        chunks.push({ text: raw, inheritedCourseId: '' });
+      }
+    } else {
+      chunks.push({ text: raw, inheritedCourseId: '' });
     }
 
-    const firstLine = raw.split(/\r?\n/)[0].replace(/^(reminder|announcement|update|notice)\s*[:\-]\s*/i, '').trim();
-    return {
-      title: firstLine.slice(0, 72) || 'Parsed Activity',
-      courseId, activityType: actType, dueAt: dueIso,
-      imUrl: urlMatch ? urlMatch[0] : '', imNotes: raw
-    };
+    return chunks
+      .map(c => this.parseSingleBlock(c.text, c.inheritedCourseId))
+      .filter(Boolean);
   }
 };
 
 const SyncHub = {
-  tab: 'hub',
+  tab: 'hub', // 'hub' | 'ics' | 'paste'
   parsedPreview: [],
+  pasteDrafts: [],
+  pasteRaw: '',
 
   open(defaultTab = 'hub') {
     UI.setDrawer(false);
@@ -100,8 +264,8 @@ const SyncHub = {
     const el = UI.openSubView(`
       <div class="sub-header">
         <button class="icon-btn" id="btnSyncBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
-        <strong style="font-size:15px">Sync & Ingestion</strong>
-        ${conflicts.length ? `<button class="badge red" id="btnOpenConf" type="button">${conflicts.length} Conflict</button>` : '<span class="badge emerald">Offline Ready</span>'}
+        <strong style="font-size:15px">${this.tab === 'paste' ? 'Smart Paste (Multi-Task)' : 'Sync & Ingestion'}</strong>
+        ${conflicts.length ? `<button class="badge red" id="btnOpenConf" type="button">${conflicts.length} Conflict</button>` : '<span class="badge teal">Offline Ready</span>'}
       </div>
       <div class="sub-body" id="syncBody">
         <div class="seg-bar" style="margin-bottom:12px">
@@ -143,14 +307,14 @@ const SyncHub = {
             </div>
             <button class="icon-btn" data-del-feed="${s.id}" type="button" style="width:28px;height:28px;color:var(--red)" aria-label="Remove feed">${iconSvg('trash', 13)}</button>
           </div>
-        `).join('') : '<div class="muted">Save your Moodle, Canvas, Blackboard, or Google Calendar .ics URL here.</div>'}
+        `).join('') : '<div class="muted">Save your Moodle, Canvas, Blackboard, or Google Classroom calendar .ics URL here.</div>'}
       </div>
 
       ${sec.joined && sec.inboundEmail ? `
         <div class="card" style="padding:13px">
           <div class="row-between">
             <strong>Section Inbound Email</strong>
-            <button class="badge emerald" id="btnCopyInb" type="button">${iconSvg('copy', 11)} Copy</button>
+            <button class="badge teal" id="btnCopyInb" type="button">${iconSvg('copy', 11)} Copy</button>
           </div>
           <div class="muted-xs" style="margin-top:4px;font-family:monospace">${escHtml(sec.inboundEmail)}</div>
           <div class="muted" style="margin-top:6px">Forward professor announcement emails to this address to queue them for your section.</div>
@@ -167,7 +331,7 @@ const SyncHub = {
 
     box.querySelector('#btnAddFeed').onclick = () => {
       const body = UI.openSheet('Save .ics Feed URL', `
-        <div class="field"><label>Feed Label</label><input class="input" id="fdName" placeholder="e.g., Moodle Calendar" /></div>
+        <div class="field"><label>Feed Label</label><input class="input" id="fdName" placeholder="e.g., Google Classroom Calendar" /></div>
         <div class="field"><label>iCal (.ics) Subscription URL</label><input class="input" id="fdUrl" placeholder="https://..." /></div>
         <button class="btn-primary" id="btnSaveFeed" style="width:100%" type="button">Save Feed</button>
       `);
@@ -212,7 +376,7 @@ const SyncHub = {
             <input type="file" id="icsFile" accept=".ics,text/calendar" hidden />
           </label>
         </div>
-        <div class="muted-xs" style="margin-bottom:8px">Upload an exported .ics calendar file from Moodle, Canvas, Blackboard, or Google Calendar, or paste raw iCalendar text below.</div>
+        <div class="muted-xs" style="margin-bottom:8px">Upload an exported .ics calendar file from Google Classroom, Moodle, Canvas, or Blackboard, or paste raw iCalendar text below.</div>
         <textarea class="textarea" id="icsRaw" rows="5" placeholder="BEGIN:VCALENDAR..."></textarea>
         <button class="btn-primary" id="btnParseIcs" style="width:100%;margin-top:8px" type="button">Parse .ics Feed</button>
       </div>
@@ -276,52 +440,166 @@ const SyncHub = {
   },
 
   renderPaste(box) {
+    const courses = Store.scoped('courses');
+    const cMap = Object.fromEntries(courses.map(c => [c.id, c]));
+    const selectedCount = this.pasteDrafts.filter(d => d.include && d.title.trim()).length;
+
     box.innerHTML = `
       <div class="card" style="padding:12px">
-        <strong style="display:block;margin-bottom:8px">Smart Paste-to-Parse</strong>
-        <textarea class="textarea" id="spInput" rows="4" placeholder="Paste any forwarded Messenger, Viber, or professor notice here..."></textarea>
-        <button class="btn-primary" id="btnRunPaste" style="width:100%;margin-top:8px" type="button">${iconSvg('paste', 14)} Extract Activity</button>
-      </div>
-      <div id="spResult"></div>
-    `;
-    box.querySelector('#btnRunPaste').onclick = () => {
-      const txt = box.querySelector('#spInput').value.trim();
-      if (!txt) return UI.toast('Paste a notice first', false);
-      const ext = SmartPasteEngine.extract(txt);
-      const courses = Store.scoped('courses');
-      let courseId = ext.courseId || (courses[0]?.id || '');
-      let actType = ext.activityType;
-
-      const res = box.querySelector('#spResult');
-      res.innerHTML = `
-        <div class="card" style="padding:12px">
-          <div class="field"><label>Extracted Title</label><input class="input" id="spTitle" value="${escHtml(ext.title)}" /></div>
-          <div class="grid-2">
-            <div class="field"><label>Course</label><button class="cselect-trigger" id="spCourse" type="button"><span class="truncate" id="spCourseLbl">${escHtml(courses.find(c => c.id === courseId)?.code || 'General')}</span>${iconSvg('chevronDown', 14)}</button></div>
-            <div class="field"><label>Activity Type</label><button class="cselect-trigger" id="spType" type="button"><span id="spTypeLbl">${escHtml(actType)}</span>${iconSvg('chevronDown', 14)}</button></div>
-          </div>
-          <div class="field"><label>Due Date & Time</label><input class="input" id="spDue" type="datetime-local" value="${escHtml(ext.dueAt ? ext.dueAt.slice(0, 16) : '')}" /></div>
-          <div class="field"><label>Extracted Link / IM</label><input class="input" id="spUrl" value="${escHtml(ext.imUrl)}" /></div>
-          <button class="btn-primary" id="btnCommitPaste" style="width:100%" type="button">Add to Tasks</button>
+        <div class="row-between" style="margin-bottom:6px">
+          <strong>Multi-Task Smart Paste</strong>
+          <span class="muted-xs">1 or many tasks</span>
         </div>
-      `;
-      res.querySelector('#spCourse').onclick = (e) => UI.openPopover(e.currentTarget, [{ id: '', label: 'General', active: !courseId }].concat(courses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === courseId }))), (p) => { courseId = p.id; res.querySelector('#spCourseLbl').textContent = p.label; });
-      res.querySelector('#spType').onclick = (e) => UI.openPopover(e.currentTarget, ACTIVITY_TYPES.map(t => ({ id: t, label: t, active: t === actType })), (p) => { actType = p.id; res.querySelector('#spTypeLbl').textContent = p.label; });
-      res.querySelector('#btnCommitPaste').onclick = () => {
-        const title = res.querySelector('#spTitle').value.trim();
-        if (!title) return;
-        const dueRaw = res.querySelector('#spDue').value;
-        Store.mutate(`Parsed & added: ${title}`, 'sync', (st) => {
-          st.tasks.push({
-            id: uid('tsk'), semesterId: st.activeSemesterId, courseId, scope: 'personal',
-            title, activityType: actType, dueAt: dueRaw ? `${dueRaw}:00+08:00` : '',
-            completed: false, source: 'paste', imTitle: res.querySelector('#spUrl').value ? 'Parsed Link' : 'Parsed Notice',
-            imUrl: res.querySelector('#spUrl').value.trim(), imNotes: ext.imNotes, subtasks: []
-          });
-        });
-        res.innerHTML = ''; box.querySelector('#spInput').value = '';
-      };
+        <div class="muted-xs" style="margin-bottom:8px">Paste a single notice or a whole list of announcements (numbered, bulleted, or grouped by course). All detected tasks can be edited below before saving.</div>
+        <textarea class="textarea" id="spInput" rows="5" placeholder="Paste one or multiple announcements here...&#10;e.g.:&#10;1. COMP 201 Lab 4 due Friday 11:59 PM&#10;2. MATH 204 Quiz 3 on Dec 28 10:00 AM">${escHtml(this.pasteRaw)}</textarea>
+        <div class="grid-2" style="margin-top:8px">
+          <button class="btn-ghost btn-sm" id="btnSpClear" type="button">Clear</button>
+          <button class="btn-primary btn-sm" id="btnRunPaste" type="button">${iconSvg('paste', 14)} Extract Tasks</button>
+        </div>
+      </div>
+
+      ${this.pasteDrafts.length ? `
+        <div class="row-between" style="margin:12px 2px 8px">
+          <span class="section-title">Review &amp; Edit Before Saving (${this.pasteDrafts.length})</span>
+          <button class="muted-xs" id="btnSpAddBlank" type="button">+ Add Item</button>
+        </div>
+
+        ${this.pasteDrafts.map((d, idx) => `
+          <div class="card" style="padding:12px;margin-bottom:10px;opacity:${d.include ? 1 : 0.48}">
+            <div class="row-between" style="margin-bottom:8px">
+              <label class="row-gap" style="cursor:pointer">
+                <input type="checkbox" data-sp-inc="${idx}" ${d.include ? 'checked' : ''} />
+                <strong style="font-size:13px">Task #${idx + 1}</strong>
+                ${d.isDuplicate ? '<span class="badge amber">Possible Duplicate</span>' : ''}
+              </label>
+              <button class="icon-btn" data-sp-del="${idx}" type="button" style="width:28px;height:28px;color:var(--red)" aria-label="Remove">${iconSvg('trash', 13)}</button>
+            </div>
+
+            <div class="field" style="margin-bottom:8px">
+              <label>Title</label>
+              <input class="input" data-sp-f="${idx}|title" value="${escHtml(d.title)}" style="min-height:38px" />
+            </div>
+
+            <div class="grid-2" style="margin-bottom:8px">
+              <div class="field" style="margin-bottom:0">
+                <label>Course</label>
+                <button class="cselect-trigger" data-sp-crs="${idx}" type="button" style="min-height:38px;padding:6px 10px;font-size:12.5px">
+                  <span class="truncate">${escHtml(cMap[d.courseId]?.code || 'General')}</span>${iconSvg('chevronDown', 13)}
+                </button>
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label>Activity Type</label>
+                <button class="cselect-trigger" data-sp-typ="${idx}" type="button" style="min-height:38px;padding:6px 10px;font-size:12.5px">
+                  <span>${escHtml(d.activityType)}</span>${iconSvg('chevronDown', 13)}
+                </button>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:8px">
+              <div class="field" style="margin-bottom:0">
+                <label>Due Date &amp; Time</label>
+                <input class="input" type="datetime-local" data-sp-due="${idx}" value="${escHtml(d.dueAt ? d.dueAt.slice(0, 16) : '')}" style="min-height:38px" />
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label>Extracted Link / IM</label>
+                <input class="input" data-sp-f="${idx}|imUrl" value="${escHtml(d.imUrl)}" placeholder="https://..." style="min-height:38px" />
+              </div>
+            </div>
+
+            <div class="field" style="margin-bottom:0">
+              <label>Notes / Original Text</label>
+              <textarea class="textarea" data-sp-f="${idx}|imNotes" rows="2">${escHtml(d.imNotes)}</textarea>
+            </div>
+          </div>
+        `).join('')}
+
+        <button class="btn-primary" id="btnCommitAllPaste" style="width:100%;margin-top:4px" type="button" ${selectedCount ? '' : 'disabled'}>
+          Save ${selectedCount} Task${selectedCount === 1 ? '' : 's'} to Queue
+        </button>
+      ` : ''}
+    `;
+
+    box.querySelector('#btnSpClear').onclick = () => {
+      this.pasteRaw = ''; this.pasteDrafts = []; this.renderPaste(box);
     };
+    box.querySelector('#btnRunPaste').onclick = () => {
+      this.pasteRaw = box.querySelector('#spInput').value;
+      if (!this.pasteRaw.trim()) return UI.toast('Paste one or more announcements first', false);
+      this.pasteDrafts = SmartPasteEngine.extractMultiple(this.pasteRaw);
+      if (!this.pasteDrafts.length) UI.toast('No tasks detected in pasted text', false);
+      else UI.toast(`Extracted ${this.pasteDrafts.length} task${this.pasteDrafts.length === 1 ? '' : 's'} — review below`, false);
+      this.renderPaste(box);
+    };
+
+    const addBlank = box.querySelector('#btnSpAddBlank');
+    if (addBlank) {
+      addBlank.onclick = () => {
+        this.pasteDrafts.push({
+          id: uid('sp'), include: true, title: '', courseId: courses[0]?.id || '',
+          activityType: 'Assignment', dueAt: '', imUrl: '', imNotes: '', isDuplicate: false
+        });
+        this.renderPaste(box);
+      };
+    }
+
+    box.querySelectorAll('[data-sp-inc]').forEach(c => {
+      c.onchange = () => { this.pasteDrafts[Number(c.dataset.spInc)].include = c.checked; this.renderPaste(box); };
+    });
+    box.querySelectorAll('[data-sp-del]').forEach(b => {
+      b.onclick = () => { this.pasteDrafts.splice(Number(b.dataset.spDel), 1); this.renderPaste(box); };
+    });
+    box.querySelectorAll('[data-sp-f]').forEach(inp => {
+      inp.oninput = () => {
+        const [i, field] = inp.dataset.spF.split('|');
+        this.pasteDrafts[Number(i)][field] = inp.value;
+      };
+    });
+    box.querySelectorAll('[data-sp-due]').forEach(inp => {
+      inp.onchange = () => {
+        const i = Number(inp.dataset.spDue);
+        this.pasteDrafts[i].dueAt = inp.value ? `${inp.value}:00+08:00` : '';
+      };
+    });
+    box.querySelectorAll('[data-sp-crs]').forEach(b => {
+      b.onclick = (e) => {
+        const i = Number(b.dataset.spCrs);
+        const cur = this.pasteDrafts[i].courseId;
+        const items = [{ id: '', label: 'General', active: !cur }]
+          .concat(courses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === cur })));
+        UI.openPopover(e.currentTarget, items, (p) => { this.pasteDrafts[i].courseId = p.id; this.renderPaste(box); });
+      };
+    });
+    box.querySelectorAll('[data-sp-typ]').forEach(b => {
+      b.onclick = (e) => {
+        const i = Number(b.dataset.spTyp);
+        const cur = this.pasteDrafts[i].activityType;
+        UI.openPopover(e.currentTarget, ACTIVITY_TYPES.map(t => ({ id: t, label: t, active: t === cur })), (p) => {
+          this.pasteDrafts[i].activityType = p.id; this.renderPaste(box);
+        });
+      };
+    });
+
+    const commitBtn = box.querySelector('#btnCommitAllPaste');
+    if (commitBtn) {
+      commitBtn.onclick = () => {
+        const valid = this.pasteDrafts.filter(d => d.include && d.title.trim());
+        if (!valid.length) return UI.toast('Keep at least one titled task selected', false);
+        Store.mutate(`Saved ${valid.length} pasted task${valid.length === 1 ? '' : 's'}`, 'sync', (st) => {
+          for (const d of valid) {
+            st.tasks.push({
+              id: uid('tsk'), semesterId: st.activeSemesterId, courseId: d.courseId || '',
+              scope: 'personal', title: d.title.trim(), activityType: d.activityType || 'Assignment',
+              dueAt: d.dueAt || '', completed: false, source: 'paste',
+              imTitle: d.imUrl ? 'Attached Link' : (d.imNotes ? 'Parsed Notice' : ''),
+              imUrl: (d.imUrl || '').trim(), imNotes: (d.imNotes || '').trim(), subtasks: []
+            });
+          }
+        });
+        this.pasteDrafts = []; this.pasteRaw = '';
+        UI.closeSubView();
+        UI.switchTab(2, true);
+      };
+    }
   },
 
   openConflictSheet() {
@@ -336,9 +614,9 @@ const SyncHub = {
           <div class="muted-xs">Existing Local</div>
           <strong style="font-size:13px">${c.existingDue ? DateUtil.formatShort(c.existingDue.slice(0, 10)) : 'None'}</strong>
         </div>
-        <div class="card" style="padding:10px;margin:0;border-color:var(--emerald)">
+        <div class="card" style="padding:10px;margin:0;border-color:var(--teal-bright)">
           <div class="muted-xs">Incoming Feed</div>
-          <strong style="font-size:13px;color:var(--emerald-text)">${c.incomingDue ? DateUtil.formatShort(c.incomingDue.slice(0, 10)) : 'None'}</strong>
+          <strong style="font-size:13px;color:var(--teal-text)">${c.incomingDue ? DateUtil.formatShort(c.incomingDue.slice(0, 10)) : 'None'}</strong>
         </div>
       </div>
       <div class="field"><button class="btn-primary" id="cfUpdate" style="width:100%" type="button">Update with Incoming Deadline</button></div>

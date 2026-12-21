@@ -21,16 +21,21 @@
   --text: #f4f4f5;
   --text-2: #a1a1aa;
   --text-3: #71717a;
-  --emerald: #10b981;
-  --emerald-text: #34d399;
+  --teal: #0d9488;
+  --teal-bright: #14b8a6;
+  --teal-text: #2dd4bf;
+  --teal-soft: rgba(20, 184, 166, 0.14);
+  --teal-border: rgba(20, 184, 166, 0.34);
+  --emerald: var(--teal);
+  --emerald-text: var(--teal-text);
   --orange: #f97316;
   --cyan: #06b6d4;
   --amber: #f59e0b;
   --red: #ef4444;
   --purple: #a855f7;
-  --fab-bg: #f4f4f5;
-  --fab-fg: #090909;
-  --drawer-w: 300px;
+  --fab-bg: var(--teal);
+  --fab-fg: #ffffff;
+  --drawer-w: min(82vw, 332px);
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
@@ -50,9 +55,14 @@ html[data-theme="light"] {
   --text: #111113;
   --text-2: #52525b;
   --text-3: #71717a;
-  --emerald: #059669;
-  --emerald-text: #047857;
-  --fab-bg: #111113;
+  --teal: #0f766e;
+  --teal-bright: #0d9488;
+  --teal-text: #0f766e;
+  --teal-soft: rgba(13, 148, 136, 0.12);
+  --teal-border: rgba(13, 148, 136, 0.32);
+  --emerald: var(--teal);
+  --emerald-text: var(--teal-text);
+  --fab-bg: var(--teal);
   --fab-fg: #ffffff;
 }
 
@@ -86,60 +96,94 @@ svg { display: block; flex-shrink: 0; }
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
   will-change: transform;
 }
+.app-stage.drawer-dragging { transition: none !important; box-shadow: -16px 0 36px rgba(0, 0, 0, 0.55); }
 .app-stage.drawer-open {
   transform: translate3d(var(--drawer-w), 0, 0);
   box-shadow: -16px 0 36px rgba(0, 0, 0, 0.55);
 }
 
-/* Push-Slide Sidebar Drawer */
+/* Push-Slide Sidebar Drawer — Generous Reference Typography */
 .drawer {
   position: absolute; top: 0; bottom: 0; left: 0; width: var(--drawer-w);
   background: var(--card); border-right: 1px solid var(--border);
   z-index: 5; transform: translate3d(-24%, 0, 0); opacity: 0.4;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
-  will-change: transform;
+  will-change: transform, opacity;
 }
+.drawer.drawer-dragging { transition: none !important; }
 .drawer.open { transform: translate3d(0, 0, 0); opacity: 1; }
 .drawer-scroll {
   height: 100%; overflow-y: auto; scrollbar-width: none;
-  padding: calc(var(--safe-t) + 14px) 14px calc(var(--safe-b) + 28px);
+  padding: calc(var(--safe-t) + 18px) 16px calc(var(--safe-b) + 32px) calc(var(--safe-l) + 16px);
 }
 .drawer-scroll::-webkit-scrollbar { display: none; }
 .drawer-scrim {
-  position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45);
+  position: absolute; inset: 0; background: rgba(0, 0, 0, 0.48);
   opacity: 0; pointer-events: none; z-index: 45; transition: opacity 0.2s ease;
 }
+.drawer-scrim.drawer-dragging { transition: none !important; pointer-events: auto; }
 .drawer-scrim.open { opacity: 1; pointer-events: auto; }
 
-.drawer-shortcuts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 12px; }
+.drawer-title {
+  font-size: 22px; font-weight: 800; letter-spacing: -0.02em;
+  margin: 0 2px 14px; color: var(--text);
+}
+.drawer-summary-card {
+  position: relative; overflow: hidden; width: 100%; text-align: left;
+  background: var(--elev); border: 1px solid var(--border-strong);
+  border-radius: 18px; padding: 15px 16px; margin-bottom: 18px;
+}
+.drawer-summary-kicker {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--text-3);
+}
+.drawer-summary-val {
+  font-size: 24px; font-weight: 800; color: var(--text); margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.drawer-summary-sub { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+
+.drawer-subhead {
+  font-size: 15px; font-weight: 700; color: var(--text); margin: 0 2px 10px;
+}
+.drawer-shortcuts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
 .drawer-tile {
-  background: var(--elev); border: 1px solid var(--border); border-radius: 13px;
-  padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  font-size: 11px; font-weight: 600; color: var(--text); text-align: center;
+  background: var(--elev); border: 1px solid var(--border); border-radius: 15px;
+  padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 600; color: var(--text-2); text-align: center;
 }
 .drawer-tile:active { background: var(--hover); }
 .drawer-row {
-  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 10px 10px; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--text);
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 13px 10px; border-radius: 12px; font-size: 16px; font-weight: 600; color: var(--text);
   text-align: left;
 }
 .drawer-row:hover, .drawer-row:active { background: var(--elev); }
-.drawer-indent { border-left: 1.5px solid var(--border); margin-left: 14px; padding-left: 10px; }
-
-/* Slim Topbar */
-.topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: calc(var(--safe-t) + 10px) calc(var(--safe-r) + 14px) 8px calc(var(--safe-l) + 14px); flex-shrink: 0; z-index: 20;
+.drawer-divider { height: 1px; background: var(--border); margin: 10px 4px; }
+.drawer-section-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; color: var(--text-3); margin: 14px 10px 6px;
 }
+.drawer-indent { border-left: 1.5px solid var(--border); margin-left: 16px; padding-left: 10px; }
+.drawer-indent .drawer-row { font-size: 15px; padding: 10px; }
+
+/* Slim Centered Topbar (3-column grid guarantees dead-center semester pill) */
+.topbar {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+  padding: calc(var(--safe-t) + 10px) calc(var(--safe-r) + 14px) 8px calc(var(--safe-l) + 14px);
+  flex-shrink: 0; z-index: 20;
+}
+.topbar-left { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
+.topbar-right { display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
 .pill-btn {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
   border-radius: 999px; background: var(--card); border: 1px solid var(--border);
   font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap;
 }
 .pill-btn:active { background: var(--hover); }
-.term-pill { max-width: 170px; }
+.term-pill { max-width: 190px; justify-self: center; }
 .term-pill > span:first-child { overflow: hidden; text-overflow: ellipsis; }
-.top-icon-btn { width: 34px; height: 34px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); }
+.top-icon-btn { width: 36px; height: 36px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); }
 
 .archive-banner {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -147,7 +191,11 @@ svg { display: block; flex-shrink: 0; }
   background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3);
   color: var(--amber); font-size: 12px; font-weight: 600;
 }
-.link-btn { padding: 4px 10px; border-radius: 8px; background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.38); color: var(--text); font-size: 11.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.link-btn {
+  padding: 4px 10px; border-radius: 8px;
+  background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.38);
+  color: var(--text); font-size: 11.5px; font-weight: 700; text-decoration: none; white-space: nowrap;
+}
 
 /* Horizontal Live-Peek Tab Track */
 .tab-viewport { flex: 1; overflow: hidden; position: relative; }
@@ -178,41 +226,76 @@ svg { display: block; flex-shrink: 0; }
 }
 .hero-card-bg-art::before {
   width: 170px; height: 170px; right: -48px; top: -54px;
-  border: 1px solid rgba(16, 185, 129, 0.16);
-  background: rgba(16, 185, 129, 0.04);
+  border: 1px solid rgba(20, 184, 166, 0.22);
+  background: rgba(20, 184, 166, 0.06);
 }
 .hero-card-bg-art::after {
   width: 110px; height: 110px; right: 24px; bottom: -58px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-/* Floating Pill Bottom Dock */
+/* Teal Welcome Card */
+.welcome-teal-card {
+  position: relative; overflow: hidden; border-radius: 20px; padding: 17px;
+  background: linear-gradient(135deg, #0d9488 0%, #0f766e 55%, #115e59 100%);
+  border: 1px solid rgba(94, 234, 212, 0.32);
+  color: #ffffff; margin-bottom: 12px;
+  box-shadow: 0 10px 26px rgba(13, 148, 136, 0.24);
+}
+.welcome-teal-card .hero-card-bg-art::before {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.09);
+}
+.welcome-teal-card .hero-card-bg-art::after {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+}
+.welcome-teal-sub { font-size: 12px; color: rgba(240, 253, 250, 0.85); }
+.welcome-teal-body { font-size: 12.5px; color: rgba(240, 253, 250, 0.92); margin-bottom: 13px; line-height: 1.45; }
+.welcome-btn-solid {
+  min-height: 36px; padding: 0 12px; border-radius: 10px;
+  background: #ffffff; color: #0f766e; font-size: 12.5px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.welcome-btn-solid:active { background: #f0fdfa; }
+.welcome-btn-glass {
+  min-height: 36px; padding: 0 12px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff; font-size: 12.5px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.welcome-btn-glass:active { background: rgba(255, 255, 255, 0.24); }
+
+/* Floating Bottom Dock Pill (4 Tabs) + Separated Circular '+' FAB on Right */
+.bottom-dock-wrap {
+  position: absolute; left: calc(var(--safe-l) + 16px); right: calc(var(--safe-r) + 16px);
+  bottom: calc(var(--safe-b) + 14px);
+  z-index: 35; display: flex; align-items: center; gap: 10px;
+  pointer-events: none;
+}
 .bottom-dock {
-  position: absolute; left: calc(var(--safe-l) + 16px); right: calc(var(--safe-r) + 16px); bottom: calc(var(--safe-b) + 12px);
-  height: 58px; border-radius: 999px; background: var(--card);
-  border: 1px solid var(--border-strong); z-index: 35;
-  display: grid; grid-template-columns: 1fr 1fr 72px 1fr 1fr; align-items: center;
+  flex: 1; height: 58px; border-radius: 999px; background: var(--card);
+  border: 1px solid var(--border-strong);
+  display: grid; grid-template-columns: repeat(4, 1fr); align-items: center;
+  padding: 0 6px; pointer-events: auto;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
 .dock-btn {
-  height: 100%; display: flex; align-items: center; justify-content: center;
-  color: var(--text-3); position: relative;
+  height: 46px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
+  color: var(--text-3); position: relative; transition: color 0.16s ease, background 0.16s ease;
 }
-.dock-btn.active { color: var(--text); }
-.dock-btn.active::after {
-  content: ""; position: absolute; bottom: 7px; width: 16px; height: 2.5px;
-  border-radius: 99px; background: var(--emerald);
-}
-.dock-fab-slot { display: flex; justify-content: center; position: relative; }
+.dock-btn.active { color: var(--teal-text); background: var(--teal-soft); }
 .dock-fab {
-  width: 60px; height: 60px; border-radius: 50%; transform: translateY(-12px);
-  background: var(--fab-bg); color: var(--fab-fg);
-  border: 5px solid var(--bg); display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  width: 58px; height: 58px; border-radius: 50%; flex-shrink: 0;
+  background: var(--fab-bg); color: var(--fab-fg); pointer-events: auto;
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 10px 24px rgba(13, 148, 136, 0.4);
+  transition: transform 0.14s ease;
 }
-.dock-fab:active { transform: translateY(-12px) scale(0.95); }
+.dock-fab:active { transform: scale(0.93); }
 .peek-tooltip {
-  position: absolute; left: 50%; bottom: calc(var(--safe-b) + 82px);
+  position: absolute; left: 50%; bottom: calc(var(--safe-b) + 84px);
   transform: translateX(-50%); padding: 5px 12px; border-radius: 999px;
   background: var(--elev); border: 1px solid var(--border-strong);
   font-size: 12px; font-weight: 600; z-index: 46; pointer-events: none;
@@ -232,7 +315,7 @@ svg { display: block; flex-shrink: 0; }
   padding: 9px 10px; border-radius: 9px; font-size: 13px; text-align: left; color: var(--text);
 }
 .cselect-opt:hover, .cselect-opt.active { background: var(--hover); }
-.cselect-opt.active { color: var(--emerald-text); font-weight: 600; }
+.cselect-opt.active { color: var(--teal-text); font-weight: 600; }
 .cselect-sep { height: 1px; background: var(--border); margin: 5px 4px; }
 
 /* Layer 2: Bottom Sheet (z-index: 80) */
@@ -287,10 +370,10 @@ svg { display: block; flex-shrink: 0; }
   min-height: 46px; border-radius: 12px; background: var(--elev);
   border: 1px solid var(--border); font-size: 16px; font-weight: 600;
 }
-.calc-key.op { color: var(--emerald-text); }
-.calc-key.eq { background: var(--emerald); color: #fff; border-color: transparent; }
+.calc-key.op { color: var(--teal-text); }
+.calc-key.eq { background: var(--teal); color: #fff; border-color: transparent; }
 
-/* Common Inputs, Buttons & Undo Toast */
+/* Common Inputs, Buttons & Top Notification Banner */
 .icon-btn {
   width: 36px; height: 36px; border-radius: 10px; display: inline-flex;
   align-items: center; justify-content: center; background: var(--elev);
@@ -298,9 +381,10 @@ svg { display: block; flex-shrink: 0; }
 }
 .btn-primary {
   min-height: 44px; padding: 0 16px; border-radius: 12px;
-  background: var(--emerald); color: #fff; font-weight: 600;
+  background: var(--teal); color: #fff; font-weight: 600;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
+.btn-primary:active { filter: brightness(0.92); }
 .btn-ghost {
   min-height: 40px; padding: 0 14px; border-radius: 10px;
   background: var(--elev); border: 1px solid var(--border); color: var(--text);
@@ -320,23 +404,26 @@ svg { display: block; flex-shrink: 0; }
   background: var(--input); border: 1px solid var(--border); color: var(--text);
   outline: none;
 }
-.input:focus, .textarea:focus { border-color: var(--emerald); }
+.input:focus, .textarea:focus { border-color: var(--teal-bright); }
 .cselect-trigger { display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8px; }
 
+/* Top Floating Notification / Undo Toast */
 .undo-toast {
-  position: absolute; left: 16px; right: 16px; bottom: calc(var(--safe-b) + 94px);
-  z-index: 110; background: var(--elev); border: 1px solid var(--border-strong);
-  border-radius: 14px; padding: 10px 14px; display: flex; align-items: center;
-  justify-content: space-between; gap: 12px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  position: absolute; left: calc(var(--safe-l) + 14px); right: calc(var(--safe-r) + 14px);
+  top: calc(var(--safe-t) + 10px);
+  z-index: 115; background: var(--elev); border: 1px solid var(--teal-border);
+  border-radius: 14px; padding: 11px 14px; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
   touch-action: none;
 }
-.undo-msg { font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.undo-btn { color: var(--emerald-text); font-weight: 700; font-size: 12.5px; flex-shrink: 0; padding: 4px 6px; }
+.undo-msg { font-size: 13px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo-btn { color: var(--teal-text); font-weight: 700; font-size: 13px; flex-shrink: 0; padding: 4px 8px; }
 
 /* Utilities & Components */
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .row-gap { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .muted { color: var(--text-2); font-size: 12px; }
 .muted-xs { color: var(--text-3); font-size: 11px; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -348,7 +435,7 @@ svg { display: block; flex-shrink: 0; }
   border-radius: 999px; font-size: 10.5px; font-weight: 600;
   background: var(--elev); border: 1px solid var(--border); color: var(--text-2); white-space: nowrap;
 }
-.badge.emerald { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.32); color: var(--emerald-text); }
+.badge.emerald, .badge.teal { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal-text); }
 .badge.amber { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.32); color: var(--amber); }
 .badge.red { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.32); color: var(--red); }
 .badge.cyan { background: rgba(6, 182, 212, 0.14); border-color: rgba(6, 182, 212, 0.32); color: var(--cyan); }
@@ -361,7 +448,14 @@ svg { display: block; flex-shrink: 0; }
   flex-shrink: 0; padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
   background: var(--card); border: 1px solid var(--border); color: var(--text-2);
 }
-.chip.active { background: rgba(16, 185, 129, 0.14); border-color: var(--emerald); color: var(--emerald-text); }
+.chip.active { background: var(--teal-soft); border-color: var(--teal-bright); color: var(--teal-text); }
+
+.day-chip {
+  min-width: 32px; height: 30px; padding: 0 7px; border-radius: 8px;
+  font-size: 11.5px; font-weight: 700; background: var(--input);
+  border: 1px solid var(--border); color: var(--text-2);
+}
+.day-chip.active { background: var(--teal-soft); border-color: var(--teal-bright); color: var(--teal-text); }
 
 .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .hero-stats {
@@ -377,9 +471,9 @@ svg { display: block; flex-shrink: 0; }
   flex: 0 0 50px; padding: 7px 4px; border-radius: 12px; text-align: center;
   background: var(--card); border: 1px solid var(--border);
 }
-.day-pill.active { background: var(--elev); border-color: var(--emerald); color: var(--emerald-text); }
+.day-pill.active { background: var(--elev); border-color: var(--teal-bright); color: var(--teal-text); }
 .day-pill .dow { font-size: 10px; color: var(--text-3); display: block; }
-.day-pill.active .dow { color: var(--emerald-text); }
+.day-pill.active .dow { color: var(--teal-text); }
 .day-pill .dom { font-size: 13.5px; font-weight: 700; }
 
 .mini-class-card {
@@ -407,9 +501,9 @@ svg { display: block; flex-shrink: 0; }
   width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--border-strong);
   display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
 }
-.chk-btn.done { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+.chk-btn.done { background: var(--teal); border-color: var(--teal); color: #fff; }
 .prog-track { height: 4px; border-radius: 99px; background: var(--elev); overflow: hidden; margin-top: 7px; }
-.prog-fill { height: 100%; background: var(--emerald); border-radius: 99px; }
+.prog-fill { height: 100%; background: var(--teal-bright); border-radius: 99px; }
 
 .seg-bar {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
@@ -436,7 +530,7 @@ svg { display: block; flex-shrink: 0; }
 }
 .cal-cell.out { color: var(--text-3); opacity: 0.45; }
 .cal-cell.today { border-color: var(--border-strong); background: var(--elev); }
-.cal-cell.selected { border-color: var(--emerald); background: rgba(16, 185, 129, 0.14); color: var(--emerald-text); }
+.cal-cell.selected { border-color: var(--teal-bright); background: var(--teal-soft); color: var(--teal-text); }
 .cal-dots { display: flex; gap: 3px; height: 5px; }
 .cal-dot { width: 4.5px; height: 4.5px; border-radius: 50%; }
 
@@ -452,7 +546,7 @@ svg { display: block; flex-shrink: 0; }
   background: var(--bg); display: flex; gap: 8px; flex-shrink: 0;
 }
 
-/* Quick Add 2x2 Grid */
+/* Quick Add Grid */
 .qa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .qa-tile {
   background: var(--elev); border: 1px solid var(--border); border-radius: 15px;
@@ -464,37 +558,20 @@ svg { display: block; flex-shrink: 0; }
   align-items: center; justify-content: center;
 }
 
-/* Chat Room & Pinned Progress Drawer */
-.chat-pinned {
-  background: var(--card); border-bottom: 1px solid var(--border);
-  padding: 10px 14px; flex-shrink: 0;
+/* Import Schedule Image Preview */
+.import-preview-img {
+  width: 100%; max-height: 220px; object-fit: contain; border-radius: 12px;
+  background: #050505; border: 1px solid var(--border); margin-top: 8px;
 }
-.chat-stream {
-  flex: 1; overflow-y: auto; padding: 12px 14px; display: flex;
-  flex-direction: column; gap: 8px; scrollbar-width: none;
+.import-action-tile {
+  background: var(--elev); border: 1px solid var(--border); border-radius: 14px;
+  padding: 13px 8px; display: flex; flex-direction: column; align-items: center; gap: 7px;
+  font-size: 12px; font-weight: 600; color: var(--text); text-align: center; cursor: pointer;
 }
-.chat-stream::-webkit-scrollbar { display: none; }
-.msg-bubble {
-  max-width: 82%; background: var(--elev); border: 1px solid var(--border);
-  border-radius: 14px; padding: 9px 11px; align-self: flex-start;
-}
-.msg-bubble.me {
-  align-self: flex-end; background: rgba(16, 185, 129, 0.13);
-  border-color: rgba(16, 185, 129, 0.32);
-}
-.msg-sys {
-  align-self: center; font-size: 11px; color: var(--text-3);
-  background: var(--card); border: 1px solid var(--border);
-  padding: 3px 10px; border-radius: 999px;
-}
-.chat-composer {
-  display: flex; align-items: center; gap: 8px;
-  padding: 10px 14px calc(var(--safe-b) + 12px);
-  border-top: 1px solid var(--border); background: var(--bg); flex-shrink: 0;
-}
+.import-action-tile:active { background: var(--hover); }
 
 /* Sliders & Toggles */
-input[type="range"] { width: 100%; accent-color: var(--emerald); }
+input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
 .switch-row {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 0; border-bottom: 1px solid var(--border);
@@ -504,7 +581,7 @@ input[type="range"] { width: 100%; accent-color: var(--emerald); }
   width: 42px; height: 24px; border-radius: 999px; background: var(--border-strong);
   position: relative; flex-shrink: 0; transition: background 0.18s ease;
 }
-.toggle.on { background: var(--emerald); }
+.toggle.on { background: var(--teal); }
 .toggle::after {
   content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
   border-radius: 50%; background: #fff; transition: transform 0.18s ease;
@@ -523,10 +600,12 @@ input[type="range"] { width: 100%; accent-color: var(--emerald); }
       <div class="drawer-scrim" id="drawerScrim"></div>
 
       <header class="topbar">
-        <button class="pill-btn" id="btnMenu" type="button" aria-label="Open menu">
-          <span class="ic" data-icon="menu"></span>
-          <span>Menu</span>
-        </button>
+        <div class="topbar-left">
+          <button class="pill-btn" id="btnMenu" type="button" aria-label="Open menu">
+            <span class="ic" data-icon="menu"></span>
+            <span>Menu</span>
+          </button>
+        </div>
 
         <button class="pill-btn term-pill" id="btnTermPicker" type="button" aria-haspopup="listbox">
           <span id="termLabel">1st Sem</span>
@@ -534,7 +613,9 @@ input[type="range"] { width: 100%; accent-color: var(--emerald); }
         </button>
 
         <div class="topbar-right">
-          <button class="icon-btn top-icon-btn" id="btnTopFocus" type="button" aria-label="Focus Timer" title="Focus Timer"><span class="ic" data-icon="timer"></span></button>
+          <button class="icon-btn top-icon-btn" id="btnTopFocus" type="button" aria-label="Focus Timer" title="Focus Timer">
+            <span class="ic" data-icon="timer"></span>
+          </button>
         </div>
       </header>
 
@@ -554,20 +635,20 @@ input[type="range"] { width: 100%; accent-color: var(--emerald); }
 
       <div class="peek-tooltip" id="peekTooltip" hidden></div>
 
-      <nav class="bottom-dock" id="bottomDock" aria-label="Primary navigation">
-        <button class="dock-btn active" data-tab="0" data-label="Dashboard" type="button" aria-label="Dashboard"></button>
-        <button class="dock-btn" data-tab="1" data-label="Schedule" type="button" aria-label="Schedule"></button>
-        <div class="dock-fab-slot">
-          <button class="dock-fab" id="btnFab" type="button" aria-label="Quick Add"></button>
-        </div>
-        <button class="dock-btn" data-tab="2" data-label="Tasks" type="button" aria-label="Tasks"></button>
-        <button class="dock-btn" data-tab="3" data-label="Courses" type="button" aria-label="Courses"></button>
-      </nav>
+      <div class="bottom-dock-wrap" id="bottomDockWrap">
+        <nav class="bottom-dock" id="bottomDock" aria-label="Primary navigation">
+          <button class="dock-btn active" data-tab="0" data-label="Dashboard" type="button" aria-label="Dashboard"></button>
+          <button class="dock-btn" data-tab="1" data-label="Schedule" type="button" aria-label="Schedule"></button>
+          <button class="dock-btn" data-tab="2" data-label="Tasks" type="button" aria-label="Tasks"></button>
+          <button class="dock-btn" data-tab="3" data-label="Courses" type="button" aria-label="Courses"></button>
+        </nav>
+        <button class="dock-fab" id="btnFab" type="button" aria-label="Quick Add"></button>
+      </div>
 
-      <!-- Layer 1: Floating Popovers (z-index: 60-95) -->
+      <!-- Layer 1: Floating Popovers (z-index: 90-95) -->
       <div class="popover-layer" id="popoverLayer"></div>
 
-      <!-- Layer 3A: Sub-View (Section, Chats, Groupings, Sync, Semesters, Settings) (z-index: 65) -->
+      <!-- Layer 3A: Sub-View (Section, Groupings, Sync, Import, Semesters, Settings) (z-index: 65) -->
       <div class="fullscreen-layer sub-layer" id="subView" aria-hidden="true"></div>
 
       <!-- Layer 3B: Primary Data Entry Modal (z-index: 75) -->
@@ -590,7 +671,7 @@ input[type="range"] { width: 100%; accent-color: var(--emerald); }
         <div class="calc-sheet" id="calcSheet"></div>
       </div>
 
-      <!-- Swipeable Undo Toast -->
+      <!-- Top Swipeable Notification / Undo Banner -->
       <div class="undo-toast" id="undoToast" aria-live="polite" hidden>
         <span class="undo-msg" id="undoMsg"></span>
         <button class="undo-btn" id="btnUndo" type="button">Undo</button>
@@ -606,13 +687,14 @@ input[type="range"] { width: 100%; accent-color: var(--emerald); }
 /* === 00-config.js === */
 const APP_NAME = 'Cenisco';
 const APP_SLUG = 'cenisco';
-const APP_VERSION = '1.1.0';
-const APP_VERSION_CODE = 10100;
-const SCHEMA_VERSION = 3;
+const APP_VERSION = '1.2.0';
+const APP_VERSION_CODE = 10200;
+const SCHEMA_VERSION = 4;
+const DEFAULT_OTA_REPO = 'nymfhleet/cenisco';
 const BRAND_ICON_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">' +
   '<rect width="96" height="96" rx="22" fill="#FAFAFA"/>' +
-  '<path d="M58 26a22 22 0 1 0 0 44" fill="none" stroke="#059669" stroke-width="14" stroke-linecap="round"/>' +
+  '<path d="M58 26a22 22 0 1 0 0 44" fill="none" stroke="#0d9488" stroke-width="14" stroke-linecap="round"/>' +
   '<circle cx="62" cy="48" r="8" fill="#F97316"/></svg>'
 );
 
@@ -623,13 +705,13 @@ const ACTIVITY_WEIGHTS = Object.freeze({
 
 const ACTIVITY_TYPES = Object.keys(ACTIVITY_WEIGHTS);
 
-const COURSE_COLORS = ['#10b981', '#06b6d4', '#f97316', '#a855f7', '#f59e0b', '#ef4444'];
+const COURSE_COLORS = ['#14b8a6', '#06b6d4', '#f97316', '#a855f7', '#f59e0b', '#ef4444'];
 
 const ROLES = Object.freeze([
-  { id: 'section_admin', label: 'Admin' },
-  { id: 'professor', label: 'Prof' },
-  { id: 'subject_beadle', label: 'Beadle' },
-  { id: 'group_leader', label: 'Leader' },
+  { id: 'section_admin', label: 'Section Admin' },
+  { id: 'professor', label: 'Professor' },
+  { id: 'subject_beadle', label: 'Subject Beadle' },
+  { id: 'group_leader', label: 'Group Leader' },
   { id: 'student', label: 'Student' }
 ]);
 
@@ -661,13 +743,14 @@ const SVG_PATHS = {
   repeat: '<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
   external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
   users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="17" y1="11" x2="23" y2="11"/>',
   shuffle: '<polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>',
   sync: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
   paste: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
+  camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
-  send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
   history: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
@@ -744,15 +827,13 @@ function createBlankWorkspace() {
     attendance: [],
     pinnedNotes: {},
     section: {
-      joined: false, name: '', joinCode: '', inboundEmail: '',
+      joined: false, name: '', program: '', joinCode: '', inboundEmail: '',
       crossSubjectCodes: [], activeRole: 'section_admin', beadleCourseId: null, currentUserId: 'mem_me'
     },
     roster: [],
     auditLogs: [],
     suggestions: [],
     groupingRuns: [],
-    chatRooms: [],
-    chatMessages: [],
     sync: {
       icsSubscriptions: [], classroomConnected: false,
       liteCommuteMode: false, profMode: false, lastSyncAt: null, conflicts: []
@@ -766,9 +847,13 @@ const AppMeta = (() => {
   try {
     const raw = StorageAdapter.get(STORAGE_KEY_META);
     const parsed = raw ? JSON.parse(raw) : {};
-    return { theme: parsed.theme === 'light' ? 'light' : 'dark', noAnim: Boolean(parsed.noAnim), otaRepo: String(parsed.otaRepo || ''), otaToken: String(parsed.otaToken || '') };
+    return {
+      theme: parsed.theme === 'light' ? 'light' : 'dark',
+      noAnim: Boolean(parsed.noAnim),
+      otaRepo: DEFAULT_OTA_REPO
+    };
   } catch {
-    return { theme: 'dark', noAnim: false, otaRepo: '', otaToken: '' };
+    return { theme: 'dark', noAnim: false, otaRepo: DEFAULT_OTA_REPO };
   }
 })();
 
@@ -791,7 +876,7 @@ function migrateState(rawState) {
   const fallbackSem = merged.semesters.find(s => s.status === 'active')?.id || merged.semesters[0].id;
   if (!merged.semesters.some(s => s.id === merged.activeSemesterId)) merged.activeSemesterId = fallbackSem;
 
-  ['courses','sessions','sessionOverrides','tasks','attendance','auditLogs','suggestions','groupingRuns','chatRooms'].forEach(key => {
+  ['courses','sessions','sessionOverrides','tasks','attendance','auditLogs','suggestions','groupingRuns'].forEach(key => {
     if (!Array.isArray(merged[key])) merged[key] = [];
     merged[key].forEach(item => { if (item && !item.semesterId) item.semesterId = fallbackSem; });
   });
@@ -930,6 +1015,7 @@ const Modules = {
   onQuickAdd: null,
   onOpenSemesterManager: null,
   openAddSession: null,
+  openImportSchedule: null,
   openTaskForm: null,
   openQuickImViewer: null,
   openCourseForm: null,
@@ -938,8 +1024,6 @@ const Modules = {
   openAuditForEntity: null,
   openSuggestCorrection: null,
   openGroupings: null,
-  openChatHub: null,
-  openChatRoom: null,
   openSyncHub: null,
   openSmartPaste: null,
   openFocusTimer: null,
@@ -989,7 +1073,7 @@ const UI = {
     document.querySelectorAll('.dock-btn').forEach((btn, idx) => {
       const isAct = idx === this.activeTab;
       btn.classList.toggle('active', isAct);
-      btn.innerHTML = iconSvg(map[idx], 21, isAct);
+      btn.innerHTML = iconSvg(map[idx], 22, isAct);
     });
   },
 
@@ -1046,8 +1130,20 @@ const UI = {
     this.renderTab(this.activeTab);
   },
 
+  clearDrawerDragStyles() {
+    const drawer = document.getElementById('drawer');
+    const stage = document.getElementById('appStage');
+    const scrim = document.getElementById('drawerScrim');
+    [drawer, stage, scrim].forEach(el => {
+      el.classList.remove('drawer-dragging');
+      el.style.transform = '';
+      el.style.opacity = '';
+    });
+  },
+
   setDrawer(open) {
     this.closePopover();
+    this.clearDrawerDragStyles();
     this.drawerOpen = open;
     if (open && Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
     document.getElementById('drawer').classList.toggle('open', open);
@@ -1055,7 +1151,6 @@ const UI = {
     document.getElementById('drawerScrim').classList.toggle('open', open);
   },
 
-  // Toggleable inline auto-flipping popover (tapping same anchor closes it cleanly)
   openPopover(anchorEl, items, onSelect) {
     if (this.activePopover && this.activePopoverAnchor === anchorEl) {
       this.closePopover();
@@ -1235,11 +1330,11 @@ const UI = {
     });
     el.addEventListener('pointermove', (e) => {
       if (!active) return;
-      const dx = e.clientX - sx, dy = Math.max(0, e.clientY - sy);
-      if (!dragged && (Math.abs(dx) > 6 || dy > 6)) dragged = true;
+      const dx = e.clientX - sx, dy = Math.min(0, e.clientY - sy);
+      if (!dragged && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) dragged = true;
       if (dragged) {
         el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-        el.style.opacity = String(Math.max(0.25, 1 - (Math.abs(dx) + dy) / 220));
+        el.style.opacity = String(Math.max(0.25, 1 - (Math.abs(dx) + Math.abs(dy)) / 200));
       }
     });
     const finish = (e) => {
@@ -1249,7 +1344,7 @@ const UI = {
       const dx = e.clientX - sx, dy = e.clientY - sy;
       const dt = Math.max(1, Date.now() - startT);
       const vx = Math.abs(dx) / dt;
-      if (dragged && (Math.abs(dx) > 65 || dy > 36 || vx > 0.55)) {
+      if (dragged && (Math.abs(dx) > 60 || dy < -28 || vx > 0.55)) {
         this.hideToast();
       } else {
         el.style.transform = 'translate3d(0,0,0)';
@@ -1289,35 +1384,118 @@ const UI = {
       });
     };
 
+    // Unified 1:1 Finger-Tracking Gesture Engine:
+    // - Left-edge swipe (sx <= 40px) slides sidebar smoothly from ANY tab
+    // - On Dashboard (tab 0), swiping right from ANYWHERE slides sidebar smoothly
+    // - When sidebar is open, swiping left anywhere slides sidebar smoothly closed
+    // - Otherwise, horizontal swipes live-peek between tabs
+    const shell = document.getElementById('viewportShell');
+    const drawer = document.getElementById('drawer');
+    const stage = document.getElementById('appStage');
+    const scrim = document.getElementById('drawerScrim');
     const vp = document.getElementById('tabViewport');
     const track = document.getElementById('tabTrack');
-    let sx = 0, sy = 0, lock = null;
-    vp.addEventListener('touchstart', (e) => {
-      if (e.touches.length !== 1 || e.target.closest('[data-hscroll]')) return;
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY; lock = null;
+
+    let sx = 0, sy = 0, startT = 0, mode = null, startedInHScroll = false, lastProgress = 0;
+
+    const getDrawerWidth = () => drawer.getBoundingClientRect().width || 310;
+    const applyDrawerProgress = (p) => {
+      const clamped = Math.max(0, Math.min(1, p));
+      lastProgress = clamped;
+      const w = getDrawerWidth();
+      stage.style.transform = `translate3d(${clamped * w}px, 0, 0)`;
+      drawer.style.transform = `translate3d(${-24 * (1 - clamped)}%, 0, 0)`;
+      drawer.style.opacity = String(0.4 + 0.6 * clamped);
+      scrim.style.opacity = String(clamped);
+    };
+
+    shell.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      if (this.sheetOpen || this.entryOpen || this.subOpen || this.calcOpen) { mode = 'blocked'; return; }
+      if (e.target.closest('#undoToast') || e.target.closest('input[type="range"]')) { mode = 'blocked'; return; }
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      startT = Date.now();
+      mode = null;
+      startedInHScroll = Boolean(e.target.closest('[data-hscroll]'));
     }, { passive: true });
-    vp.addEventListener('touchmove', (e) => {
-      if (lock === 'v') return;
-      const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (!lock && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-        lock = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
-        if (lock === 'h' && this.activeTab === 0 && dx > 0 && sx < 34) {
-          lock = 'v'; this.setDrawer(true); return;
+
+    shell.addEventListener('touchmove', (e) => {
+      if (mode === 'blocked' || mode === 'v' || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - sx;
+      const dy = e.touches[0].clientY - sy;
+
+      if (!mode) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx) * 1.15) { mode = 'v'; return; }
+
+        if (this.drawerOpen) {
+          if (dx < 0) {
+            mode = 'drawer-close';
+            [drawer, stage, scrim].forEach(el => el.classList.add('drawer-dragging'));
+          } else {
+            mode = 'v'; return;
+          }
+        } else {
+          const fromLeftEdge = sx <= 40;
+          const fromDashboardRight = this.activeTab === 0 && dx > 0 && !startedInHScroll;
+          if ((fromLeftEdge && dx > 0) || fromDashboardRight) {
+            mode = 'drawer-open';
+            if (Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
+            [drawer, stage, scrim].forEach(el => el.classList.add('drawer-dragging'));
+          } else if (!startedInHScroll && e.target.closest('#tabViewport')) {
+            mode = 'tab';
+            track.classList.add('dragging');
+          } else {
+            mode = 'v'; return;
+          }
         }
       }
-      if (lock === 'h') {
-        track.classList.add('dragging');
+
+      if (mode === 'drawer-open') {
+        applyDrawerProgress(dx / getDrawerWidth());
+      } else if (mode === 'drawer-close') {
+        applyDrawerProgress(1 + (dx / getDrawerWidth()));
+      } else if (mode === 'tab') {
+        // If user starts dragging left on tab 0 then reverses right past 0, smoothly transition to drawer-open
+        if (this.activeTab === 0 && dx > 0) {
+          track.classList.remove('dragging');
+          track.style.transform = 'translate3d(0%, 0, 0)';
+          mode = 'drawer-open';
+          if (Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
+          [drawer, stage, scrim].forEach(el => el.classList.add('drawer-dragging'));
+          applyDrawerProgress(dx / getDrawerWidth());
+          return;
+        }
         const base = -(this.activeTab * vp.clientWidth);
-        track.style.transform = `translate3d(${base + dx}px, 0, 0)`;
+        const maxDrag = this.activeTab === 3 && dx < 0 ? dx * 0.25 : dx;
+        track.style.transform = `translate3d(${base + maxDrag}px, 0, 0)`;
       }
     }, { passive: true });
-    vp.addEventListener('touchend', (e) => {
-      if (lock !== 'h') return;
-      const dx = e.changedTouches[0].clientX - sx;
-      if (dx < -55 && this.activeTab < 3) this.switchTab(this.activeTab + 1);
-      else if (dx > 55 && this.activeTab > 0) this.switchTab(this.activeTab - 1);
-      else this.switchTab(this.activeTab);
-    });
+
+    const endTouch = (e) => {
+      if (!mode || mode === 'v' || mode === 'blocked') { mode = null; return; }
+      const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : sx;
+      const dx = endX - sx;
+      const dt = Math.max(1, Date.now() - startT);
+      const vx = dx / dt;
+
+      if (mode === 'drawer-open') {
+        const shouldOpen = lastProgress > 0.28 || vx > 0.35;
+        this.setDrawer(shouldOpen);
+      } else if (mode === 'drawer-close') {
+        const shouldStayOpen = lastProgress > 0.72 && vx > -0.35;
+        this.setDrawer(shouldStayOpen);
+      } else if (mode === 'tab') {
+        if ((dx < -55 || vx < -0.45) && this.activeTab < 3) this.switchTab(this.activeTab + 1);
+        else if ((dx > 55 || vx > 0.45) && this.activeTab > 0) this.switchTab(this.activeTab - 1);
+        else this.switchTab(this.activeTab);
+      }
+      mode = null;
+    };
+
+    shell.addEventListener('touchend', endTouch, { passive: true });
+    shell.addEventListener('touchcancel', endTouch, { passive: true });
   },
 
   bindArchiveRestore() {
@@ -1716,10 +1894,7 @@ const Dashboard = {
     const stripIso = DateUtil.addDays(todayIso, this.selectedOffset);
     const stripClasses = ScheduleEngine.getDaySchedule(stripIso, semId);
     const days7 = Array.from({ length: 7 }, (_, i) => DateUtil.addDays(todayIso, i - 1));
-    const rooms = Store.scoped('chatRooms');
-    const activeProjects = pendingTasks.filter(t =>
-      (Array.isArray(t.subtasks) && t.subtasks.length > 0) || rooms.some(r => r.taskId === t.id)
-    );
+    const activeProjects = pendingTasks.filter(t => Array.isArray(t.subtasks) && t.subtasks.length > 0);
 
     const attendance = Store.scoped('attendance');
     let worstAbs = null;
@@ -1735,20 +1910,20 @@ const Dashboard = {
 
     pane.innerHTML = `
       ${isFreshPersonal ? `
-        <div class="hero-card">
+        <div class="welcome-teal-card">
           <div class="hero-card-bg-art"></div>
           <div style="position:relative;z-index:1">
-            <div class="row-gap" style="margin-bottom:8px">
-              <img src="${BRAND_ICON_URI}" width="34" height="34" alt="Cenisco" style="border-radius:9px" />
+            <div class="row-gap" style="margin-bottom:9px">
+              <img src="${BRAND_ICON_URI}" width="38" height="38" alt="Cenisco" style="border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.22)" />
               <div>
-                <strong style="font-size:15px">Welcome to Cenisco</strong>
-                <div class="muted-xs">100% offline-first academic manager</div>
+                <strong style="font-size:16px;color:#fff;display:block">Welcome to Cenisco</strong>
+                <div class="welcome-teal-sub">Centralized Iskolar · Offline-first academic hub</div>
               </div>
             </div>
-            <div class="muted" style="margin-bottom:12px">Start by adding your courses for this semester or joining your class section code.</div>
+            <div class="welcome-teal-body">Import your class schedule from a photo or file, add your courses, or host/join your section to get started.</div>
             <div class="grid-2">
-              <button class="btn-primary btn-sm" id="btnOnbCourse" type="button">${iconSvg('plus', 14)} Add Course</button>
-              <button class="btn-ghost btn-sm" id="btnOnbSection" type="button">Join Section</button>
+              <button class="welcome-btn-solid" id="btnOnbImport" type="button">${iconSvg('camera', 14)} Import Schedule</button>
+              <button class="welcome-btn-glass" id="btnOnbSection" type="button">${iconSvg('users', 14)} Section Hub</button>
             </div>
           </div>
         </div>
@@ -1758,13 +1933,13 @@ const Dashboard = {
         <div class="hero-card-bg-art"></div>
         <div style="position:relative;z-index:1">
           <div class="row-between">
-            <span class="badge ${heroStatus === 'Happening Now' ? 'emerald' : ''}">${iconSvg('clock', 12)} ${escHtml(heroStatus)}</span>
+            <span class="badge ${heroStatus === 'Happening Now' ? 'teal' : ''}">${iconSvg('clock', 12)} ${escHtml(heroStatus)}</span>
             <span class="muted-xs">${DateUtil.shortDay(todayIso)}, ${DateUtil.formatShort(todayIso)}</span>
           </div>
           ${heroClass ? `
             <div style="margin-top:10px">
               <div class="row-gap">
-                <span class="dot" style="background:${escHtml(heroCourse?.accentColor || 'var(--emerald)')}"></span>
+                <span class="dot" style="background:${escHtml(heroCourse?.accentColor || 'var(--teal-bright)')}"></span>
                 <strong style="font-size:16px" class="truncate">${escHtml(heroCourse?.code || 'Class')} · ${escHtml(heroCourse?.title || '')}</strong>
               </div>
               <div class="muted" style="margin-top:3px">
@@ -1780,12 +1955,12 @@ const Dashboard = {
           ` : `
             <div style="margin-top:10px">
               <strong style="font-size:16px">Clear Schedule Ahead</strong>
-              <div class="muted" style="margin-top:2px">${pendingTasks.length ? `${pendingTasks.length} pending activities in your queue.` : 'Tap + below to add courses, classes, or tasks.'}</div>
+              <div class="muted" style="margin-top:2px">${pendingTasks.length ? `${pendingTasks.length} pending activities in your queue.` : 'Tap + on the bottom right to add courses, classes, or tasks.'}</div>
             </div>
           `}
           <div class="hero-stats">
             <div><div class="hero-stat-val">${dueToday}</div><div class="hero-stat-lbl">Due Today</div></div>
-            <div><div class="hero-stat-val" style="color:var(--emerald-text)">${gwaInfo.gwa || '—'}</div><div class="hero-stat-lbl">Term GWA</div></div>
+            <div><div class="hero-stat-val" style="color:var(--teal-text)">${gwaInfo.gwa || '—'}</div><div class="hero-stat-lbl">Term GWA</div></div>
             <div><div class="hero-stat-val">${subPct !== null ? `${subPct}%` : pendingTasks.length}</div><div class="hero-stat-lbl">${subPct !== null ? 'Milestones' : 'Pending'}</div></div>
           </div>
         </div>
@@ -1812,7 +1987,7 @@ const Dashboard = {
             const isCan = s.status === 'cancelled';
             return `<button class="mini-class-card ${isCan ? 'is-cancelled' : ''}" data-open-occ="${s.sessionId}|${stripIso}|${s.originalDate || stripIso}" type="button">
               <div class="row-between">
-                <span class="row-gap"><span class="dot" style="background:${escHtml(c?.accentColor || 'var(--emerald)')}"></span><strong style="font-size:12.5px">${escHtml(c?.code || 'Class')}</strong></span>
+                <span class="row-gap"><span class="dot" style="background:${escHtml(c?.accentColor || 'var(--teal-bright)')}"></span><strong style="font-size:12.5px">${escHtml(c?.code || 'Class')}</strong></span>
                 ${s.status === 'rescheduled' ? '<span class="badge amber">Moved</span>' : isCan ? '<span class="badge red">Cancelled</span>' : ''}
               </div>
               <div class="muted-xs ${isCan ? 'strike' : ''}" style="margin-top:5px">${DateUtil.format12h(s.startTime)} – ${DateUtil.format12h(s.endTime)}</div>
@@ -1860,17 +2035,14 @@ const Dashboard = {
             const subs = Array.isArray(p.subtasks) ? p.subtasks : [];
             const done = subs.filter(s => s.done).length;
             const nextStep = subs.find(s => !s.done);
-            const boundRoom = rooms.find(r => r.taskId === p.id);
             return `<button class="proj-card" data-proj-id="${p.id}" type="button">
               <div class="row-between">
                 <strong class="truncate" style="font-size:13px">${escHtml(p.title)}</strong>
-                ${boundRoom ? '<span class="badge emerald">Chat</span>' : ''}
+                <span class="badge teal">${Math.round((done / subs.length) * 100)}%</span>
               </div>
               <div class="muted-xs truncate" style="margin-top:4px">${nextStep ? `Next: ${escHtml(nextStep.title)}` : 'Ready for review'}</div>
-              ${subs.length > 0 ? `
-                <div class="prog-track"><div class="prog-fill" style="width:${Math.round((done / subs.length) * 100)}%"></div></div>
-                <div class="muted-xs" style="margin-top:4px">${done}/${subs.length} completed</div>
-              ` : ''}
+              <div class="prog-track"><div class="prog-fill" style="width:${Math.round((done / subs.length) * 100)}%"></div></div>
+              <div class="muted-xs" style="margin-top:4px">${done}/${subs.length} completed</div>
             </button>`;
           }).join('')}
         </div>
@@ -1880,7 +2052,7 @@ const Dashboard = {
       <div class="bento-2">
         <button class="bento-card" id="btnPulseGrades" type="button">
           <div class="muted-xs">Grade Watch</div>
-          <div style="font-size:20px;font-weight:700;margin-top:4px;color:var(--emerald-text)">${gwaInfo.gwa || '—'}</div>
+          <div style="font-size:20px;font-weight:700;margin-top:4px;color:var(--teal-text)">${gwaInfo.gwa || '—'}</div>
           <div class="muted-xs truncate" style="margin-top:4px">${gwaInfo.lowestCourse ? `Watch: ${escHtml(gwaInfo.lowestCourse.course.code)} (${gwaInfo.lowestCourse.pct}%)` : 'Add scores in Courses'}</div>
         </button>
         <button class="bento-card" id="btnPulseAttend" type="button">
@@ -1904,8 +2076,8 @@ const Dashboard = {
       </div>
     `;
 
-    const onbC = pane.querySelector('#btnOnbCourse');
-    if (onbC) onbC.onclick = () => Modules.openCourseForm && Modules.openCourseForm(null);
+    const onbI = pane.querySelector('#btnOnbImport');
+    if (onbI) onbI.onclick = () => Modules.openImportSchedule && Modules.openImportSchedule();
     const onbS = pane.querySelector('#btnOnbSection');
     if (onbS) onbS.onclick = () => Modules.openSectionHub && Modules.openSectionHub();
 
@@ -1938,9 +2110,8 @@ const Dashboard = {
     });
     pane.querySelectorAll('[data-proj-id]').forEach(b => {
       b.onclick = () => {
-        const room = rooms.find(r => r.taskId === b.dataset.projId);
-        if (room && Modules.openChatRoom) Modules.openChatRoom(room.id);
-        else UI.switchTab(2);
+        const t = Store.state.tasks.find(x => x.id === b.dataset.projId);
+        if (t && Modules.openTaskForm) Modules.openTaskForm(t);
       };
     });
     pane.querySelector('#btnTogglePin').onclick = () => { this.pinExpanded = !this.pinExpanded; this.render(pane); };
@@ -2006,8 +2177,469 @@ const ScheduleEngine = {
   }
 };
 
+// Fine-tuned COR / CSV / ICS / OCR Schedule Importer with full inline editable review before saving
+const ScheduleImporter = {
+  previewImageUrl: null,
+  showPreviewImg: true,
+  statusMsg: '',
+  rawText: '',
+  rows: [],
+
+  open() {
+    if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
+    UI.setDrawer(false);
+    this.statusMsg = '';
+    this.render();
+  },
+
+  parseTime24(rawStr, fallbackAmPm = null) {
+    if (!rawStr) return '';
+    const s = String(rawStr).trim().toUpperCase().replace(/\./g, ':');
+    const m = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/);
+    if (!m) return '';
+    let h = Number(m[1]);
+    const mm = Number(m[2] || 0);
+    const ap = m[3] || fallbackAmPm;
+    if (ap === 'PM' && h < 12) h += 12;
+    else if (ap === 'AM' && h === 12) h = 0;
+    else if (!ap && h >= 1 && h <= 6) h += 12; // Academic heuristic: 1:00–6:59 without AM/PM -> PM
+    if (h > 23 || mm > 59) return '';
+    return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  },
+
+  parseDaysToken(str) {
+    const out = new Set();
+    const s = String(str || '').trim();
+    const fullMap = [
+      [/\bsun(?:day)?\b/gi, 0], [/\bmon(?:day)?\b/gi, 1], [/\btue(?:s|sday)?\b/gi, 2],
+      [/\bwed(?:nesday)?\b/gi, 3], [/\bthu(?:rs|rsday|r)?\b/gi, 4], [/\bfri(?:day)?\b/gi, 5], [/\bsat(?:urday)?\b/gi, 6]
+    ];
+    fullMap.forEach(([re, d]) => { if (re.test(s)) out.add(d); });
+    if (out.size) return Array.from(out).sort((a, b) => a - b);
+
+    // Compact PH COR tokens: MWF, TTh, M/W, W/F, Th, Su, S, M, T, W, F
+    const compact = s.replace(/[\s,/&-]+/g, '');
+    if (/^[MTWFSUHthua]+$/i.test(compact) && compact.length <= 10) {
+      let i = 0;
+      const up = compact.toUpperCase();
+      while (i < up.length) {
+        const two = up.slice(i, i + 2);
+        if (two === 'TH') { out.add(4); i += 2; continue; }
+        if (two === 'SU') { out.add(0); i += 2; continue; }
+        if (two === 'SA') { out.add(6); i += 2; continue; }
+        if (two === 'TU') { out.add(2); i += 2; continue; }
+        const ch = up[i];
+        if (ch === 'M') out.add(1);
+        else if (ch === 'T') out.add(2);
+        else if (ch === 'W') out.add(3);
+        else if (ch === 'H') out.add(4);
+        else if (ch === 'F') out.add(5);
+        else if (ch === 'S') out.add(6);
+        i++;
+      }
+    }
+    return Array.from(out).sort((a, b) => a - b);
+  },
+
+  parseScheduleText(text) {
+    const raw = String(text || '').trim();
+    if (!raw) return [];
+    if (raw.includes('BEGIN:VCALENDAR')) return this.parseIcsSchedule(raw);
+
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const parsed = [];
+    let pendingCode = '';
+    let pendingTitle = '';
+
+    for (const line of lines) {
+      if (/^(subject|course|code|schedule|time|room|section|units|day)\b/i.test(line) && !/\d{1,2}:\d{2}/.test(line)) continue;
+
+      const timeRe = /(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?)\s*(?:-|–|—|to)\s*(\d{1,2}(?::\d{2})?\s*(?:AM|PM)?)/i;
+      const tm = line.match(timeRe);
+
+      // Detect course code e.g. COMP 201, IT-302, GEED 10033, PATHFIT 2, MATH204
+      const codeMatch = line.match(/\b([A-Z]{2,7}[\s-]?\d{2,5}[A-Z]?)\b/);
+      if (codeMatch && !tm) {
+        pendingCode = codeMatch[1].replace(/\s+/, ' ').trim();
+        pendingTitle = line.replace(codeMatch[0], '').replace(/^[\s|,\-:]+|[\s|,\-:]+$/g, '').slice(0, 60);
+        continue;
+      }
+      if (!tm) continue;
+
+      const endUpper = tm[2].toUpperCase();
+      const endAp = endUpper.includes('PM') ? 'PM' : endUpper.includes('AM') ? 'AM' : null;
+      const startUpper = tm[1].toUpperCase();
+      const startAp = startUpper.includes('PM') ? 'PM' : startUpper.includes('AM') ? 'AM' : endAp;
+      const startTime = this.parseTime24(tm[1], startAp) || '09:00';
+      const endTime = this.parseTime24(tm[2], endAp) || '10:30';
+
+      // Extract days from segments around the time range
+      const beforeTime = line.slice(0, tm.index);
+      const afterTime = line.slice(tm.index + tm[0].length);
+      let days = [];
+      const dayCandidates = (beforeTime + ' ' + afterTime).split(/[|,\t]+/);
+      for (const seg of dayCandidates) {
+        const tokens = seg.trim().split(/\s+/);
+        for (const tok of tokens) {
+          const d = this.parseDaysToken(tok);
+          if (d.length) { days = Array.from(new Set([...days, ...d])); }
+        }
+        if (!days.length) {
+          const d = this.parseDaysToken(seg);
+          if (d.length) days = d;
+        }
+      }
+      if (!days.length) days = [1];
+
+      const code = codeMatch ? codeMatch[1].replace(/\s+/, ' ').trim() : (pendingCode || `SUBJ ${parsed.length + 1}`);
+      let title = '';
+      if (codeMatch) {
+        const mid = beforeTime.slice(beforeTime.indexOf(codeMatch[0]) + codeMatch[0].length)
+          .replace(/\b(MWF|TTh|M\/W\/F|M\/W|T\/TH|MON|TUE|WED|THU|FRI|SAT|SUN|M|T|W|TH|F|S)\b/gi, '')
+          .replace(/[|,\t\-:]+/g, ' ').trim();
+        title = mid.slice(0, 60) || pendingTitle || code;
+      } else {
+        title = pendingTitle || code;
+      }
+
+      const urlMatch = line.match(/https?:\/\/[^\s|]+/i);
+      const isOnline = Boolean(urlMatch || /\b(online|zoom|meet|teams|sync|async|virtual)\b/i.test(line));
+      let loc = urlMatch ? urlMatch[0] : '';
+      if (!loc) {
+        const roomMatch = afterTime.match(/(?:room|rm\.?|bldg\.?|lab|hall)\s*[A-Z0-9\-]+/i) || afterTime.match(/\b([A-Z]{1,3}-?\d{2,4})\b/);
+        loc = roomMatch ? roomMatch[0].trim() : afterTime.replace(/[|,\t]+/g, ' ').trim().slice(0, 40);
+      }
+      if (!loc && isOnline) loc = 'Online Class';
+
+      parsed.push({
+        id: uid('imp'), include: true, code, title: title || code,
+        days: days.sort((a, b) => a - b), startTime, endTime,
+        modality: isOnline ? 'online' : 'onsite', locationOrUrl: loc || 'TBA'
+      });
+      pendingCode = ''; pendingTitle = '';
+    }
+    return parsed;
+  },
+
+  parseIcsSchedule(icsRaw) {
+    const unfolded = String(icsRaw || '').replace(/\r?\n[ \t]/g, '');
+    const lines = unfolded.split(/\r?\n/);
+    const mapByDay = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+    const out = [];
+    let cur = null;
+
+    for (const line of lines) {
+      if (line === 'BEGIN:VEVENT') { cur = { summary: '', start: '', end: '', loc: '', byday: [] }; continue; }
+      if (line === 'END:VEVENT' && cur) {
+        if (cur.summary && cur.start) {
+          const codeM = cur.summary.match(/\b([A-Z]{2,7}[\s-]?\d{2,5}[A-Z]?)\b/);
+          const code = codeM ? codeM[1] : cur.summary.slice(0, 12);
+          const days = cur.byday.length ? cur.byday : [DateUtil.dow(cur.start.slice(0, 10))];
+          const st = cur.start.slice(11, 16) || '09:00';
+          const en = cur.end ? cur.end.slice(11, 16) : '10:30';
+          const isOnline = /https?:\/\/|meet|zoom|online/i.test(cur.loc);
+          out.push({
+            id: uid('imp'), include: true, code, title: cur.summary.slice(0, 60),
+            days, startTime: st, endTime: en, modality: isOnline ? 'online' : 'onsite',
+            locationOrUrl: cur.loc || (isOnline ? 'Online' : 'TBA')
+          });
+        }
+        cur = null; continue;
+      }
+      if (!cur) continue;
+      const idx = line.indexOf(':'); if (idx < 0) continue;
+      const key = line.slice(0, idx).split(';')[0].toUpperCase();
+      const val = line.slice(idx + 1).trim();
+      if (key === 'SUMMARY') cur.summary = val.replace(/\\,/g, ',');
+      else if (key === 'LOCATION') cur.loc = val.replace(/\\,/g, ',');
+      else if (key === 'DTSTART') cur.start = IcsParser.toPhtIso(val);
+      else if (key === 'DTEND') cur.end = IcsParser.toPhtIso(val);
+      else if (key === 'RRULE') {
+        const bm = val.match(/BYDAY=([A-Z,]+)/);
+        if (bm) cur.byday = bm[1].split(',').map(d => mapByDay[d.slice(-2)]).filter(v => v != null);
+      }
+    }
+    return out;
+  },
+
+  async handleImageFile(file) {
+    const reader = new FileReader();
+    reader.onload = async () => {
+      this.previewImageUrl = reader.result;
+      this.showPreviewImg = true;
+      this.statusMsg = 'Scanning schedule photo...';
+      this.render();
+
+      // Attempt optional on-device OCR if online & Tesseract CDN reachable, with clean offline fallback
+      if (navigator.onLine) {
+        try {
+          if (!window.Tesseract) {
+            await new Promise((res, rej) => {
+              const s = document.createElement('script');
+              s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+              s.onload = res; s.onerror = rej;
+              setTimeout(() => rej(new Error('OCR timeout')), 9000);
+              document.head.appendChild(s);
+            });
+          }
+          if (window.Tesseract) {
+            const result = await window.Tesseract.recognize(this.previewImageUrl, 'eng');
+            const extracted = (result?.data?.text || '').trim();
+            this.rawText = extracted;
+            const found = this.parseScheduleText(extracted);
+            if (found.length) {
+              this.rows = found;
+              this.statusMsg = `Detected ${found.length} class slot${found.length === 1 ? '' : 's'} from photo — review & edit below.`;
+            } else {
+              this.statusMsg = 'Photo loaded. Auto-OCR found partial text — edit or add your classes below while referencing your photo.';
+              if (!this.rows.length) this.addBlankRow();
+            }
+            this.render();
+            return;
+          }
+        } catch {}
+      }
+
+      this.statusMsg = 'Photo pinned for reference (offline mode). Tap + Add Class Row below to enter or adjust classes while viewing your schedule.';
+      if (!this.rows.length) this.addBlankRow();
+      this.render();
+    };
+    reader.readAsDataURL(file);
+  },
+
+  handleAnyFile(file) {
+    if (!file) return;
+    if (file.type && file.type.startsWith('image/')) {
+      return this.handleImageFile(file);
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.rawText = String(reader.result || '');
+      const found = this.parseScheduleText(this.rawText);
+      this.rows = found;
+      this.statusMsg = found.length
+        ? `Parsed ${found.length} class entries from ${file.name} — review and edit below before saving.`
+        : `Read ${file.name}, but no time ranges matched automatically. Edit the text or add rows manually.`;
+      this.render();
+    };
+    reader.readAsText(file);
+  },
+
+  addBlankRow() {
+    this.rows.push({
+      id: uid('imp'), include: true, code: '', title: '', days: [1],
+      startTime: '09:00', endTime: '10:30', modality: 'onsite', locationOrUrl: ''
+    });
+  },
+
+  render() {
+    const existingCodes = new Set(Store.scoped('courses').map(c => c.code.trim().toUpperCase()));
+    const dayLabels = ['Su', 'M', 'Tu', 'W', 'Th', 'F', 'Sa'];
+    const selectedCount = this.rows.filter(r => r.include && r.code.trim() && r.days.length).length;
+    const totalSlots = this.rows.filter(r => r.include && r.code.trim()).reduce((a, r) => a + r.days.length, 0);
+
+    const el = UI.openSubView(`
+      <div class="sub-header">
+        <button class="icon-btn" id="btnImpBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
+        <strong style="font-size:15px">Import Schedule</strong>
+        <button class="btn-ghost btn-sm" id="btnImpClear" type="button">Reset</button>
+      </div>
+      <div class="sub-body">
+        <div class="grid-3" style="margin-bottom:10px">
+          <label class="import-action-tile">
+            <span class="ic" style="color:var(--teal-text)">${iconSvg('camera', 22)}</span>
+            <span>Take Photo</span>
+            <input type="file" id="impCamera" accept="image/*" capture="environment" hidden />
+          </label>
+          <label class="import-action-tile">
+            <span class="ic" style="color:var(--cyan)">${iconSvg('image', 22)}</span>
+            <span>Photo / File</span>
+            <input type="file" id="impFile" accept="image/*,.ics,.csv,.txt" hidden />
+          </label>
+          <button class="import-action-tile" id="btnImpAddManual" type="button">
+            <span class="ic" style="color:var(--orange)">${iconSvg('plus', 22)}</span>
+            <span>Add Row</span>
+          </button>
+        </div>
+
+        ${this.previewImageUrl ? `
+          <div class="card" style="padding:10px 12px">
+            <div class="row-between">
+              <strong style="font-size:12.5px">Schedule Photo Reference</strong>
+              <button class="muted-xs" id="btnTogPrevImg" type="button">${this.showPreviewImg ? 'Collapse' : 'Show Photo'}</button>
+            </div>
+            ${this.showPreviewImg ? `<img class="import-preview-img" src="${this.previewImageUrl}" alt="Uploaded schedule" />` : ''}
+          </div>
+        ` : ''}
+
+        <div class="card" style="padding:12px">
+          <div class="row-between" style="margin-bottom:6px">
+            <strong style="font-size:13px">Paste COR / Timetable Text</strong>
+            <span class="muted-xs">MWF, TTh, .ics, CSV</span>
+          </div>
+          <textarea class="textarea" id="impRawText" rows="3" placeholder="e.g., COMP 201 | Data Structures | MWF 09:00 AM - 10:30 AM | Room E-402">${escHtml(this.rawText)}</textarea>
+          <button class="btn-primary btn-sm" id="btnParseSchedTxt" style="width:100%;margin-top:8px" type="button">${iconSvg('paste', 14)} Parse Schedule Text</button>
+        </div>
+
+        ${this.statusMsg ? `<div class="card" style="padding:10px 12px;border-color:var(--teal-border);color:var(--teal-text);font-size:12px">${escHtml(this.statusMsg)}</div>` : ''}
+
+        <div class="row-between" style="margin:12px 2px 8px">
+          <span class="section-title">Review & Edit Before Saving (${this.rows.length})</span>
+          <button class="muted-xs" id="btnImpAddRow2" type="button">+ Add Row</button>
+        </div>
+
+        ${this.rows.length ? this.rows.map((r, idx) => {
+          const isMatched = r.code.trim() && existingCodes.has(r.code.trim().toUpperCase());
+          return `<div class="card" style="padding:12px;margin-bottom:10px;opacity:${r.include ? 1 : 0.48}">
+            <div class="row-between" style="margin-bottom:8px">
+              <label class="row-gap" style="cursor:pointer">
+                <input type="checkbox" data-ri-inc="${idx}" ${r.include ? 'checked' : ''} />
+                <strong style="font-size:13px">${escHtml(r.code || `Class #${idx + 1}`)}</strong>
+                ${r.code.trim() ? `<span class="badge ${isMatched ? 'teal' : 'cyan'}">${isMatched ? 'Existing Course' : 'New Course'}</span>` : ''}
+              </label>
+              <button class="icon-btn" data-ri-del="${idx}" type="button" style="width:28px;height:28px;color:var(--red)" aria-label="Remove row">${iconSvg('trash', 13)}</button>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:8px">
+              <div><label class="muted-xs">Course Code</label><input class="input" data-ri-f="${idx}|code" value="${escHtml(r.code)}" placeholder="COMP 201" style="min-height:36px;margin-top:3px" /></div>
+              <div><label class="muted-xs">Course Title</label><input class="input" data-ri-f="${idx}|title" value="${escHtml(r.title)}" placeholder="Data Structures" style="min-height:36px;margin-top:3px" /></div>
+            </div>
+
+            <div style="margin-bottom:8px">
+              <label class="muted-xs" style="display:block;margin-bottom:4px">Days of Week</label>
+              <div class="row-gap" style="flex-wrap:wrap;gap:5px">
+                ${dayLabels.map((dl, dIdx) => `<button class="day-chip ${r.days.includes(dIdx) ? 'active' : ''}" data-ri-day="${idx}|${dIdx}" type="button">${dl}</button>`).join('')}
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:8px">
+              <div><label class="muted-xs">Start</label><input class="input" type="time" data-ri-f="${idx}|startTime" value="${escHtml(r.startTime)}" style="min-height:36px;margin-top:3px" /></div>
+              <div><label class="muted-xs">End</label><input class="input" type="time" data-ri-f="${idx}|endTime" value="${escHtml(r.endTime)}" style="min-height:36px;margin-top:3px" /></div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label class="muted-xs">Modality</label>
+                <button class="cselect-trigger" data-ri-mod="${idx}" type="button" style="min-height:36px;margin-top:3px;padding:6px 10px;font-size:12.5px">
+                  <span>${r.modality === 'online' ? 'Online' : 'Onsite'}</span>${iconSvg('chevronDown', 13)}
+                </button>
+              </div>
+              <div><label class="muted-xs">Room / Link</label><input class="input" data-ri-f="${idx}|locationOrUrl" value="${escHtml(r.locationOrUrl)}" placeholder="Room 304 or Meet URL" style="min-height:36px;margin-top:3px" /></div>
+            </div>
+          </div>`;
+        }).join('') : '<div class="card muted">Take a photo of your COR, upload a screenshot / .ics / CSV file, or paste your timetable text above.</div>'}
+      </div>
+      ${this.rows.length ? `
+        <div class="entry-footer">
+          <button class="btn-primary" id="btnSaveImportedSched" style="width:100%" type="button" ${selectedCount ? '' : 'disabled'}>
+            Save ${totalSlots} Class Slot${totalSlots === 1 ? '' : 's'} to Schedule
+          </button>
+        </div>
+      ` : ''}
+    `, () => this.render());
+
+    el.querySelector('#btnImpBack').onclick = () => UI.closeSubView();
+    el.querySelector('#btnImpClear').onclick = () => {
+      this.previewImageUrl = null; this.rawText = ''; this.rows = []; this.statusMsg = '';
+      this.render();
+    };
+    el.querySelector('#impCamera').onchange = (e) => this.handleAnyFile(e.target.files?.[0]);
+    el.querySelector('#impFile').onchange = (e) => this.handleAnyFile(e.target.files?.[0]);
+    el.querySelector('#btnImpAddManual').onclick = () => { this.addBlankRow(); this.render(); };
+    el.querySelector('#btnImpAddRow2').onclick = () => { this.addBlankRow(); this.render(); };
+
+    const togImg = el.querySelector('#btnTogPrevImg');
+    if (togImg) togImg.onclick = () => { this.showPreviewImg = !this.showPreviewImg; this.render(); };
+
+    el.querySelector('#btnParseSchedTxt').onclick = () => {
+      this.rawText = el.querySelector('#impRawText').value;
+      const found = this.parseScheduleText(this.rawText);
+      if (!found.length) {
+        this.statusMsg = 'No class time ranges detected (try format like "COMP 201 MWF 9:00AM-10:30AM Room 402").';
+      } else {
+        this.rows = found;
+        this.statusMsg = `Parsed ${found.length} class entry${found.length === 1 ? '' : ' entries'} — edit any field below before saving.`;
+      }
+      this.render();
+    };
+
+    el.querySelectorAll('[data-ri-inc]').forEach(c => {
+      c.onchange = () => { this.rows[Number(c.dataset.riInc)].include = c.checked; this.render(); };
+    });
+    el.querySelectorAll('[data-ri-del]').forEach(b => {
+      b.onclick = () => { this.rows.splice(Number(b.dataset.riDel), 1); this.render(); };
+    });
+    el.querySelectorAll('[data-ri-f]').forEach(inp => {
+      inp.oninput = () => {
+        const [i, field] = inp.dataset.riF.split('|');
+        this.rows[Number(i)][field] = inp.value;
+      };
+    });
+    el.querySelectorAll('[data-ri-day]').forEach(b => {
+      b.onclick = () => {
+        const [i, d] = b.dataset.riDay.split('|').map(Number);
+        const arr = this.rows[i].days;
+        if (arr.includes(d)) this.rows[i].days = arr.filter(x => x !== d);
+        else this.rows[i].days = [...arr, d].sort((a, b2) => a - b2);
+        this.render();
+      };
+    });
+    el.querySelectorAll('[data-ri-mod]').forEach(b => {
+      b.onclick = (e) => {
+        const i = Number(b.dataset.riMod);
+        const cur = this.rows[i].modality;
+        UI.openPopover(e.currentTarget, [
+          { id: 'onsite', label: 'Onsite', active: cur === 'onsite' },
+          { id: 'online', label: 'Online', active: cur === 'online' }
+        ], (p) => { this.rows[i].modality = p.id; this.render(); });
+      };
+    });
+
+    const saveBtn = el.querySelector('#btnSaveImportedSched');
+    if (saveBtn) {
+      saveBtn.onclick = () => {
+        const valid = this.rows.filter(r => r.include && r.code.trim() && r.days.length);
+        if (!valid.length) return UI.toast('Add at least one valid course code and day', false);
+        let createdSessions = 0;
+        let createdCourses = 0;
+        Store.mutate(`Imported ${valid.reduce((a, r) => a + r.days.length, 0)} class slots`, 'schedule', (st) => {
+          const semId = st.activeSemesterId;
+          for (const row of valid) {
+            const normCode = row.code.trim();
+            let course = st.courses.find(c => c.semesterId === semId && c.code.trim().toUpperCase() === normCode.toUpperCase());
+            if (!course) {
+              course = {
+                id: uid('crs'), semesterId: semId, scope: 'personal',
+                code: normCode, title: row.title.trim() || normCode,
+                units: 3, professor: '', maxAbsences: 3,
+                accentColor: COURSE_COLORS[st.courses.filter(c => c.semesterId === semId).length % COURSE_COLORS.length],
+                subjectJoinCode: `SUB-${normCode.replace(/\s+/g, '').toUpperCase().slice(0, 8)}-${Math.random().toString(36).slice(2, 4).toUpperCase()}`,
+                grading: { base: 0, targetGrade: 1.50, criteria: [] }, materials: []
+              };
+              st.courses.push(course);
+              createdCourses++;
+            }
+            for (const d of row.days) {
+              st.sessions.push({
+                id: uid('ses'), semesterId: semId, courseId: course.id,
+                dayOfWeek: d, startTime: row.startTime || '09:00', endTime: row.endTime || '10:30',
+                modality: row.modality || 'onsite', locationOrUrl: row.locationOrUrl.trim() || 'TBA'
+              });
+              createdSessions++;
+            }
+          }
+        });
+        this.rows = []; this.rawText = ''; this.previewImageUrl = null; this.statusMsg = '';
+        UI.closeSubView();
+        UI.switchTab(1, true);
+        if (createdCourses > 0) UI.toast(`Saved ${createdSessions} slots (+${createdCourses} new courses)`, true);
+      };
+    }
+  }
+};
+
 const ScheduleView = {
-  mode: 'day',
+  mode: 'month', // Default view is Month
   selectedIso: null,
   calYear: null,
   calMonth: null,
@@ -2027,18 +2659,23 @@ const ScheduleView = {
     const courseById = Object.fromEntries(Store.scoped('courses').map(c => [c.id, c]));
 
     pane.innerHTML = `
-      <div class="row-between" style="margin-bottom:10px">
+      <div class="row-between" style="margin-bottom:10px;gap:6px">
         <div class="seg-bar" style="flex:1">
           <button class="seg-btn ${this.mode === 'day' ? 'active' : ''}" data-smode="day" type="button">Day</button>
           <button class="seg-btn ${this.mode === 'week' ? 'active' : ''}" data-smode="week" type="button">Week</button>
           <button class="seg-btn ${this.mode === 'month' ? 'active' : ''}" data-smode="month" type="button">Month</button>
         </div>
-        ${!Store.isReadOnly() ? `<button class="btn-primary btn-sm" id="btnAddSession" type="button" style="min-height:38px;border-radius:11px">${iconSvg('plus', 14)} Class</button>` : ''}
+        ${!Store.isReadOnly() ? `
+          <button class="btn-ghost btn-sm" id="btnImpSched" type="button" style="min-height:38px;border-radius:11px" title="Import Schedule">${iconSvg('camera', 14)} Import</button>
+          <button class="btn-primary btn-sm" id="btnAddSession" type="button" style="min-height:38px;border-radius:11px">${iconSvg('plus', 14)} Class</button>
+        ` : ''}
       </div>
       <div id="schedBody"></div>
     `;
 
     pane.querySelectorAll('[data-smode]').forEach(b => { b.onclick = () => { this.mode = b.dataset.smode; this.render(pane); }; });
+    const impBtn = pane.querySelector('#btnImpSched');
+    if (impBtn) impBtn.onclick = () => ScheduleImporter.open();
     const addBtn = pane.querySelector('#btnAddSession');
     if (addBtn) addBtn.onclick = () => this.openSessionForm(null);
 
@@ -2053,7 +2690,7 @@ const ScheduleView = {
     const isCan = occ.status === 'cancelled';
     const att = Store.scoped('attendance').find(a => a.courseId === occ.courseId && a.sessionDate === occ.date);
     return `<button class="sched-card ${isCan ? 'is-cancelled' : ''}" data-occ="${occ.sessionId}|${occ.date}|${occ.originalDate || occ.date}" type="button">
-      <div class="sched-bar" style="background:${escHtml(c?.accentColor || 'var(--emerald)')}"></div>
+      <div class="sched-bar" style="background:${escHtml(c?.accentColor || 'var(--teal-bright)')}"></div>
       <div style="flex:1;min-width:0">
         <div class="row-between">
           <strong class="truncate ${isCan ? 'strike' : ''}">${escHtml(c?.code || 'Class')} · ${escHtml(c?.title || '')}</strong>
@@ -2065,7 +2702,7 @@ const ScheduleView = {
           ${DateUtil.format12h(occ.startTime)} – ${DateUtil.format12h(occ.endTime)} · ${escHtml(occ.locationOrUrl || 'TBA')}
         </div>
         ${occ.reason ? `<div class="muted-xs" style="margin-top:3px;color:var(--amber)">${escHtml(occ.reason)}</div>` : ''}
-        ${att ? `<div style="margin-top:5px"><span class="badge ${att.status === 'absent' ? 'red' : 'emerald'}">${escHtml(att.status)}</span></div>` : ''}
+        ${att ? `<div style="margin-top:5px"><span class="badge ${att.status === 'absent' ? 'red' : 'teal'}">${escHtml(att.status)}</span></div>` : ''}
       </div>
     </button>`;
   },
@@ -2097,7 +2734,7 @@ const ScheduleView = {
       if (!occs.length) return '';
       return `<div class="section-head"><span class="section-title">${DateUtil.shortDay(iso)} · ${DateUtil.formatShort(iso)}</span></div>` +
         occs.map(o => this.renderSessionCard(o, courseById)).join('');
-    }).join('') || '<div class="card muted">No weekly classes configured yet. Tap + Class to add your timetable.</div>';
+    }).join('') || '<div class="card muted">No weekly classes configured yet. Tap Import or + Class to add your timetable.</div>';
     this.bindOccClicks(el);
   },
 
@@ -2119,7 +2756,7 @@ const ScheduleView = {
       cells.push(`<button class="cal-cell ${inMonth ? '' : 'out'} ${iso === today ? 'today' : ''} ${iso === this.selectedIso ? 'selected' : ''}" data-cal-iso="${iso}" type="button">
         <span>${Number(iso.slice(8))}</span>
         <span class="cal-dots">
-          ${hasClass ? '<span class="cal-dot" style="background:var(--emerald)"></span>' : ''}
+          ${hasClass ? '<span class="cal-dot" style="background:var(--teal-bright)"></span>' : ''}
           ${hasTask ? '<span class="cal-dot" style="background:var(--orange)"></span>' : ''}
         </span>
       </button>`);
@@ -2140,7 +2777,7 @@ const ScheduleView = {
           ${cells.join('')}
         </div>
         <div class="row-gap muted-xs" style="justify-content:center;margin-top:8px">
-          <span class="row-gap"><span class="cal-dot" style="background:var(--emerald)"></span>Classes</span>
+          <span class="row-gap"><span class="cal-dot" style="background:var(--teal-bright)"></span>Classes</span>
           <span class="row-gap"><span class="cal-dot" style="background:var(--orange)"></span>Deadlines</span>
         </div>
       </div>
@@ -2151,7 +2788,7 @@ const ScheduleView = {
         const c = courseById[t.courseId];
         return `<div class="card row-between" style="padding:10px 12px;margin-bottom:8px">
           <div style="min-width:0"><strong class="truncate" style="font-size:13px">${escHtml(t.title)}</strong><div class="muted-xs">${escHtml(c?.code || 'General')} · ${escHtml(t.activityType || 'Task')}</div></div>
-          <span class="badge ${t.completed ? 'emerald' : 'amber'}">${t.completed ? 'Done' : 'Due'}</span>
+          <span class="badge ${t.completed ? 'teal' : 'amber'}">${t.completed ? 'Done' : 'Due'}</span>
         </div>`;
       }).join('')}
       ${(!dayClasses.length && !dayTasks.length) ? '<div class="card muted">No classes or deadlines on this date.</div>' : ''}
@@ -2187,7 +2824,7 @@ const ScheduleView = {
       <div class="field">
         <label>Attendance (${DateUtil.formatShort(dateIso)})</label>
         <div class="grid-2">
-          ${['present','late','excused','absent'].map(st => `<button class="btn-ghost btn-sm" data-att="${st}" type="button" style="${att?.status === st ? 'border-color:var(--emerald);color:var(--emerald-text)' : ''}">${st.toUpperCase()}</button>`).join('')}
+          ${['present','late','excused','absent'].map(st => `<button class="btn-ghost btn-sm" data-att="${st}" type="button" style="${att?.status === st ? 'border-color:var(--teal-bright);color:var(--teal-text)' : ''}">${st.toUpperCase()}</button>`).join('')}
         </div>
       </div>
       ${canManage ? `
@@ -2283,7 +2920,7 @@ const ScheduleView = {
 
   openSessionForm(existing) {
     const courses = Store.scoped('courses');
-    if (!courses.length) return UI.toast('Add a course first in Courses tab', false);
+    if (!courses.length) return UI.toast('Add a course first or use Import Schedule', false);
     const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
     let courseId = existing?.courseId || courses[0].id;
     let dow = existing ? Number(existing.dayOfWeek) : 1;
@@ -2324,6 +2961,7 @@ const ScheduleView = {
 
 Modules.tabs[1] = (pane) => ScheduleView.render(pane);
 Modules.openAddSession = () => ScheduleView.openSessionForm(null);
+Modules.openImportSchedule = () => ScheduleImporter.open();
 
 
 /* === 06-tasks.js === */
@@ -2336,7 +2974,6 @@ const TasksView = {
   render(pane) {
     const courses = Store.scoped('courses');
     const courseById = Object.fromEntries(courses.map(c => [c.id, c]));
-    const rooms = Store.scoped('chatRooms');
     const audits = Store.scoped('auditLogs');
     let tasks = Store.scoped('tasks');
 
@@ -2390,7 +3027,6 @@ const TasksView = {
         const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
         const doneSubs = subs.filter(s => s.done).length;
         const hasIm = Boolean(t.imTitle || t.imUrl || t.imNotes);
-        const boundRoom = rooms.find(r => r.taskId === t.id);
         const auditCount = audits.filter(a => a.entityType === 'task' && a.entityId === t.id).length;
         const canEdit = typeof RBAC === 'undefined' || t.scope !== 'section' || RBAC.can('editCourse', t.courseId);
 
@@ -2416,12 +3052,11 @@ const TasksView = {
 
               <div class="row-gap" style="margin-top:8px;flex-wrap:wrap">
                 ${hasIm ? `<button class="badge cyan" data-tim="${t.id}" type="button">${iconSvg('file', 11)} IM</button>` : ''}
-                ${boundRoom ? `<button class="badge emerald" data-tchat="${boundRoom.id}" type="button">${iconSvg('chat', 11)} Group Chat</button>` : ''}
                 ${auditCount > 0 ? `<button class="badge amber" data-taudit="${t.id}" type="button">${iconSvg('history', 11)} Updated (${auditCount})</button>` : ''}
                 ${!canEdit && t.scope === 'section'
                   ? `<button class="badge" data-tsuggest="${t.id}" type="button">${iconSvg('alert', 11)} Suggest Fix</button>`
                   : `<button class="badge" data-tedit="${t.id}" type="button">${iconSvg('edit', 11)} Edit</button>`}
-                ${t.activityType === 'Project' && !boundRoom && RBAC.can('groupings', t.courseId)
+                ${t.activityType === 'Project' && RBAC.can('groupings', t.courseId)
                   ? `<button class="badge" data-tgroup="${t.id}" type="button">${iconSvg('shuffle', 11)} Groupings</button>` : ''}
               </div>
             </div>
@@ -2456,7 +3091,6 @@ const TasksView = {
       };
     });
     pane.querySelectorAll('[data-tim]').forEach(b => { b.onclick = () => this.openQuickImViewer(b.dataset.tim); });
-    pane.querySelectorAll('[data-tchat]').forEach(b => { b.onclick = () => Modules.openChatRoom && Modules.openChatRoom(b.dataset.tchat); });
     pane.querySelectorAll('[data-taudit]').forEach(b => { b.onclick = () => Modules.openAuditForEntity && Modules.openAuditForEntity('task', b.dataset.taudit); });
     pane.querySelectorAll('[data-tgroup]').forEach(b => {
       b.onclick = () => {
@@ -3150,25 +3784,19 @@ Modules.openCourseDetail = (id) => CoursesView.openCourseDetail(id);
 
 /* === 08-rbac-roster.js === */
 const RBAC = {
-  role() { return Store.state.section?.activeRole || 'student'; },
+  role() { return Store.state.section?.activeRole || 'section_admin'; },
   currentRoleLabel() { return (ROLES.find(r => r.id === this.role()) || ROLES[4]).label; },
   currentActorName() {
     const me = Store.state.roster.find(m => m.id === Store.state.section.currentUserId);
     return me ? me.name : 'You';
   },
-  can(action, courseId = null, room = null) {
+  can(action, courseId = null) {
     const r = this.role();
     if (action === 'manageSection') return r === 'section_admin';
     if (action === 'assignRoles') return r === 'section_admin' || r === 'professor';
     if (action === 'editCourse' || action === 'groupings' || action === 'approveSuggestion') {
       if (r === 'section_admin' || r === 'professor') return true;
       if (r === 'subject_beadle') return !courseId || courseId === Store.state.section.beadleCourseId;
-      return false;
-    }
-    if (action === 'manageSubtasks') {
-      if (r === 'section_admin') return true;
-      if (r === 'subject_beadle') return !courseId || courseId === Store.state.section.beadleCourseId;
-      if (r === 'group_leader') return !room || room.leaderId === Store.state.section.currentUserId || true;
       return false;
     }
     return false;
@@ -3183,17 +3811,26 @@ const SectionHub = {
     this.render();
   },
 
+  generateCode(prefix, label) {
+    const clean = String(label || 'SEC').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5) || 'SEC';
+    const rand = Math.random().toString(36).slice(2, 5).toUpperCase();
+    return `${prefix}-${clean}-${rand}`;
+  },
+
   render() {
     const sec = Store.state.section;
     const courses = Store.scoped('courses');
     const pendingSug = Store.scoped('suggestions').filter(s => s.status === 'pending');
     const audits = Store.scoped('auditLogs');
+    const canAssign = RBAC.can('assignRoles');
 
     const el = UI.openSubView(`
       <div class="sub-header">
         <button class="icon-btn" id="btnSecBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
-        <strong style="font-size:15px">Section & RBAC Hub</strong>
-        <button class="btn-ghost btn-sm" id="btnJoinCode" type="button">Join Code</button>
+        <strong style="font-size:15px">Section & Roster</strong>
+        ${sec.joined
+          ? `<button class="btn-ghost btn-sm" id="btnJoinCode" type="button">+ Code</button>`
+          : `<button class="btn-primary btn-sm" id="btnHostTop" type="button">${iconSvg('plus', 14)} Host</button>`}
       </div>
       <div class="sub-body" id="secHubBody">
         ${sec.joined ? `
@@ -3201,11 +3838,11 @@ const SectionHub = {
             <div class="hero-card-bg-art"></div>
             <div style="position:relative;z-index:1">
               <div class="row-between">
-                <div>
-                  <strong style="font-size:16px">${escHtml(sec.name)}</strong>
-                  <div class="muted-xs">${Store.state.roster.filter(r => r.status !== 'dropped').length} active members · Role: ${escHtml(RBAC.currentRoleLabel())}</div>
+                <div style="min-width:0">
+                  <strong style="font-size:16px" class="truncate">${escHtml(sec.name)}</strong>
+                  <div class="muted-xs">${sec.program ? `${escHtml(sec.program)} · ` : ''}${Store.state.roster.filter(r => r.status !== 'dropped').length} active members · ${escHtml(RBAC.currentRoleLabel())}</div>
                 </div>
-                <button class="badge emerald" id="btnCopyJoin" type="button">${iconSvg('copy', 11)} ${escHtml(sec.joinCode)}</button>
+                <button class="badge teal" id="btnCopyJoin" type="button">${iconSvg('copy', 11)} ${escHtml(sec.joinCode)}</button>
               </div>
               ${(sec.crossSubjectCodes || []).length ? `
                 <div class="row-gap" style="margin-top:10px;flex-wrap:wrap">
@@ -3213,9 +3850,10 @@ const SectionHub = {
                   ${sec.crossSubjectCodes.map(x => `<span class="badge cyan">${escHtml(x.code)} (${escHtml(x.fromSection)})</span>`).join('')}
                 </div>
               ` : ''}
-              <div class="row-gap" style="margin-top:10px">
+              <div class="row-gap" style="margin-top:11px;flex-wrap:wrap">
+                <button class="btn-primary btn-sm" id="btnCopyInvite" type="button">${iconSvg('copy', 12)} Share Invite</button>
                 <button class="btn-ghost btn-sm" id="btnAddIrreg" type="button">${iconSvg('plus', 12)} Subject Code</button>
-                <button class="btn-danger btn-sm" id="btnLeaveSec" type="button">Leave Section</button>
+                <button class="btn-danger btn-sm" id="btnLeaveSec" type="button">Leave</button>
               </div>
             </div>
           </div>
@@ -3226,21 +3864,49 @@ const SectionHub = {
             <button class="seg-btn ${this.subTab === 'audit' ? 'active' : ''}" data-stab="audit" type="button">Audit (${audits.length})</button>
           </div>
 
-          ${this.subTab === 'roster' ? this.renderRosterHtml(courses)
-            : this.subTab === 'queue' ? this.renderSuggestionsHtml(pendingSug)
+          ${this.subTab === 'roster' ? `
+            ${canAssign ? `
+              <div class="row-between" style="margin-bottom:10px">
+                <span class="muted-xs">Tap any member to change role or tags</span>
+                <button class="btn-primary btn-sm" id="btnAddMember" type="button">${iconSvg('userPlus', 13)} Add / Appoint</button>
+              </div>
+            ` : ''}
+            ${this.renderRosterHtml(courses)}
+          ` : this.subTab === 'queue' ? this.renderSuggestionsHtml(pendingSug)
             : this.renderAuditHtml(audits)}
         ` : `
-          <div class="card">
-            <strong style="font-size:15px">Solo Workspace Active</strong>
-            <p class="muted" style="margin:6px 0 12px">Cenisco works standalone by default. Join a Home Section or link a standalone Subject Code (for irregular loads) to sync shared schedules, tasks, and groupings.</p>
-            <button class="btn-primary" id="btnJoinEmpty" style="width:100%" type="button">Join Section or Subject Code</button>
+          <div class="welcome-teal-card">
+            <div class="hero-card-bg-art"></div>
+            <div style="position:relative;z-index:1">
+              <strong style="font-size:16px;display:block;margin-bottom:4px">Host or Join a Section</strong>
+              <div class="welcome-teal-body">Anyone can create and host a section (you become Section Admin and can appoint Professors, Subject Beadles, and Group Leaders) or join an existing section with a code.</div>
+              <div class="grid-2">
+                <button class="welcome-btn-solid" id="btnHostEmpty" type="button">${iconSvg('plus', 14)} Create Section</button>
+                <button class="welcome-btn-glass" id="btnJoinEmpty" type="button">${iconSvg('users', 14)} Join Code</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="padding:13px">
+            <strong style="font-size:13.5px;display:block;margin-bottom:6px">5-Tier Role Permissions</strong>
+            <div class="muted" style="line-height:1.55">
+              <strong>Section Admin:</strong> Creates section, appoints Professors &amp; Beadles, manages shared schedules &amp; tasks.<br/>
+              <strong>Professor:</strong> Appointed by Admin; can lock official deadlines &amp; manage assigned courses.<br/>
+              <strong>Subject Beadle:</strong> Manages tasks &amp; schedules for their assigned course only.<br/>
+              <strong>Group Leader / Student:</strong> Tracks personal grades privately &amp; submits deadline suggestions.
+            </div>
           </div>
         `}
       </div>
     `, () => this.render());
 
     el.querySelector('#btnSecBack').onclick = () => UI.closeSubView();
-    el.querySelector('#btnJoinCode').onclick = () => this.openJoinCodeSheet();
+    const ht = el.querySelector('#btnHostTop');
+    if (ht) ht.onclick = () => this.openCreateSectionSheet();
+    const he = el.querySelector('#btnHostEmpty');
+    if (he) he.onclick = () => this.openCreateSectionSheet();
+    const jc = el.querySelector('#btnJoinCode');
+    if (jc) jc.onclick = () => this.openJoinCodeSheet();
     const je = el.querySelector('#btnJoinEmpty');
     if (je) je.onclick = () => this.openJoinCodeSheet();
 
@@ -3249,9 +3915,18 @@ const SectionHub = {
         navigator.clipboard?.writeText(sec.joinCode).catch(() => {});
         UI.toast(`Copied ${sec.joinCode}`, false);
       };
+      el.querySelector('#btnCopyInvite').onclick = () => {
+        const msg = `Join ${sec.name} on Cenisco!\nSection Code: ${sec.joinCode}` +
+          (sec.inboundEmail ? `\nForward Prof Emails: ${sec.inboundEmail}` : '');
+        navigator.clipboard?.writeText(msg).catch(() => {});
+        UI.toast('Copied section invite message', false);
+      };
       el.querySelector('#btnAddIrreg').onclick = () => this.openJoinCodeSheet('subject');
       el.querySelector('#btnLeaveSec').onclick = () => this.openDetachGuard();
       el.querySelectorAll('[data-stab]').forEach(b => { b.onclick = () => { this.subTab = b.dataset.stab; this.render(); }; });
+
+      const addMem = el.querySelector('#btnAddMember');
+      if (addMem) addMem.onclick = () => this.openAddMemberSheet();
 
       el.querySelectorAll('[data-roster-id]').forEach(b => {
         b.onclick = () => this.openMemberSheet(b.dataset.rosterId);
@@ -3265,22 +3940,104 @@ const SectionHub = {
     }
   },
 
+  openCreateSectionSheet() {
+    const body = UI.openSheet('Create & Host Section', `
+      <div class="field"><label>Section Name</label><input class="input" id="csName" placeholder="e.g., BSIT 2-2" /></div>
+      <div class="field"><label>Program / School (Optional)</label><input class="input" id="csProg" placeholder="e.g., PUP Sta. Mesa · CCIS" /></div>
+      <div class="field"><label>Your Display Name (Section Admin)</label><input class="input" id="csHost" placeholder="e.g., Van Bajao" /></div>
+      <div class="muted-xs" style="margin-bottom:12px">You will be registered as <strong>Section Admin</strong> with a unique join code. You can appoint Professors, Subject Beadles, and Group Leaders immediately after.</div>
+      <button class="btn-primary" id="btnCreateSec" style="width:100%" type="button">Create &amp; Host Section</button>
+    `);
+    body.querySelector('#btnCreateSec').onclick = () => {
+      const name = body.querySelector('#csName').value.trim();
+      const prog = body.querySelector('#csProg').value.trim();
+      const host = body.querySelector('#csHost').value.trim() || 'Section Admin';
+      if (!name) return UI.toast('Enter a section name', false);
+      const joinCode = this.generateCode('CEN', name);
+      const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'section';
+      Store.mutate(`Created section ${name}`, 'section', (st) => {
+        st.section.joined = true;
+        st.section.name = name;
+        st.section.program = prog;
+        st.section.joinCode = joinCode;
+        st.section.inboundEmail = `sec-${slug}@in.cenisco.app`;
+        st.section.activeRole = 'section_admin';
+        st.section.currentUserId = 'mem_me';
+        st.roster = [{
+          id: 'mem_me', name: host, role: 'section_admin',
+          beadleCourseId: null, status: 'active', skills: ['Leader']
+        }];
+      });
+      UI.closeSheet(); this.render();
+    };
+  },
+
+  openAddMemberSheet() {
+    const courses = Store.scoped('courses');
+    let role = 'student';
+    let beadleCourseId = courses[0]?.id || null;
+    const body = UI.openSheet('Add Member / Appoint Role', `
+      <div class="field"><label>Full Name</label><input class="input" id="amName" placeholder="e.g., Prof. R. Santos or Kurt Mendoza" /></div>
+      <div class="field"><label>Email (Optional)</label><input class="input" id="amEmail" type="email" placeholder="name@school.edu.ph" /></div>
+      <div class="field">
+        <label>Appoint Role</label>
+        <button class="cselect-trigger" id="amRole" type="button">
+          <span id="amRoleLbl">Student</span>${iconSvg('chevronDown', 14)}
+        </button>
+      </div>
+      <div class="field" id="amCourseWrap" hidden>
+        <label>Assigned Course</label>
+        <button class="cselect-trigger" id="amCourse" type="button">
+          <span id="amCourseLbl">${escHtml(courses[0]?.code || 'Select Course')}</span>${iconSvg('chevronDown', 14)}
+        </button>
+      </div>
+      <button class="btn-primary" id="btnSaveAddMem" style="width:100%" type="button">Add to Section Roster</button>
+    `);
+    body.querySelector('#amRole').onclick = (e) => {
+      UI.openPopover(e.currentTarget, ROLES.map(r => ({ id: r.id, label: r.label, active: r.id === role })), (p) => {
+        role = p.id;
+        body.querySelector('#amRoleLbl').textContent = p.label;
+        body.querySelector('#amCourseWrap').hidden = !(role === 'subject_beadle' || role === 'professor') || !courses.length;
+      });
+    };
+    body.querySelector('#amCourse').onclick = (e) => {
+      UI.openPopover(e.currentTarget, courses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === beadleCourseId })), (p) => {
+        beadleCourseId = p.id;
+        body.querySelector('#amCourseLbl').textContent = p.label;
+      });
+    };
+    body.querySelector('#btnSaveAddMem').onclick = () => {
+      const name = body.querySelector('#amName').value.trim();
+      const email = body.querySelector('#amEmail').value.trim();
+      if (!name) return UI.toast('Enter member name', false);
+      Store.mutate(`Appointed ${name} (${(ROLES.find(r => r.id === role) || ROLES[4]).label})`, 'section', (st) => {
+        st.roster.push({
+          id: uid('mem'), name, email, role,
+          beadleCourseId: (role === 'subject_beadle' || role === 'professor') ? beadleCourseId : null,
+          status: 'active', skills: role === 'group_leader' ? ['Leader'] : []
+        });
+      });
+      UI.closeSheet(); this.render();
+    };
+  },
+
   renderRosterHtml(courses) {
     const cMap = Object.fromEntries(courses.map(c => [c.id, c.code]));
     return Store.state.roster.map(m => {
       const roleLbl = (ROLES.find(r => r.id === m.role) || ROLES[4]).label;
-      const scopeTxt = m.role === 'subject_beadle' && m.beadleCourseId ? ` · ${cMap[m.beadleCourseId] || 'Course'}` : '';
+      const scopeTxt = (m.role === 'subject_beadle' || m.role === 'professor') && m.beadleCourseId ? ` · ${cMap[m.beadleCourseId] || 'Course'}` : '';
       return `<button class="card" data-roster-id="${m.id}" type="button" style="width:100%;text-align:left;padding:11px;margin-bottom:8px;opacity:${m.status === 'dropped' ? 0.5 : 1}">
         <div class="row-between">
           <div style="min-width:0">
             <strong class="truncate">${escHtml(m.name)}</strong>
             ${m.status === 'dropped' ? '<span class="badge red" style="margin-left:6px">Dropped</span>' : ''}
+            ${m.email ? `<div class="muted-xs truncate">${escHtml(m.email)}</div>` : ''}
           </div>
-          <span class="badge ${m.role === 'professor' ? 'amber' : m.role === 'section_admin' ? 'emerald' : ''}">${escHtml(roleLbl + scopeTxt)}</span>
+          <span class="badge ${m.role === 'professor' ? 'amber' : m.role === 'section_admin' ? 'teal' : ''}">${escHtml(roleLbl + scopeTxt)}</span>
         </div>
         ${(m.skills || []).length ? `<div class="row-gap" style="margin-top:6px;flex-wrap:wrap">${m.skills.map(sk => `<span class="badge cyan">${escHtml(sk)}</span>`).join('')}</div>` : ''}
       </button>`;
-    }).join('') || '<div class="card muted">No roster entries yet.</div>';
+    }).join('') || '<div class="card muted">No roster entries yet. Tap Add / Appoint above to add classmates or professors.</div>';
   },
 
   renderSuggestionsHtml(pending) {
@@ -3296,7 +4053,7 @@ const SectionHub = {
         ${canApp ? `
           <div class="grid-2" style="margin-top:10px">
             <button class="btn-ghost btn-sm" data-sug-no="${s.id}" type="button">Dismiss</button>
-            <button class="btn-primary btn-sm" data-sug-ok="${s.id}" type="button">Approve & Apply</button>
+            <button class="btn-primary btn-sm" data-sug-ok="${s.id}" type="button">Approve &amp; Apply</button>
           </div>
         ` : '<div class="muted-xs" style="margin-top:6px">Awaiting officer approval</div>'}
       </div>`;
@@ -3310,7 +4067,7 @@ const SectionHub = {
           <strong class="truncate" style="font-size:13px">${escHtml(a.title)}</strong>
           <span class="badge">${escHtml(a.actorRole)}</span>
         </div>
-        <div class="muted" style="margin-top:4px">${escHtml(a.field)}: <span class="strike">${escHtml(a.before)}</span> → <strong style="color:var(--emerald-text)">${escHtml(a.after)}</strong></div>
+        <div class="muted" style="margin-top:4px">${escHtml(a.field)}: <span class="strike">${escHtml(a.before)}</span> → <strong style="color:var(--teal-text)">${escHtml(a.after)}</strong></div>
         <div class="muted-xs" style="margin-top:2px">${escHtml(a.actorName)} · ${escHtml(a.reason || '')}</div>
       </div>
     `).join('') : '<div class="card muted">No shared deadline or schedule edits logged yet.</div>';
@@ -3351,16 +4108,17 @@ const SectionHub = {
     let beadleCourseId = m.beadleCourseId || (courses[0]?.id || null);
     let status = m.status || 'active';
     let skills = new Set(m.skills || []);
+    const isSelf = memberId === Store.state.section.currentUserId;
 
     const body = UI.openSheet(m.name, `
       <div class="field">
-        <label>Assigned Role</label>
+        <label>Appointed Role</label>
         <button class="cselect-trigger" id="msRole" type="button" ${canAssign ? '' : 'disabled'}>
           <span id="msRoleLbl">${(ROLES.find(r => r.id === role) || ROLES[4]).label}</span>${iconSvg('chevronDown', 14)}
         </button>
       </div>
-      <div class="field" id="msBeadleWrap" ${role === 'subject_beadle' ? '' : 'hidden'}>
-        <label>Beadle Assigned Course</label>
+      <div class="field" id="msBeadleWrap" ${(role === 'subject_beadle' || role === 'professor') && courses.length ? '' : 'hidden'}>
+        <label>Assigned Course</label>
         <button class="cselect-trigger" id="msCourse" type="button"><span id="msCourseLbl">${escHtml(courses.find(c => c.id === beadleCourseId)?.code || 'Select Course')}</span>${iconSvg('chevronDown', 14)}</button>
       </div>
       <div class="field">
@@ -3373,14 +4131,17 @@ const SectionHub = {
         <div><strong style="font-size:13px">Active Enrollment</strong><div class="muted-xs">Dropped students are excluded from groupings</div></div>
         <button class="toggle ${status === 'active' ? 'on' : ''}" id="msActiveTog" type="button"></button>
       </div>
-      <button class="btn-primary" id="btnSaveMem" style="width:100%;margin-top:12px" type="button">Save Member</button>
+      <div class="${canAssign && !isSelf ? 'grid-2' : ''}" style="margin-top:12px">
+        ${canAssign && !isSelf ? `<button class="btn-danger" id="btnDelMem" type="button">Remove</button>` : ''}
+        <button class="btn-primary" id="btnSaveMem" style="width:100%" type="button">Save Member</button>
+      </div>
     `);
 
     if (canAssign) {
       body.querySelector('#msRole').onclick = (e) => {
         UI.openPopover(e.currentTarget, ROLES.map(r => ({ id: r.id, label: r.label, active: r.id === role })), (p) => {
           role = p.id; body.querySelector('#msRoleLbl').textContent = p.label;
-          body.querySelector('#msBeadleWrap').hidden = role !== 'subject_beadle';
+          body.querySelector('#msBeadleWrap').hidden = !((role === 'subject_beadle' || role === 'professor') && courses.length);
         });
       };
       body.querySelector('#msCourse').onclick = (e) => {
@@ -3399,10 +4160,23 @@ const SectionHub = {
       status = status === 'active' ? 'dropped' : 'active';
       e.currentTarget.classList.toggle('on', status === 'active');
     };
+    const delBtn = body.querySelector('#btnDelMem');
+    if (delBtn) {
+      delBtn.onclick = () => {
+        Store.mutate(`Removed ${m.name} from roster`, 'section', (st) => {
+          st.roster = st.roster.filter(x => x.id !== memberId);
+        });
+        UI.closeSheet(); this.render();
+      };
+    }
     body.querySelector('#btnSaveMem').onclick = () => {
       Store.mutate(`Updated ${m.name}`, 'section', (st) => {
         const t = st.roster.find(x => x.id === memberId);
-        if (t) Object.assign(t, { role, beadleCourseId: role === 'subject_beadle' ? beadleCourseId : null, status, skills: Array.from(skills) });
+        if (t) Object.assign(t, {
+          role, beadleCourseId: (role === 'subject_beadle' || role === 'professor') ? beadleCourseId : null,
+          status, skills: Array.from(skills)
+        });
+        if (isSelf) st.section.activeRole = role;
       });
       UI.closeSheet(); this.render();
     };
@@ -3410,16 +4184,19 @@ const SectionHub = {
 
   openJoinCodeSheet(defaultMode = 'section') {
     let mode = defaultMode;
-    const body = UI.openSheet('Dual-Code Enrollment', `
+    const body = UI.openSheet('Join with Code', `
       <div class="seg-bar cols-2" style="margin-bottom:12px">
         <button class="seg-btn ${mode === 'section' ? 'active' : ''}" data-jm="section" type="button">Home Section</button>
         <button class="seg-btn ${mode === 'subject' ? 'active' : ''}" data-jm="subject" type="button">Subject Code</button>
       </div>
       <div class="field"><label id="jcLbl">${mode === 'section' ? 'Section Join Code' : 'Standalone Subject Code (Irregular Load)'}</label>
-        <input class="input" id="jcInput" placeholder="${mode === 'section' ? 'e.g., CEN-22A-84K' : 'e.g., SUB-OS201-M9'}" />
+        <input class="input" id="jcInput" placeholder="${mode === 'section' ? 'e.g., CEN-BSIT2-84K' : 'e.g., SUB-OS201-M9'}" />
       </div>
       <div class="field"><label>${mode === 'section' ? 'Section Name' : 'Origin Section Label'}</label>
         <input class="input" id="jcName" placeholder="${mode === 'section' ? 'e.g., BSIT 2-2' : 'e.g., BSIT 2-4'}" />
+      </div>
+      <div class="field" id="jcMyNameWrap" ${mode === 'section' ? '' : 'hidden'}><label>Your Display Name</label>
+        <input class="input" id="jcMyName" placeholder="e.g., Van Bajao" />
       </div>
       <button class="btn-primary" id="btnJoinApply" style="width:100%" type="button">Connect Code</button>
     `);
@@ -3428,17 +4205,22 @@ const SectionHub = {
         mode = b.dataset.jm;
         body.querySelectorAll('[data-jm]').forEach(x => x.classList.toggle('active', x.dataset.jm === mode));
         body.querySelector('#jcLbl').textContent = mode === 'section' ? 'Section Join Code' : 'Standalone Subject Code (Irregular Load)';
+        body.querySelector('#jcMyNameWrap').hidden = mode !== 'section';
       };
     });
     body.querySelector('#btnJoinApply').onclick = () => {
       const code = body.querySelector('#jcInput').value.trim().toUpperCase();
       const name = body.querySelector('#jcName').value.trim() || 'Linked Section';
+      const myName = body.querySelector('#jcMyName')?.value.trim() || 'You';
       if (!code) return UI.toast('Enter a join code', false);
       Store.mutate(mode === 'section' ? `Joined ${name}` : `Enrolled subject ${code}`, 'section', (st) => {
         if (mode === 'section') {
           st.section.joined = true; st.section.name = name; st.section.joinCode = code;
+          st.section.activeRole = 'student';
           st.section.inboundEmail = `sec-${name.toLowerCase().replace(/[^a-z0-9]/g, '')}@in.cenisco.app`;
-          if (!st.roster.length) st.roster.push({ id: st.section.currentUserId, name: 'You', role: st.section.activeRole, status: 'active', skills: ['Leader'] });
+          if (!st.roster.some(m => m.id === st.section.currentUserId)) {
+            st.roster.push({ id: st.section.currentUserId, name: myName, role: 'student', status: 'active', skills: [] });
+          }
         } else {
           const cid = uid('crs');
           st.courses.push({
@@ -3512,8 +4294,9 @@ Modules.openAuditForEntity = (t, id) => SectionHub.openAuditForEntity(t, id);
 Modules.openSuggestCorrection = (t, id, cid, title) => SectionHub.openSuggestCorrection(t, id, cid, title);
 
 
-/* === 09-groupings-chat.js === */
+/* === 09-groupings.js === */
 const GroupingsTool = {
+  subTab: 'create', // 'create' | 'saved'
   seed: 482913,
   courseId: '',
   taskId: '',
@@ -3524,7 +4307,6 @@ const GroupingsTool = {
   lockPairs: [],
   separatePairs: [],
   avoidPast: true,
-  allowProfOversight: true,
   draftGroups: null,
   conflicts: [],
 
@@ -3548,7 +4330,7 @@ const GroupingsTool = {
       m.status !== 'dropped' && m.role !== 'professor' && !this.excludedIds.has(m.id)
     );
     if (activeMembers.length < 2) {
-      UI.toast('Need at least 2 active members in roster', false);
+      UI.toast('Add at least 2 active members in Section Roster first', false);
       return;
     }
 
@@ -3557,7 +4339,6 @@ const GroupingsTool = {
       : Math.max(1, Math.ceil(activeMembers.length / Math.max(1, Number(this.targetVal) || 3)));
     const maxCap = Math.ceil(activeMembers.length / numGroups);
 
-    // Build locked atomic clusters
     const adj = new Map();
     activeMembers.forEach(m => adj.set(m.id, new Set()));
     this.lockPairs.forEach(([a, b]) => {
@@ -3581,7 +4362,6 @@ const GroupingsTool = {
       clusters.push(comp);
     }
 
-    // Past teammate pairs lookup
     const pastPairs = new Set();
     if (this.avoidPast) {
       Store.scoped('groupingRuns').forEach(run => {
@@ -3599,7 +4379,6 @@ const GroupingsTool = {
     const sepSet = new Set(this.separatePairs.map(([a, b]) => [a, b].sort().join('|')));
     const rng = this.seededRng(this.seed);
 
-    // Stratify: clusters with balanced tags first, shuffled deterministically
     clusters.sort((a, b) => {
       const ta = a.reduce((acc, m) => acc + (m.skills || []).filter(s => this.balanceTags.has(s)).length, 0);
       const tb = b.reduce((acc, m) => acc + (m.skills || []).filter(s => this.balanceTags.has(s)).length, 0);
@@ -3640,7 +4419,6 @@ const GroupingsTool = {
       bestG.members.push(...cl);
     }
 
-    // Conflict audit
     const conflicts = [];
     let sepViol = 0, pastViol = 0;
     groups.forEach(g => {
@@ -3668,6 +4446,7 @@ const GroupingsTool = {
     const tasks = Store.scoped('tasks').filter(t => !this.courseId || t.courseId === this.courseId);
     const activeRoster = Store.state.roster.filter(m => m.status !== 'dropped' && m.role !== 'professor');
     const byId = Object.fromEntries(Store.state.roster.map(m => [m.id, m]));
+    const savedRuns = Store.scoped('groupingRuns');
     const canPublish = RBAC.can('groupings', this.courseId);
 
     const el = UI.openSubView(`
@@ -3677,117 +4456,160 @@ const GroupingsTool = {
         <span class="badge">${canPublish ? 'Official' : 'Draft'}</span>
       </div>
       <div class="sub-body">
-        <div class="card" style="padding:12px">
-          <div class="grid-2">
-            <div class="field"><label>Course</label><button class="cselect-trigger" id="grCourse" type="button"><span class="truncate">${escHtml(courses.find(c => c.id === this.courseId)?.code || 'Any')}</span>${iconSvg('chevronDown', 14)}</button></div>
-            <div class="field"><label>Linked Activity</label><button class="cselect-trigger" id="grTask" type="button"><span class="truncate">${escHtml(tasks.find(t => t.id === this.taskId)?.title || 'Optional')}</span>${iconSvg('chevronDown', 14)}</button></div>
-          </div>
-
-          <div class="grid-2">
-            <div class="field"><label>Sizing Mode</label><button class="cselect-trigger" id="grMode" type="button"><span>${this.mode === 'group_count' ? '# of Groups' : 'Max Members'}</span>${iconSvg('chevronDown', 14)}</button></div>
-            <div class="field"><label>${this.mode === 'group_count' ? 'Groups' : 'Max / Group'}</label><input class="input" id="grVal" type="number" min="1" max="20" value="${this.targetVal}" /></div>
-          </div>
-
-          <div class="field">
-            <label>Balance Skill Tags Evenly</label>
-            <div class="row-gap" style="flex-wrap:wrap">
-              ${SKILL_TAGS.map(sk => `<button class="chip ${this.balanceTags.has(sk) ? 'active' : ''}" data-btag="${sk}" type="button">${sk}</button>`).join('')}
-            </div>
-          </div>
-
-          <div class="switch-row">
-            <div><strong style="font-size:12.5px">Avoid Past Teammates</strong><div class="muted-xs">Penalizes pairs from previous runs</div></div>
-            <button class="toggle ${this.avoidPast ? 'on' : ''}" id="togAvoidPast" type="button"></button>
-          </div>
-          <div class="switch-row">
-            <div><strong style="font-size:12.5px">Allow Prof Read-Only Oversight</strong><div class="muted-xs">Prof views milestone % only, never chat</div></div>
-            <button class="toggle ${this.allowProfOversight ? 'on' : ''}" id="togProfOver" type="button"></button>
-          </div>
-
-          <div class="row-gap" style="margin-top:10px">
-            <button class="btn-ghost btn-sm" id="btnConstraints" type="button">Pairs (${this.lockPairs.length + this.separatePairs.length})</button>
-            <button class="btn-ghost btn-sm" id="btnExclude" type="button">Exclude (${this.excludedIds.size})</button>
-            <button class="btn-primary btn-sm" id="btnRunShuffle" style="flex:1" type="button">${iconSvg('shuffle', 14)} ${this.draftGroups ? 'Re-Shuffle' : 'Generate Groups'}</button>
-          </div>
+        <div class="seg-bar cols-2" style="margin-bottom:12px">
+          <button class="seg-btn ${this.subTab === 'create' ? 'active' : ''}" data-grtab="create" type="button">Generator</button>
+          <button class="seg-btn ${this.subTab === 'saved' ? 'active' : ''}" data-grtab="saved" type="button">Saved Runs (${savedRuns.length})</button>
         </div>
 
-        ${this.conflicts.length ? `<div class="card" style="padding:10px 12px;border-color:rgba(245,158,11,0.4);color:var(--amber);font-size:12px">${this.conflicts.map(c => escHtml(c)).join(' · ')}</div>` : ''}
-
-        ${this.draftGroups ? `
-          <div class="row-between" style="margin:10px 2px 8px">
-            <span class="section-title">Preview (${this.draftGroups.length} groups · seed ${this.seed})</span>
-            <button class="muted-xs" id="btnCopySummary" type="button">Copy Text</button>
-          </div>
-          ${this.draftGroups.map((g, gi) => `
-            <div class="card" style="padding:11px;margin-bottom:8px">
-              <div class="row-between" style="margin-bottom:6px">
-                <strong>${escHtml(g.name)}</strong>
-                <span class="muted-xs">${g.memberIds.length} members</span>
-              </div>
-              ${g.memberIds.map(mid => {
-                const m = byId[mid]; if (!m) return '';
-                const isLead = mid === g.leaderId;
-                return `<div class="row-between" style="padding:5px 0;border-top:1px solid var(--border)">
-                  <div class="row-gap">
-                    <span style="font-size:13px">${escHtml(m.name)}</span>
-                    ${isLead ? '<span class="badge emerald">Leader</span>' : ''}
-                  </div>
-                  <button class="muted-xs" data-move-mem="${gi}|${mid}" type="button">Move</button>
-                </div>`;
-              }).join('')}
+        ${this.subTab === 'create' ? `
+          <div class="card" style="padding:12px">
+            <div class="grid-2">
+              <div class="field"><label>Course</label><button class="cselect-trigger" id="grCourse" type="button"><span class="truncate">${escHtml(courses.find(c => c.id === this.courseId)?.code || 'Any')}</span>${iconSvg('chevronDown', 14)}</button></div>
+              <div class="field"><label>Linked Activity</label><button class="cselect-trigger" id="grTask" type="button"><span class="truncate">${escHtml(tasks.find(t => t.id === this.taskId)?.title || 'Optional')}</span>${iconSvg('chevronDown', 14)}</button></div>
             </div>
-          `).join('')}
 
-          <button class="btn-primary" id="btnPublishGroups" style="width:100%;margin-top:6px" type="button">
-            ${canPublish ? 'Publish & Create Group Chats' : 'Save Informal Draft Groups'}
-          </button>
-        ` : `<div class="card muted">${activeRoster.length} eligible active members ready. Configure constraints above and tap Generate Groups.</div>`}
+            <div class="grid-2">
+              <div class="field"><label>Sizing Mode</label><button class="cselect-trigger" id="grMode" type="button"><span>${this.mode === 'group_count' ? '# of Groups' : 'Max Members'}</span>${iconSvg('chevronDown', 14)}</button></div>
+              <div class="field"><label>${this.mode === 'group_count' ? 'Groups' : 'Max / Group'}</label><input class="input" id="grVal" type="number" min="1" max="20" value="${this.targetVal}" /></div>
+            </div>
+
+            <div class="field">
+              <label>Balance Skill Tags Evenly</label>
+              <div class="row-gap" style="flex-wrap:wrap">
+                ${SKILL_TAGS.map(sk => `<button class="chip ${this.balanceTags.has(sk) ? 'active' : ''}" data-btag="${sk}" type="button">${sk}</button>`).join('')}
+              </div>
+            </div>
+
+            <div class="switch-row">
+              <div><strong style="font-size:12.5px">Avoid Past Teammates</strong><div class="muted-xs">Penalizes pairs from previous runs</div></div>
+              <button class="toggle ${this.avoidPast ? 'on' : ''}" id="togAvoidPast" type="button"></button>
+            </div>
+
+            <div class="row-gap" style="margin-top:10px">
+              <button class="btn-ghost btn-sm" id="btnConstraints" type="button">Pairs (${this.lockPairs.length + this.separatePairs.length})</button>
+              <button class="btn-ghost btn-sm" id="btnExclude" type="button">Exclude (${this.excludedIds.size})</button>
+              <button class="btn-primary btn-sm" id="btnRunShuffle" style="flex:1" type="button">${iconSvg('shuffle', 14)} ${this.draftGroups ? 'Re-Shuffle' : 'Generate Groups'}</button>
+            </div>
+          </div>
+
+          ${this.conflicts.length ? `<div class="card" style="padding:10px 12px;border-color:rgba(245,158,11,0.4);color:var(--amber);font-size:12px">${this.conflicts.map(c => escHtml(c)).join(' · ')}</div>` : ''}
+
+          ${this.draftGroups ? `
+            <div class="row-between" style="margin:10px 2px 8px">
+              <span class="section-title">Preview (${this.draftGroups.length} groups · seed ${this.seed})</span>
+              <button class="muted-xs" id="btnCopySummary" type="button">Copy Text</button>
+            </div>
+            ${this.draftGroups.map((g, gi) => `
+              <div class="card" style="padding:11px;margin-bottom:8px">
+                <div class="row-between" style="margin-bottom:6px">
+                  <strong>${escHtml(g.name)}</strong>
+                  <span class="muted-xs">${g.memberIds.length} members</span>
+                </div>
+                ${g.memberIds.map(mid => {
+                  const m = byId[mid]; if (!m) return '';
+                  const isLead = mid === g.leaderId;
+                  return `<div class="row-between" style="padding:5px 0;border-top:1px solid var(--border)">
+                    <div class="row-gap">
+                      <span style="font-size:13px">${escHtml(m.name)}</span>
+                      ${isLead ? '<span class="badge teal">Leader</span>' : ''}
+                    </div>
+                    <button class="muted-xs" data-move-mem="${gi}|${mid}" type="button">Move</button>
+                  </div>`;
+                }).join('')}
+              </div>
+            `).join('')}
+
+            <button class="btn-primary" id="btnPublishGroups" style="width:100%;margin-top:6px" type="button">
+              ${canPublish ? 'Save & Publish Groupings' : 'Save Draft Groupings'}
+            </button>
+          ` : `<div class="card muted">${activeRoster.length} eligible active members ready. Configure constraints above and tap Generate Groups.</div>`}
+        ` : `
+          ${savedRuns.length ? savedRuns.map(run => `
+            <div class="card" style="padding:12px;margin-bottom:10px">
+              <div class="row-between">
+                <strong style="font-size:13.5px" class="truncate">${escHtml(run.title)}</strong>
+                <span class="badge teal">${(run.groups || []).length} groups</span>
+              </div>
+              <div class="muted-xs" style="margin:3px 0 8px">Seed ${run.seed} · ${DateUtil.formatShort((run.createdAt || '').slice(0, 10))}</div>
+              ${(run.groups || []).map(g => `
+                <div style="padding:5px 0;border-top:1px solid var(--border);font-size:12.5px">
+                  <strong>${escHtml(g.name)}:</strong> ${(g.memberIds || []).map(id => escHtml(byId[id]?.name || id)).join(', ')}
+                </div>
+              `).join('')}
+              <div class="row-gap" style="margin-top:9px">
+                <button class="btn-ghost btn-sm" data-copy-run="${run.id}" type="button">${iconSvg('copy', 12)} Copy List</button>
+                <button class="btn-danger btn-sm" data-del-run="${run.id}" type="button">${iconSvg('trash', 12)}</button>
+              </div>
+            </div>
+          `).join('') : '<div class="card muted">No saved grouping runs yet.</div>'}
+        `}
       </div>
     `, () => this.render());
 
     el.querySelector('#btnGrpBack').onclick = () => UI.closeSubView();
-    el.querySelector('#grCourse').onclick = (e) => UI.openPopover(e.currentTarget, courses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === this.courseId })), (p) => { this.courseId = p.id; this.taskId = ''; this.render(); });
-    el.querySelector('#grTask').onclick = (e) => {
-      const items = [{ id: '', label: 'None / Standalone', active: !this.taskId }].concat(tasks.map(t => ({ id: t.id, label: t.title, active: t.id === this.taskId })));
-      UI.openPopover(e.currentTarget, items, (p) => { this.taskId = p.id; this.render(); });
-    };
-    el.querySelector('#grMode').onclick = (e) => UI.openPopover(e.currentTarget, [
-      { id: 'group_count', label: 'Exact # of Groups', active: this.mode === 'group_count' },
-      { id: 'max_members', label: 'Max Members / Group', active: this.mode === 'max_members' }
-    ], (p) => { this.mode = p.id; this.render(); });
-    el.querySelector('#grVal').onchange = (e) => { this.targetVal = Math.max(1, Number(e.target.value) || 2); };
-    el.querySelectorAll('[data-btag]').forEach(b => {
-      b.onclick = () => { if (this.balanceTags.has(b.dataset.btag)) this.balanceTags.delete(b.dataset.btag); else this.balanceTags.add(b.dataset.btag); this.render(); };
-    });
-    el.querySelector('#togAvoidPast').onclick = () => { this.avoidPast = !this.avoidPast; this.render(); };
-    el.querySelector('#togProfOver').onclick = () => { this.allowProfOversight = !this.allowProfOversight; this.render(); };
-    el.querySelector('#btnRunShuffle').onclick = () => { this.seed = Math.floor(Math.random() * 900000) + 100000; this.solve(); };
-    el.querySelector('#btnExclude').onclick = () => this.openExcludeSheet(activeRoster);
-    el.querySelector('#btnConstraints').onclick = () => this.openPairsSheet(activeRoster);
+    el.querySelectorAll('[data-grtab]').forEach(b => { b.onclick = () => { this.subTab = b.dataset.grtab; this.render(); }; });
 
-    const cp = el.querySelector('#btnCopySummary');
-    if (cp) cp.onclick = () => {
-      const txt = this.draftGroups.map(g => `${g.name}: ${g.memberIds.map(id => byId[id]?.name || id).join(', ')}`).join('\n');
-      navigator.clipboard?.writeText(txt).catch(() => {});
-      UI.toast('Copied groupings summary', false);
-    };
-
-    el.querySelectorAll('[data-move-mem]').forEach(b => {
-      b.onclick = (e) => {
-        const [fromIdx, mid] = b.dataset.moveMem.split('|');
-        const fi = Number(fromIdx);
-        UI.openPopover(e.currentTarget, this.draftGroups.map((g, i) => ({ id: i, label: `Move to ${g.name}`, active: i === fi })), (p) => {
-          if (p.id === fi) return;
-          this.draftGroups[fi].memberIds = this.draftGroups[fi].memberIds.filter(x => x !== mid);
-          this.draftGroups[p.id].memberIds.push(mid);
-          if (this.draftGroups[fi].leaderId === mid) this.draftGroups[fi].leaderId = this.draftGroups[fi].memberIds[0] || null;
-          this.render();
-        });
+    if (this.subTab === 'create') {
+      el.querySelector('#grCourse').onclick = (e) => UI.openPopover(e.currentTarget, courses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === this.courseId })), (p) => { this.courseId = p.id; this.taskId = ''; this.render(); });
+      el.querySelector('#grTask').onclick = (e) => {
+        const items = [{ id: '', label: 'None / Standalone', active: !this.taskId }].concat(tasks.map(t => ({ id: t.id, label: t.title, active: t.id === this.taskId })));
+        UI.openPopover(e.currentTarget, items, (p) => { this.taskId = p.id; this.render(); });
       };
-    });
+      el.querySelector('#grMode').onclick = (e) => UI.openPopover(e.currentTarget, [
+        { id: 'group_count', label: 'Exact # of Groups', active: this.mode === 'group_count' },
+        { id: 'max_members', label: 'Max Members / Group', active: this.mode === 'max_members' }
+      ], (p) => { this.mode = p.id; this.render(); });
+      el.querySelector('#grVal').onchange = (e) => { this.targetVal = Math.max(1, Number(e.target.value) || 2); };
+      el.querySelectorAll('[data-btag]').forEach(b => {
+        b.onclick = () => { if (this.balanceTags.has(b.dataset.btag)) this.balanceTags.delete(b.dataset.btag); else this.balanceTags.add(b.dataset.btag); this.render(); };
+      });
+      el.querySelector('#togAvoidPast').onclick = () => { this.avoidPast = !this.avoidPast; this.render(); };
+      el.querySelector('#btnRunShuffle').onclick = () => { this.seed = Math.floor(Math.random() * 900000) + 100000; this.solve(); };
+      el.querySelector('#btnExclude').onclick = () => this.openExcludeSheet(activeRoster);
+      el.querySelector('#btnConstraints').onclick = () => this.openPairsSheet(activeRoster);
 
-    const pub = el.querySelector('#btnPublishGroups');
-    if (pub) pub.onclick = () => this.publish(canPublish);
+      const cp = el.querySelector('#btnCopySummary');
+      if (cp) cp.onclick = () => {
+        const txt = this.draftGroups.map(g => `${g.name}: ${g.memberIds.map(id => byId[id]?.name || id).join(', ')}`).join('\n');
+        navigator.clipboard?.writeText(txt).catch(() => {});
+        UI.toast('Copied groupings summary', false);
+      };
+
+      el.querySelectorAll('[data-move-mem]').forEach(b => {
+        b.onclick = (e) => {
+          const [fromIdx, mid] = b.dataset.moveMem.split('|');
+          const fi = Number(fromIdx);
+          UI.openPopover(e.currentTarget, this.draftGroups.map((g, i) => ({ id: i, label: `Move to ${g.name}`, active: i === fi })), (p) => {
+            if (p.id === fi) return;
+            this.draftGroups[fi].memberIds = this.draftGroups[fi].memberIds.filter(x => x !== mid);
+            this.draftGroups[p.id].memberIds.push(mid);
+            if (this.draftGroups[fi].leaderId === mid) this.draftGroups[fi].leaderId = this.draftGroups[fi].memberIds[0] || null;
+            this.render();
+          });
+        };
+      });
+
+      const pub = el.querySelector('#btnPublishGroups');
+      if (pub) pub.onclick = () => this.publish(canPublish);
+    } else {
+      el.querySelectorAll('[data-copy-run]').forEach(b => {
+        b.onclick = () => {
+          const run = savedRuns.find(r => r.id === b.dataset.copyRun);
+          if (!run) return;
+          const txt = `${run.title}\n` + (run.groups || []).map(g => `${g.name}: ${(g.memberIds || []).map(id => byId[id]?.name || id).join(', ')}`).join('\n');
+          navigator.clipboard?.writeText(txt).catch(() => {});
+          UI.toast('Copied grouping list', false);
+        };
+      });
+      el.querySelectorAll('[data-del-run]').forEach(b => {
+        b.onclick = () => {
+          Store.mutate('Deleted grouping run', 'groupings', (st) => {
+            st.groupingRuns = st.groupingRuns.filter(r => r.id !== b.dataset.delRun);
+          });
+          this.render();
+        };
+      });
+    }
   },
 
   openExcludeSheet(roster) {
@@ -3832,241 +4654,21 @@ const GroupingsTool = {
     const runId = uid('grun');
     const title = task ? `${task.title} Groupings` : `${course?.code || 'Section'} Groupings`;
 
-    Store.mutate(isOfficial ? `Published ${this.draftGroups.length} group chats` : 'Saved draft groupings', 'groupings', (st) => {
+    Store.mutate(isOfficial ? `Saved ${this.draftGroups.length} official groups` : 'Saved draft groupings', 'groupings', (st) => {
       st.groupingRuns.unshift({
         id: runId, semesterId: st.activeSemesterId, courseId: this.courseId, taskId: this.taskId || null,
         title, seed: this.seed, mode: this.mode, targetValue: this.targetVal,
-        allowProfOversight: this.allowProfOversight, groups: this.draftGroups,
-        status: isOfficial ? 'published' : 'draft', createdAt: new Date().toISOString()
+        groups: this.draftGroups, status: isOfficial ? 'published' : 'draft',
+        createdAt: new Date().toISOString()
       });
-      if (isOfficial) {
-        this.draftGroups.forEach(g => {
-          const roomId = uid('room');
-          st.chatRooms.unshift({
-            id: roomId, semesterId: st.activeSemesterId, courseId: this.courseId,
-            type: 'group_activity', taskId: this.taskId || null, groupingRunId: runId,
-            name: `${course?.code || 'Activity'} · ${g.name}`, memberIds: g.memberIds,
-            leaderId: g.leaderId, profOversight: this.allowProfOversight, unreadCount: 0
-          });
-          st.chatMessages.push({
-            id: uid('msg'), roomId, kind: 'system', senderId: null,
-            text: `${g.name} spawned (${g.memberIds.length} members).`, createdAt: new Date().toISOString()
-          });
-        });
-      }
     });
-    if (isOfficial) ChatHub.open();
-    else UI.closeSubView();
-  }
-};
-
-const ChatHub = {
-  drawerExpanded: true,
-
-  open() {
-    UI.setDrawer(false);
-    const rooms = Store.scoped('chatRooms');
-    const tasks = Store.scoped('tasks');
-    const courses = Store.scoped('courses');
-    const cMap = Object.fromEntries(courses.map(c => [c.id, c]));
-    const isProf = RBAC.role() === 'professor';
-
-    const el = UI.openSubView(`
-      <div class="sub-header">
-        <button class="icon-btn" id="btnChatBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
-        <strong style="font-size:15px">Group Chats & Channels</strong>
-        <button class="btn-ghost btn-sm" id="btnOpenGrpFromChat" type="button">${iconSvg('shuffle', 13)} Groups</button>
-      </div>
-      <div class="sub-body">
-        ${isProf ? '<div class="card" style="padding:10px 12px;border-color:rgba(245,158,11,0.35);color:var(--amber);font-size:12px">Professor Oversight Mode: Group activity rooms display milestone progress read-only without exposing casual student messages.</div>' : ''}
-        ${rooms.length ? rooms.map(r => {
-          const c = cMap[r.courseId];
-          const t = r.taskId ? tasks.find(x => x.id === r.taskId) : null;
-          const subs = Array.isArray(t?.subtasks) ? t.subtasks : [];
-          const done = subs.filter(s => s.done).length;
-          return `<button class="card" data-room-id="${r.id}" type="button" style="width:100%;text-align:left;padding:12px;margin-bottom:9px">
-            <div class="row-between">
-              <div class="row-gap">
-                <span class="dot" style="background:${escHtml(c?.accentColor || 'var(--emerald)')}"></span>
-                <strong class="truncate" style="font-size:13.5px">${escHtml(r.name)}</strong>
-              </div>
-              ${r.unreadCount > 0 ? `<span class="badge emerald">${r.unreadCount}</span>` : `<span class="badge">${r.type === 'course_channel' ? 'Channel' : 'Group'}</span>`}
-            </div>
-            <div class="muted-xs" style="margin-top:4px">${t ? escHtml(t.title) : `${r.memberIds.length} members`}</div>
-            ${subs.length > 0 ? `
-              <div class="prog-track"><div class="prog-fill" style="width:${Math.round((done / subs.length) * 100)}%"></div></div>
-              <div class="muted-xs" style="margin-top:3px">${done}/${subs.length} subtasks done</div>
-            ` : ''}
-          </button>`;
-        }).join('') : '<div class="card muted">No chat rooms yet. Publish a Groupings run to spawn activity-bound group chats.</div>'}
-      </div>
-    `, () => this.open());
-
-    el.querySelector('#btnChatBack').onclick = () => UI.closeSubView();
-    el.querySelector('#btnOpenGrpFromChat').onclick = () => GroupingsTool.open();
-    el.querySelectorAll('[data-room-id]').forEach(b => { b.onclick = () => this.openRoom(b.dataset.roomId); });
-  },
-
-  openRoom(roomId) {
-    const r = Store.state.chatRooms.find(x => x.id === roomId);
-    if (!r) return;
-    r.unreadCount = 0; Store.persist();
-
-    const task = r.taskId ? Store.state.tasks.find(t => t.id === r.taskId) : null;
-    const msgs = Store.state.chatMessages.filter(m => m.roomId === roomId);
-    const byId = Object.fromEntries(Store.state.roster.map(m => [m.id, m]));
-    const meId = Store.state.section.currentUserId;
-    const isProfOversight = RBAC.role() === 'professor' && r.type === 'group_activity';
-    const canManageSubs = RBAC.can('manageSubtasks', r.courseId, r);
-    const subs = Array.isArray(task?.subtasks) ? task.subtasks : [];
-    const done = subs.filter(s => s.done).length;
-    const hasIm = Boolean(task && (task.imTitle || task.imUrl || task.imNotes));
-
-    const el = UI.openSubView(`
-      <div class="sub-header">
-        <button class="icon-btn" id="btnRoomBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
-        <div style="flex:1;min-width:0">
-          <strong class="truncate" style="display:block;font-size:14px">${escHtml(r.name)}</strong>
-          <span class="muted-xs">${r.memberIds.length} members</span>
-        </div>
-        ${hasIm ? `<button class="badge cyan" id="btnRoomIm" type="button">${iconSvg('file', 11)} IM</button>` : ''}
-      </div>
-
-      ${task ? `
-        <div class="chat-pinned">
-          <button class="row-between" id="btnTogPinned" type="button" style="width:100%">
-            <div style="min-width:0;text-align:left">
-              <strong class="truncate" style="display:block;font-size:12.5px">${escHtml(task.title)}</strong>
-              <span class="muted-xs">${subs.length > 0 ? `${done}/${subs.length} subtasks done` : 'No subtasks yet'} ${task.dueAt ? `· Due ${DateUtil.formatShort(task.dueAt.slice(0, 10))}` : ''}</span>
-            </div>
-            <span class="ic">${iconSvg(this.drawerExpanded ? 'chevronDown' : 'chevronRight', 15)}</span>
-          </button>
-          ${subs.length > 0 ? `<div class="prog-track"><div class="prog-fill" style="width:${Math.round((done / subs.length) * 100)}%"></div></div>` : ''}
-          ${this.drawerExpanded ? `
-            <div style="margin-top:8px">
-              ${subs.map((s, idx) => `
-                <div class="row-between" style="padding:5px 0;border-top:1px solid var(--border)">
-                  <button class="row-gap" data-rsub="${idx}" type="button" style="flex:1;text-align:left">
-                    <span class="chk-btn ${s.done ? 'done' : ''}" style="width:18px;height:18px">${s.done ? iconSvg('check', 11) : ''}</span>
-                    <span class="truncate ${s.done ? 'strike' : ''}" style="font-size:12px">${escHtml(s.title)}</span>
-                  </button>
-                  ${s.assigneeId && byId[s.assigneeId] ? `<span class="badge">${escHtml(byId[s.assigneeId].name.split(' ')[0])}</span>` : ''}
-                </div>
-              `).join('')}
-              ${canManageSubs && !isProfOversight ? `
-                <div class="input-wrap" style="margin-top:7px">
-                  <input class="input" id="roomSubInp" placeholder="Add shared subtask..." style="min-height:34px;font-size:12px" />
-                  <button class="btn-primary btn-sm" id="btnRoomAddSub" type="button">Add</button>
-                </div>
-              ` : ''}
-            </div>
-          ` : ''}
-        </div>
-      ` : ''}
-
-      ${isProfOversight ? `
-        <div class="sub-body">
-          <div class="card">
-            <strong>Professor Read-Only Oversight</strong>
-            <p class="muted" style="margin:6px 0 0">You can monitor this group's live milestone completion above. Student chat messages remain private to group members.</p>
-          </div>
-        </div>
-      ` : `
-        <div class="chat-stream" id="chatStream">
-          ${msgs.map(m => {
-            if (m.kind === 'system') return `<div class="msg-sys">${escHtml(m.text)}</div>`;
-            const sender = byId[m.senderId] || { name: 'Member', role: 'student' };
-            const isMe = m.senderId === meId;
-            return `<div class="msg-bubble ${isMe ? 'me' : ''}">
-              <div class="row-between" style="margin-bottom:3px;gap:12px">
-                <span class="muted-xs" style="font-weight:700;color:var(--text-2)">${escHtml(sender.name)}</span>
-                ${task && canManageSubs ? `<button class="muted-xs" data-msg-sub="${m.id}" type="button" style="color:var(--emerald-text)">+ Subtask</button>` : ''}
-              </div>
-              <div style="font-size:13px;white-space:pre-wrap">${escHtml(m.text)}</div>
-            </div>`;
-          }).join('')}
-        </div>
-        <div class="chat-composer">
-          <input class="input" id="chatInput" placeholder="Message ${escHtml(r.name)}..." style="min-height:40px" />
-          <button class="btn-primary" id="btnSendMsg" type="button" style="min-height:40px;padding:0 12px" aria-label="Send">${iconSvg('send', 16)}</button>
-        </div>
-      `}
-    `, () => this.openRoom(roomId));
-
-    el.querySelector('#btnRoomBack').onclick = () => this.open();
-    const imBtn = el.querySelector('#btnRoomIm');
-    if (imBtn && task) imBtn.onclick = () => Modules.openQuickImViewer && Modules.openQuickImViewer(task.id);
-
-    const tog = el.querySelector('#btnTogPinned');
-    if (tog) tog.onclick = () => { this.drawerExpanded = !this.drawerExpanded; this.openRoom(roomId); };
-
-    if (task && !isProfOversight) {
-      el.querySelectorAll('[data-rsub]').forEach(b => {
-        b.onclick = () => {
-          const idx = Number(b.dataset.rsub);
-          Store.mutate('Toggled group subtask', 'chat', (st) => {
-            const t = st.tasks.find(x => x.id === task.id);
-            if (!t || !t.subtasks[idx]) return;
-            t.subtasks[idx].done = !t.subtasks[idx].done;
-            const dCount = t.subtasks.filter(x => x.done).length;
-            st.chatMessages.push({
-              id: uid('msg'), roomId, kind: 'system', senderId: null,
-              text: `${RBAC.currentActorName().split(' ')[0]} ${t.subtasks[idx].done ? 'completed' : 'reopened'} ${t.subtasks[idx].title} · ${dCount}/${t.subtasks.length}`,
-              createdAt: new Date().toISOString()
-            });
-          });
-          this.openRoom(roomId);
-        };
-      });
-
-      const addSubBtn = el.querySelector('#btnRoomAddSub');
-      if (addSubBtn) addSubBtn.onclick = () => {
-        const title = el.querySelector('#roomSubInp').value.trim();
-        if (!title) return;
-        Store.mutate('Added group subtask', 'chat', (st) => {
-          const t = st.tasks.find(x => x.id === task.id);
-          if (t) { if (!Array.isArray(t.subtasks)) t.subtasks = []; t.subtasks.push({ id: uid('st'), title, assigneeId: meId, done: false }); }
-        });
-        this.openRoom(roomId);
-      };
-
-      el.querySelectorAll('[data-msg-sub]').forEach(b => {
-        b.onclick = () => {
-          const m = Store.state.chatMessages.find(x => x.id === b.dataset.msgSub);
-          if (!m) return;
-          Store.mutate('Converted message to subtask', 'chat', (st) => {
-            const t = st.tasks.find(x => x.id === task.id);
-            if (t) {
-              if (!Array.isArray(t.subtasks)) t.subtasks = [];
-              t.subtasks.push({ id: uid('st'), title: m.text.slice(0, 64), assigneeId: m.senderId, done: false });
-            }
-          });
-          this.openRoom(roomId);
-        };
-      });
-    }
-
-    const sendBtn = el.querySelector('#btnSendMsg');
-    if (sendBtn) {
-      const doSend = () => {
-        const inp = el.querySelector('#chatInput');
-        const text = inp.value.trim(); if (!text) return;
-        Store.mutate('Sent message', 'chat', (st) => {
-          st.chatMessages.push({ id: uid('msg'), roomId, kind: 'text', senderId: meId, text, createdAt: new Date().toISOString(), pendingSync: !navigator.onLine });
-        });
-        this.openRoom(roomId);
-      };
-      sendBtn.onclick = doSend;
-      el.querySelector('#chatInput').onkeydown = (e) => { if (e.key === 'Enter') doSend(); };
-      const stream = el.querySelector('#chatStream');
-      if (stream) stream.scrollTop = stream.scrollHeight;
-    }
+    this.draftGroups = null;
+    this.subTab = 'saved';
+    this.render();
   }
 };
 
 Modules.openGroupings = (cid, tid) => GroupingsTool.open(cid, tid);
-Modules.openChatHub = () => ChatHub.open();
-Modules.openChatRoom = (id) => ChatHub.openRoom(id);
 
 
 /* === 10-sync-ingest.js === */
@@ -4110,55 +4712,219 @@ const IcsParser = {
   }
 };
 
+// Intricate Multi-Task Smart Paste Parser (handles lists, course headers, rich PHT dates/times, URLs, & duplicate detection)
 const SmartPasteEngine = {
-  extract(text) {
-    const raw = String(text || '').trim();
-    const lower = raw.toLowerCase();
-    let actType = 'Assignment';
-    if (/\b(exam|midterm|finals)\b/.test(lower)) actType = 'Exam';
-    else if (/\b(quiz|short test)\b/.test(lower)) actType = 'Quiz';
-    else if (/\b(lab|laboratory|coding|packet tracer)\b/.test(lower)) actType = 'Lab';
-    else if (/\b(project|capstone|presentation)\b/.test(lower)) actType = 'Project';
-    else if (/\b(paper|essay|reaction|review)\b/.test(lower)) actType = 'Paper';
+  extractTime(text) {
+    const lower = text.toLowerCase();
+    if (/\bmidnight\b/.test(lower)) return '23:59';
+    if (/\bnoon\b/.test(lower)) return '12:00';
+    const m12 = text.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
+    if (m12) {
+      let h = Number(m12[1]);
+      const mm = Number(m12[2] || 0);
+      const ap = m12[3].toLowerCase();
+      if (ap === 'pm' && h < 12) h += 12;
+      if (ap === 'am' && h === 12) h = 0;
+      if (h <= 23 && mm <= 59) return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    }
+    const m24 = text.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+    if (m24) return `${String(Number(m24[1])).padStart(2, '0')}:${m24[2]}`;
+    return '23:59';
+  },
 
-    const urlMatch = raw.match(/https?:\/\/[^\s)]+/i);
-    const courses = Store.scoped('courses');
-    let courseId = '';
-    for (const c of courses) {
-      if (lower.includes(c.code.toLowerCase()) || lower.includes(c.code.replace(/\s+/g, '').toLowerCase())) {
-        courseId = c.id; break;
+  extractDateIso(text) {
+    const today = getPhtParts().isoDate;
+    const curYear = Number(today.slice(0, 4));
+    const lower = text.toLowerCase();
+
+    // 1. YYYY-MM-DD
+    const iso = text.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+    if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+
+    // 2. Month name + Day (e.g., Dec 25, December 25, Jan. 8, 2027)
+    const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+    const monRe = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?\b/i;
+    const mm = text.match(monRe);
+    if (mm) {
+      const mIdx = months.indexOf(mm[1].slice(0, 3).toLowerCase()) + 1;
+      const day = Number(mm[2]);
+      let yr = mm[3] ? Number(mm[3]) : curYear;
+      if (!mm[3]) {
+        const candidate = `${yr}-${String(mIdx).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        if (candidate < DateUtil.addDays(today, -30)) yr++;
       }
+      if (mIdx >= 1 && day >= 1 && day <= 31) return `${yr}-${String(mIdx).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     }
 
-    const today = getPhtParts().isoDate;
-    let dueIso = '';
-    const isoMatch = raw.match(/\b(\d{4}-\d{2}-\d{2})\b/);
-    if (isoMatch) dueIso = `${isoMatch[1]}T23:59:00+08:00`;
-    else if (/\btomorrow\b/.test(lower)) dueIso = `${DateUtil.addDays(today, 1)}T23:59:00+08:00`;
-    else if (/\btoday\b/.test(lower)) dueIso = `${today}T23:59:00+08:00`;
-    else {
-      const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
-      for (let i = 0; i < 7; i++) {
-        if (lower.includes(days[i])) {
-          const delta = (i - DateUtil.dow(today) + 7) % 7 || 7;
-          dueIso = `${DateUtil.addDays(today, delta)}T23:59:00+08:00`;
-          break;
+    // 3. MM/DD or MM/DD/YYYY
+    const sl = text.match(/\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])(?:\/(\d{2,4}))?\b/);
+    if (sl) {
+      const mIdx = Number(sl[1]), day = Number(sl[2]);
+      let yr = sl[3] ? (sl[3].length === 2 ? 2000 + Number(sl[3]) : Number(sl[3])) : curYear;
+      return `${yr}-${String(mIdx).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    // 4. Relative words
+    if (/\b(today|tonight)\b/.test(lower)) return today;
+    if (/\btomorrow\b|\btmrw\b/.test(lower)) return DateUtil.addDays(today, 1);
+
+    // 5. Day of week (next Monday / Friday / etc.)
+    const days = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+    const shortDays = ['sun','mon','tue','wed','thu','fri','sat'];
+    for (let i = 0; i < 7; i++) {
+      const re = new RegExp(`\\b(next\\s+)?(?:${days[i]}|${shortDays[i]}(?:s|rs)?)\\b`, 'i');
+      const dm = lower.match(re);
+      if (dm) {
+        let delta = (i - DateUtil.dow(today) + 7) % 7;
+        if (delta === 0) delta = 7;
+        if (dm[1] && delta < 7) delta += 7;
+        return DateUtil.addDays(today, delta);
+      }
+    }
+    return '';
+  },
+
+  detectCourse(text, fallbackCourseId = '') {
+    const lower = text.toLowerCase();
+    const courses = Store.scoped('courses');
+    for (const c of courses) {
+      const codeLo = c.code.toLowerCase();
+      const compact = codeLo.replace(/\s+/g, '');
+      if (lower.includes(codeLo) || lower.includes(compact)) return c.id;
+      if (c.title && c.title.length > 4 && lower.includes(c.title.toLowerCase())) return c.id;
+    }
+    return fallbackCourseId;
+  },
+
+  detectType(text) {
+    const lower = text.toLowerCase();
+    if (/\b(exam|midterm|finals|prelim|long test|practical test)\b/.test(lower)) return 'Exam';
+    if (/\b(project|capstone|presentation|pitch|defense|prototype)\b/.test(lower)) return 'Project';
+    if (/\b(lab|laboratory|coding|packet tracer|mp\d|machine problem|hands-on)\b/.test(lower)) return 'Lab';
+    if (/\b(paper|essay|reaction|review|reflection|report|case study)\b/.test(lower)) return 'Paper';
+    if (/\b(quiz|short test|seatwork|sw\d|q\d)\b/.test(lower)) return 'Quiz';
+    if (/\b(read|reading|chapter|module|slides)\b/.test(lower)) return 'Reading';
+    return 'Assignment';
+  },
+
+  parseSingleBlock(rawBlock, inheritedCourseId = '') {
+    const raw = String(rawBlock || '').trim();
+    if (!raw) return null;
+    const courseId = this.detectCourse(raw, inheritedCourseId);
+    const activityType = this.detectType(raw);
+    const dateIso = this.extractDateIso(raw);
+    const timeHHMM = this.extractTime(raw);
+    const dueAt = dateIso ? `${dateIso}T${timeHHMM}:00+08:00` : '';
+    const urlMatch = raw.match(/https?:\/\/[^\s)<>]+/i);
+
+    // Clean lead bullet / numbering / "Reminder:" prefix for a crisp title
+    const firstLine = raw.split(/\r?\n/)[0]
+      .replace(/^\s*(?:[-*•–—]|\d+[.)]|#\d+)\s*/, '')
+      .replace(/^(?:reminder|announcement|update|notice|todo|task|deadline)\s*[:\-]\s*/i, '')
+      .replace(/https?:\/\/[^\s)<>]+/gi, '')
+      .trim();
+
+    const title = firstLine.slice(0, 80) || 'Parsed Activity';
+    const existingDup = Store.scoped('tasks').some(t =>
+      !t.completed && t.title.toLowerCase() === title.toLowerCase()
+    );
+
+    return {
+      id: uid('sp'),
+      include: true,
+      title,
+      courseId,
+      activityType,
+      dueAt,
+      imUrl: urlMatch ? urlMatch[0] : '',
+      imNotes: raw,
+      isDuplicate: existingDup
+    };
+  },
+
+  extractMultiple(text) {
+    const raw = String(text || '').trim();
+    if (!raw) return [];
+
+    const lines = raw.split(/\r?\n/);
+    const chunks = [];
+    let currentCourseHeader = '';
+    let buffer = [];
+
+    const flushBuffer = () => {
+      if (!buffer.length) return;
+      const joined = buffer.join('\n').trim();
+      if (joined) chunks.push({ text: joined, inheritedCourseId: currentCourseHeader });
+      buffer = [];
+    };
+
+    const isListItem = (l) => /^\s*(?:[-*•–—]|\d+[.)]|#\d+)\s+/.test(l);
+    const isCourseHeaderLine = (l) => {
+      const clean = l.trim();
+      if (clean.length > 48 || /\d{1,2}:\d{2}/.test(clean)) return '';
+      const matched = this.detectCourse(clean, '');
+      if (matched && (clean.endsWith(':') || clean.split(/\s+/).length <= 5)) return matched;
+      return '';
+    };
+
+    const hasExplicitBullets = lines.some(l => isListItem(l));
+    const nonEmptyLines = lines.map(l => l.trim()).filter(Boolean);
+
+    if (hasExplicitBullets) {
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) { flushBuffer(); continue; }
+        const hdrCourse = isCourseHeaderLine(trimmed);
+        if (hdrCourse && !isListItem(line)) {
+          flushBuffer();
+          currentCourseHeader = hdrCourse;
+          continue;
+        }
+        if (isListItem(line)) {
+          flushBuffer();
+          buffer.push(trimmed);
+        } else {
+          buffer.push(trimmed);
         }
       }
+      flushBuffer();
+    } else if (raw.includes('\n\n')) {
+      for (const para of raw.split(/\n{2,}/)) {
+        const trimmed = para.trim();
+        if (!trimmed) continue;
+        const hdr = isCourseHeaderLine(trimmed);
+        if (hdr) { currentCourseHeader = hdr; continue; }
+        chunks.push({ text: trimmed, inheritedCourseId: currentCourseHeader });
+      }
+    } else if (nonEmptyLines.length > 1) {
+      // Check if multiple lines each carry their own task/date/activity keyword
+      const taskLikeCount = nonEmptyLines.filter(l =>
+        this.extractDateIso(l) || /\b(quiz|lab|exam|project|paper|assignment|due|submit|deadline|homework|activity|presentation)\b/i.test(l)
+      ).length;
+      if (taskLikeCount >= 2) {
+        for (const l of nonEmptyLines) {
+          const hdr = isCourseHeaderLine(l);
+          if (hdr) { currentCourseHeader = hdr; continue; }
+          chunks.push({ text: l, inheritedCourseId: currentCourseHeader });
+        }
+      } else {
+        chunks.push({ text: raw, inheritedCourseId: '' });
+      }
+    } else {
+      chunks.push({ text: raw, inheritedCourseId: '' });
     }
 
-    const firstLine = raw.split(/\r?\n/)[0].replace(/^(reminder|announcement|update|notice)\s*[:\-]\s*/i, '').trim();
-    return {
-      title: firstLine.slice(0, 72) || 'Parsed Activity',
-      courseId, activityType: actType, dueAt: dueIso,
-      imUrl: urlMatch ? urlMatch[0] : '', imNotes: raw
-    };
+    return chunks
+      .map(c => this.parseSingleBlock(c.text, c.inheritedCourseId))
+      .filter(Boolean);
   }
 };
 
 const SyncHub = {
-  tab: 'hub',
+  tab: 'hub', // 'hub' | 'ics' | 'paste'
   parsedPreview: [],
+  pasteDrafts: [],
+  pasteRaw: '',
 
   open(defaultTab = 'hub') {
     UI.setDrawer(false);
@@ -4172,8 +4938,8 @@ const SyncHub = {
     const el = UI.openSubView(`
       <div class="sub-header">
         <button class="icon-btn" id="btnSyncBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
-        <strong style="font-size:15px">Sync & Ingestion</strong>
-        ${conflicts.length ? `<button class="badge red" id="btnOpenConf" type="button">${conflicts.length} Conflict</button>` : '<span class="badge emerald">Offline Ready</span>'}
+        <strong style="font-size:15px">${this.tab === 'paste' ? 'Smart Paste (Multi-Task)' : 'Sync & Ingestion'}</strong>
+        ${conflicts.length ? `<button class="badge red" id="btnOpenConf" type="button">${conflicts.length} Conflict</button>` : '<span class="badge teal">Offline Ready</span>'}
       </div>
       <div class="sub-body" id="syncBody">
         <div class="seg-bar" style="margin-bottom:12px">
@@ -4215,14 +4981,14 @@ const SyncHub = {
             </div>
             <button class="icon-btn" data-del-feed="${s.id}" type="button" style="width:28px;height:28px;color:var(--red)" aria-label="Remove feed">${iconSvg('trash', 13)}</button>
           </div>
-        `).join('') : '<div class="muted">Save your Moodle, Canvas, Blackboard, or Google Calendar .ics URL here.</div>'}
+        `).join('') : '<div class="muted">Save your Moodle, Canvas, Blackboard, or Google Classroom calendar .ics URL here.</div>'}
       </div>
 
       ${sec.joined && sec.inboundEmail ? `
         <div class="card" style="padding:13px">
           <div class="row-between">
             <strong>Section Inbound Email</strong>
-            <button class="badge emerald" id="btnCopyInb" type="button">${iconSvg('copy', 11)} Copy</button>
+            <button class="badge teal" id="btnCopyInb" type="button">${iconSvg('copy', 11)} Copy</button>
           </div>
           <div class="muted-xs" style="margin-top:4px;font-family:monospace">${escHtml(sec.inboundEmail)}</div>
           <div class="muted" style="margin-top:6px">Forward professor announcement emails to this address to queue them for your section.</div>
@@ -4239,7 +5005,7 @@ const SyncHub = {
 
     box.querySelector('#btnAddFeed').onclick = () => {
       const body = UI.openSheet('Save .ics Feed URL', `
-        <div class="field"><label>Feed Label</label><input class="input" id="fdName" placeholder="e.g., Moodle Calendar" /></div>
+        <div class="field"><label>Feed Label</label><input class="input" id="fdName" placeholder="e.g., Google Classroom Calendar" /></div>
         <div class="field"><label>iCal (.ics) Subscription URL</label><input class="input" id="fdUrl" placeholder="https://..." /></div>
         <button class="btn-primary" id="btnSaveFeed" style="width:100%" type="button">Save Feed</button>
       `);
@@ -4284,7 +5050,7 @@ const SyncHub = {
             <input type="file" id="icsFile" accept=".ics,text/calendar" hidden />
           </label>
         </div>
-        <div class="muted-xs" style="margin-bottom:8px">Upload an exported .ics calendar file from Moodle, Canvas, Blackboard, or Google Calendar, or paste raw iCalendar text below.</div>
+        <div class="muted-xs" style="margin-bottom:8px">Upload an exported .ics calendar file from Google Classroom, Moodle, Canvas, or Blackboard, or paste raw iCalendar text below.</div>
         <textarea class="textarea" id="icsRaw" rows="5" placeholder="BEGIN:VCALENDAR..."></textarea>
         <button class="btn-primary" id="btnParseIcs" style="width:100%;margin-top:8px" type="button">Parse .ics Feed</button>
       </div>
@@ -4348,52 +5114,166 @@ const SyncHub = {
   },
 
   renderPaste(box) {
+    const courses = Store.scoped('courses');
+    const cMap = Object.fromEntries(courses.map(c => [c.id, c]));
+    const selectedCount = this.pasteDrafts.filter(d => d.include && d.title.trim()).length;
+
     box.innerHTML = `
       <div class="card" style="padding:12px">
-        <strong style="display:block;margin-bottom:8px">Smart Paste-to-Parse</strong>
-        <textarea class="textarea" id="spInput" rows="4" placeholder="Paste any forwarded Messenger, Viber, or professor notice here..."></textarea>
-        <button class="btn-primary" id="btnRunPaste" style="width:100%;margin-top:8px" type="button">${iconSvg('paste', 14)} Extract Activity</button>
-      </div>
-      <div id="spResult"></div>
-    `;
-    box.querySelector('#btnRunPaste').onclick = () => {
-      const txt = box.querySelector('#spInput').value.trim();
-      if (!txt) return UI.toast('Paste a notice first', false);
-      const ext = SmartPasteEngine.extract(txt);
-      const courses = Store.scoped('courses');
-      let courseId = ext.courseId || (courses[0]?.id || '');
-      let actType = ext.activityType;
-
-      const res = box.querySelector('#spResult');
-      res.innerHTML = `
-        <div class="card" style="padding:12px">
-          <div class="field"><label>Extracted Title</label><input class="input" id="spTitle" value="${escHtml(ext.title)}" /></div>
-          <div class="grid-2">
-            <div class="field"><label>Course</label><button class="cselect-trigger" id="spCourse" type="button"><span class="truncate" id="spCourseLbl">${escHtml(courses.find(c => c.id === courseId)?.code || 'General')}</span>${iconSvg('chevronDown', 14)}</button></div>
-            <div class="field"><label>Activity Type</label><button class="cselect-trigger" id="spType" type="button"><span id="spTypeLbl">${escHtml(actType)}</span>${iconSvg('chevronDown', 14)}</button></div>
-          </div>
-          <div class="field"><label>Due Date & Time</label><input class="input" id="spDue" type="datetime-local" value="${escHtml(ext.dueAt ? ext.dueAt.slice(0, 16) : '')}" /></div>
-          <div class="field"><label>Extracted Link / IM</label><input class="input" id="spUrl" value="${escHtml(ext.imUrl)}" /></div>
-          <button class="btn-primary" id="btnCommitPaste" style="width:100%" type="button">Add to Tasks</button>
+        <div class="row-between" style="margin-bottom:6px">
+          <strong>Multi-Task Smart Paste</strong>
+          <span class="muted-xs">1 or many tasks</span>
         </div>
-      `;
-      res.querySelector('#spCourse').onclick = (e) => UI.openPopover(e.currentTarget, [{ id: '', label: 'General', active: !courseId }].concat(courses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === courseId }))), (p) => { courseId = p.id; res.querySelector('#spCourseLbl').textContent = p.label; });
-      res.querySelector('#spType').onclick = (e) => UI.openPopover(e.currentTarget, ACTIVITY_TYPES.map(t => ({ id: t, label: t, active: t === actType })), (p) => { actType = p.id; res.querySelector('#spTypeLbl').textContent = p.label; });
-      res.querySelector('#btnCommitPaste').onclick = () => {
-        const title = res.querySelector('#spTitle').value.trim();
-        if (!title) return;
-        const dueRaw = res.querySelector('#spDue').value;
-        Store.mutate(`Parsed & added: ${title}`, 'sync', (st) => {
-          st.tasks.push({
-            id: uid('tsk'), semesterId: st.activeSemesterId, courseId, scope: 'personal',
-            title, activityType: actType, dueAt: dueRaw ? `${dueRaw}:00+08:00` : '',
-            completed: false, source: 'paste', imTitle: res.querySelector('#spUrl').value ? 'Parsed Link' : 'Parsed Notice',
-            imUrl: res.querySelector('#spUrl').value.trim(), imNotes: ext.imNotes, subtasks: []
-          });
-        });
-        res.innerHTML = ''; box.querySelector('#spInput').value = '';
-      };
+        <div class="muted-xs" style="margin-bottom:8px">Paste a single notice or a whole list of announcements (numbered, bulleted, or grouped by course). All detected tasks can be edited below before saving.</div>
+        <textarea class="textarea" id="spInput" rows="5" placeholder="Paste one or multiple announcements here...&#10;e.g.:&#10;1. COMP 201 Lab 4 due Friday 11:59 PM&#10;2. MATH 204 Quiz 3 on Dec 28 10:00 AM">${escHtml(this.pasteRaw)}</textarea>
+        <div class="grid-2" style="margin-top:8px">
+          <button class="btn-ghost btn-sm" id="btnSpClear" type="button">Clear</button>
+          <button class="btn-primary btn-sm" id="btnRunPaste" type="button">${iconSvg('paste', 14)} Extract Tasks</button>
+        </div>
+      </div>
+
+      ${this.pasteDrafts.length ? `
+        <div class="row-between" style="margin:12px 2px 8px">
+          <span class="section-title">Review &amp; Edit Before Saving (${this.pasteDrafts.length})</span>
+          <button class="muted-xs" id="btnSpAddBlank" type="button">+ Add Item</button>
+        </div>
+
+        ${this.pasteDrafts.map((d, idx) => `
+          <div class="card" style="padding:12px;margin-bottom:10px;opacity:${d.include ? 1 : 0.48}">
+            <div class="row-between" style="margin-bottom:8px">
+              <label class="row-gap" style="cursor:pointer">
+                <input type="checkbox" data-sp-inc="${idx}" ${d.include ? 'checked' : ''} />
+                <strong style="font-size:13px">Task #${idx + 1}</strong>
+                ${d.isDuplicate ? '<span class="badge amber">Possible Duplicate</span>' : ''}
+              </label>
+              <button class="icon-btn" data-sp-del="${idx}" type="button" style="width:28px;height:28px;color:var(--red)" aria-label="Remove">${iconSvg('trash', 13)}</button>
+            </div>
+
+            <div class="field" style="margin-bottom:8px">
+              <label>Title</label>
+              <input class="input" data-sp-f="${idx}|title" value="${escHtml(d.title)}" style="min-height:38px" />
+            </div>
+
+            <div class="grid-2" style="margin-bottom:8px">
+              <div class="field" style="margin-bottom:0">
+                <label>Course</label>
+                <button class="cselect-trigger" data-sp-crs="${idx}" type="button" style="min-height:38px;padding:6px 10px;font-size:12.5px">
+                  <span class="truncate">${escHtml(cMap[d.courseId]?.code || 'General')}</span>${iconSvg('chevronDown', 13)}
+                </button>
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label>Activity Type</label>
+                <button class="cselect-trigger" data-sp-typ="${idx}" type="button" style="min-height:38px;padding:6px 10px;font-size:12.5px">
+                  <span>${escHtml(d.activityType)}</span>${iconSvg('chevronDown', 13)}
+                </button>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:8px">
+              <div class="field" style="margin-bottom:0">
+                <label>Due Date &amp; Time</label>
+                <input class="input" type="datetime-local" data-sp-due="${idx}" value="${escHtml(d.dueAt ? d.dueAt.slice(0, 16) : '')}" style="min-height:38px" />
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label>Extracted Link / IM</label>
+                <input class="input" data-sp-f="${idx}|imUrl" value="${escHtml(d.imUrl)}" placeholder="https://..." style="min-height:38px" />
+              </div>
+            </div>
+
+            <div class="field" style="margin-bottom:0">
+              <label>Notes / Original Text</label>
+              <textarea class="textarea" data-sp-f="${idx}|imNotes" rows="2">${escHtml(d.imNotes)}</textarea>
+            </div>
+          </div>
+        `).join('')}
+
+        <button class="btn-primary" id="btnCommitAllPaste" style="width:100%;margin-top:4px" type="button" ${selectedCount ? '' : 'disabled'}>
+          Save ${selectedCount} Task${selectedCount === 1 ? '' : 's'} to Queue
+        </button>
+      ` : ''}
+    `;
+
+    box.querySelector('#btnSpClear').onclick = () => {
+      this.pasteRaw = ''; this.pasteDrafts = []; this.renderPaste(box);
     };
+    box.querySelector('#btnRunPaste').onclick = () => {
+      this.pasteRaw = box.querySelector('#spInput').value;
+      if (!this.pasteRaw.trim()) return UI.toast('Paste one or more announcements first', false);
+      this.pasteDrafts = SmartPasteEngine.extractMultiple(this.pasteRaw);
+      if (!this.pasteDrafts.length) UI.toast('No tasks detected in pasted text', false);
+      else UI.toast(`Extracted ${this.pasteDrafts.length} task${this.pasteDrafts.length === 1 ? '' : 's'} — review below`, false);
+      this.renderPaste(box);
+    };
+
+    const addBlank = box.querySelector('#btnSpAddBlank');
+    if (addBlank) {
+      addBlank.onclick = () => {
+        this.pasteDrafts.push({
+          id: uid('sp'), include: true, title: '', courseId: courses[0]?.id || '',
+          activityType: 'Assignment', dueAt: '', imUrl: '', imNotes: '', isDuplicate: false
+        });
+        this.renderPaste(box);
+      };
+    }
+
+    box.querySelectorAll('[data-sp-inc]').forEach(c => {
+      c.onchange = () => { this.pasteDrafts[Number(c.dataset.spInc)].include = c.checked; this.renderPaste(box); };
+    });
+    box.querySelectorAll('[data-sp-del]').forEach(b => {
+      b.onclick = () => { this.pasteDrafts.splice(Number(b.dataset.spDel), 1); this.renderPaste(box); };
+    });
+    box.querySelectorAll('[data-sp-f]').forEach(inp => {
+      inp.oninput = () => {
+        const [i, field] = inp.dataset.spF.split('|');
+        this.pasteDrafts[Number(i)][field] = inp.value;
+      };
+    });
+    box.querySelectorAll('[data-sp-due]').forEach(inp => {
+      inp.onchange = () => {
+        const i = Number(inp.dataset.spDue);
+        this.pasteDrafts[i].dueAt = inp.value ? `${inp.value}:00+08:00` : '';
+      };
+    });
+    box.querySelectorAll('[data-sp-crs]').forEach(b => {
+      b.onclick = (e) => {
+        const i = Number(b.dataset.spCrs);
+        const cur = this.pasteDrafts[i].courseId;
+        const items = [{ id: '', label: 'General', active: !cur }]
+          .concat(courses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === cur })));
+        UI.openPopover(e.currentTarget, items, (p) => { this.pasteDrafts[i].courseId = p.id; this.renderPaste(box); });
+      };
+    });
+    box.querySelectorAll('[data-sp-typ]').forEach(b => {
+      b.onclick = (e) => {
+        const i = Number(b.dataset.spTyp);
+        const cur = this.pasteDrafts[i].activityType;
+        UI.openPopover(e.currentTarget, ACTIVITY_TYPES.map(t => ({ id: t, label: t, active: t === cur })), (p) => {
+          this.pasteDrafts[i].activityType = p.id; this.renderPaste(box);
+        });
+      };
+    });
+
+    const commitBtn = box.querySelector('#btnCommitAllPaste');
+    if (commitBtn) {
+      commitBtn.onclick = () => {
+        const valid = this.pasteDrafts.filter(d => d.include && d.title.trim());
+        if (!valid.length) return UI.toast('Keep at least one titled task selected', false);
+        Store.mutate(`Saved ${valid.length} pasted task${valid.length === 1 ? '' : 's'}`, 'sync', (st) => {
+          for (const d of valid) {
+            st.tasks.push({
+              id: uid('tsk'), semesterId: st.activeSemesterId, courseId: d.courseId || '',
+              scope: 'personal', title: d.title.trim(), activityType: d.activityType || 'Assignment',
+              dueAt: d.dueAt || '', completed: false, source: 'paste',
+              imTitle: d.imUrl ? 'Attached Link' : (d.imNotes ? 'Parsed Notice' : ''),
+              imUrl: (d.imUrl || '').trim(), imNotes: (d.imNotes || '').trim(), subtasks: []
+            });
+          }
+        });
+        this.pasteDrafts = []; this.pasteRaw = '';
+        UI.closeSubView();
+        UI.switchTab(2, true);
+      };
+    }
   },
 
   openConflictSheet() {
@@ -4408,9 +5288,9 @@ const SyncHub = {
           <div class="muted-xs">Existing Local</div>
           <strong style="font-size:13px">${c.existingDue ? DateUtil.formatShort(c.existingDue.slice(0, 10)) : 'None'}</strong>
         </div>
-        <div class="card" style="padding:10px;margin:0;border-color:var(--emerald)">
+        <div class="card" style="padding:10px;margin:0;border-color:var(--teal-bright)">
           <div class="muted-xs">Incoming Feed</div>
-          <strong style="font-size:13px;color:var(--emerald-text)">${c.incomingDue ? DateUtil.formatShort(c.incomingDue.slice(0, 10)) : 'None'}</strong>
+          <strong style="font-size:13px;color:var(--teal-text)">${c.incomingDue ? DateUtil.formatShort(c.incomingDue.slice(0, 10)) : 'None'}</strong>
         </div>
       </div>
       <div class="field"><button class="btn-primary" id="cfUpdate" style="width:100%" type="button">Update with Incoming Deadline</button></div>
@@ -4514,7 +5394,7 @@ const SettingsHub = {
     const el = UI.openSubView(`
       <div class="sub-header">
         <button class="icon-btn" id="btnSetBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
-        <strong style="font-size:15px">Settings & Backup</strong>
+        <strong style="font-size:15px">Settings &amp; Backup</strong>
         <span class="muted-xs">v${escHtml(APP_VERSION)}</span>
       </div>
       <div class="sub-body">
@@ -4541,13 +5421,14 @@ const SettingsHub = {
           </div>
         </div>
 
-
         <div class="section-head"><span class="section-title">App Updates (Android OTA)</span></div>
-        <div class="card" style="padding:12px">
-          <div class="field"><label>GitHub Releases Repo (owner/repo)</label><input class="input" id="otaRepoInp" value="${escHtml(AppMeta.otaRepo || '')}" placeholder="e.g., username/cenisco" style="min-height:38px" /></div>
-          <div class="field"><label>Private Repo Token (Optional)</label><input class="input" id="otaTokInp" type="password" value="${escHtml(AppMeta.otaToken || '')}" placeholder="Leave blank for public repo" style="min-height:38px" /></div>
-          <div id="otaStatus" class="muted-xs" style="margin-bottom:8px">Installed: v${escHtml(APP_VERSION)} (${APP_VERSION_CODE})</div>
-          <div id="otaProgWrap" hidden style="margin-bottom:8px"><div class="prog-track"><div class="prog-fill" id="otaProgFill" style="width:0%"></div></div></div>
+        <div class="card" style="padding:13px">
+          <div class="row-between" style="margin-bottom:6px">
+            <strong style="font-size:13px">GitHub Releases</strong>
+            <span class="badge teal">${escHtml(DEFAULT_OTA_REPO)}</span>
+          </div>
+          <div id="otaStatus" class="muted-xs" style="margin-bottom:10px">Installed: v${escHtml(APP_VERSION)} (${APP_VERSION_CODE})</div>
+          <div id="otaProgWrap" hidden style="margin-bottom:10px"><div class="prog-track"><div class="prog-fill" id="otaProgFill" style="width:0%"></div></div></div>
           <button class="btn-primary btn-sm" id="btnCheckOta" style="width:100%" type="button">${iconSvg('sync', 14)} Check for Update</button>
         </div>
 
@@ -4579,17 +5460,15 @@ const SettingsHub = {
       document.documentElement.classList.toggle('no-anim', AppMeta.noAnim);
       this.open();
     };
+
     el.querySelector('#btnCheckOta').onclick = async () => {
-      const repo = el.querySelector('#otaRepoInp').value.trim();
-      const token = el.querySelector('#otaTokInp').value.trim();
-      AppMeta.otaRepo = repo; AppMeta.otaToken = token; saveMeta();
+      const repo = DEFAULT_OTA_REPO;
       const statusEl = el.querySelector('#otaStatus');
       const updater = window.Capacitor?.Plugins?.CeniscoUpdater;
-      if (!repo || !repo.includes('/')) { statusEl.textContent = 'Enter owner/repo first.'; return; }
       if (!updater) { statusEl.textContent = 'OTA installer runs inside the installed Android APK.'; return; }
-      statusEl.textContent = 'Checking GitHub Releases...';
+      statusEl.textContent = `Checking ${repo}...`;
       try {
-        const res = await updater.checkForUpdate({ repo, token });
+        const res = await updater.checkForUpdate({ repo, token: '' });
         const latest = String(res.version || '').trim();
         const cmp = (a, b) => {
           const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
@@ -4610,7 +5489,7 @@ const SettingsHub = {
           pFill.style.width = `${pct}%`;
           statusEl.textContent = `Downloading v${latest} (${pct}%)...`;
         });
-        const inst = await updater.downloadAndInstall({ apkUrl: res.apkUrl, fileName: `cenisco-v${latest}.apk`, token });
+        const inst = await updater.downloadAndInstall({ apkUrl: res.apkUrl, fileName: `cenisco-v${latest}.apk`, token: '' });
         statusEl.textContent = inst.status === 'permission_required'
           ? 'Allow "Install unknown apps" in Android Settings — installer will auto-resume.'
           : `Launching Android installer for v${latest}...`;
@@ -4643,11 +5522,12 @@ const SettingsHub = {
       navigator.clipboard?.writeText(json).catch(() => {});
       UI.toast('Copied JSON backup to clipboard', false);
     };
+
     el.querySelector('#btnImpJson').onclick = () => {
       const body = UI.openSheet('Import Backup JSON', `
         <p class="muted" style="margin-top:0">Paste your Cenisco backup JSON below. This will overwrite your local data after schema validation.</p>
         <textarea class="textarea" id="impArea" rows="6" placeholder='{"app":"cenisco",...}'></textarea>
-        <button class="btn-danger" id="btnApplyImp" style="width:100%;margin-top:10px" type="button">Validate & Overwrite Data</button>
+        <button class="btn-danger" id="btnApplyImp" style="width:100%;margin-top:10px" type="button">Validate &amp; Overwrite Data</button>
       `);
       body.querySelector('#btnApplyImp').onclick = () => {
         try {
@@ -4656,6 +5536,7 @@ const SettingsHub = {
         } catch (err) { UI.toast(err.message || 'Invalid JSON', false); }
       };
     };
+
     el.querySelectorAll('[data-rev-idx]').forEach(b => {
       b.onclick = () => {
         const entry = Store.state.changeHistory[Number(b.dataset.revIdx)];
@@ -4665,70 +5546,90 @@ const SettingsHub = {
   }
 };
 
-let drawerPrefsOpen = true;
+// Push-Slide Sidebar Drawer — Sized & Structured to Match Reference Screenshot
+let drawerPrefsOpen = false;
 Modules.drawerRenderer = (container) => {
   const sem = Store.activeSemester();
   const gwa = AcademicMath.computeSemesterGwa(Store.state.activeSemesterId);
   const pendingCount = Store.scoped('tasks').filter(t => !t.completed).length;
-  const unreadChats = Store.scoped('chatRooms').reduce((a, r) => a + (r.unreadCount || 0), 0);
   const pendingFixes = Store.scoped('suggestions').filter(s => s.status === 'pending').length;
   const courses = Store.scoped('courses');
 
   container.innerHTML = `
-    <button class="card" id="drTopCard" type="button" style="width:100%;text-align:left;padding:12px;margin-bottom:8px;background:var(--elev)">
-      <div class="row-between">
-        <strong style="font-size:14px">${escHtml(Store.state.section.joined ? Store.state.section.name : 'My Academic Hub')}</strong>
-        <span class="badge emerald">${gwa.gwa ? `GWA ${gwa.gwa}` : `${pendingCount} due`}</span>
+    <div class="drawer-title">Quick Access</div>
+
+    <button class="drawer-summary-card" id="drTopCard" type="button">
+      <div class="hero-card-bg-art"></div>
+      <div style="position:relative;z-index:1">
+        <div class="row-between">
+          <span class="drawer-summary-kicker">${escHtml(sem?.name || 'CURRENT TERM')}</span>
+          <span class="ic" style="color:var(--text-3)">${iconSvg('chevronRight', 16)}</span>
+        </div>
+        <div class="drawer-summary-val">${gwa.gwa ? `GWA ${gwa.gwa}` : `${pendingCount} Pending`}</div>
+        <div class="drawer-summary-sub">${escHtml(Store.state.section.joined ? `${Store.state.section.name} · ${courses.length} Courses` : `${courses.length} Courses · ${gwa.totalUnits} Units`)}</div>
       </div>
-      <div class="muted-xs" style="margin-top:3px">${escHtml(sem?.name || '')}</div>
     </button>
 
+    <div class="drawer-subhead">Your shortcuts</div>
     <div class="drawer-shortcuts">
-      <button class="drawer-tile" id="drFocus" type="button">${iconSvg('timer', 18)}<span>Focus</span></button>
-      <button class="drawer-tile" id="drGroups" type="button">${iconSvg('shuffle', 18)}<span>Groups</span></button>
-      <button class="drawer-tile" id="drPaste" type="button">${iconSvg('paste', 18)}<span>Paste</span></button>
+      <button class="drawer-tile" id="drFocus" type="button">
+        <span class="ic" style="color:var(--teal-text)">${iconSvg('timer', 22)}</span>
+        <span>Focus</span>
+      </button>
+      <button class="drawer-tile" id="drImport" type="button">
+        <span class="ic" style="color:var(--orange)">${iconSvg('camera', 22)}</span>
+        <span>Import</span>
+      </button>
+      <button class="drawer-tile" id="drPaste" type="button">
+        <span class="ic" style="color:var(--cyan)">${iconSvg('paste', 22)}</span>
+        <span>Smart Paste</span>
+      </button>
     </div>
 
-    <button class="drawer-row" id="drChats" type="button">
-      <span class="row-gap">${iconSvg('chat', 16)}<span>Group Chats</span></span>
-      ${unreadChats ? `<span class="badge emerald">${unreadChats}</span>` : iconSvg('chevronRight', 14)}
-    </button>
     <button class="drawer-row" id="drSection" type="button">
-      <span class="row-gap">${iconSvg('users', 16)}<span>Section & Roster</span></span>
-      ${pendingFixes ? `<span class="badge amber">${pendingFixes}</span>` : iconSvg('chevronRight', 14)}
+      <span class="row-gap">${iconSvg('users', 20)}<span>Section &amp; Roster</span></span>
+      ${pendingFixes ? `<span class="badge amber">${pendingFixes}</span>` : `<span class="badge">${Store.state.section.joined ? escHtml(Store.state.section.name) : 'Host'}</span>`}
     </button>
+    <button class="drawer-row" id="drGroups" type="button">
+      <span class="row-gap">${iconSvg('shuffle', 20)}<span>Groupings</span></span>
+      <span class="badge">${Store.scoped('groupingRuns').length}</span>
+    </button>
+
+    <div class="drawer-section-label">COURSES (${courses.length})</div>
+    ${courses.length ? courses.map(c => {
+      const st = AcademicMath.computeCourseStanding(c);
+      return `<button class="drawer-row" data-dr-crs="${c.id}" type="button" style="padding:11px 10px">
+        <span class="row-gap" style="min-width:0">
+          <span class="dot" style="width:10px;height:10px;background:${escHtml(c.accentColor)}"></span>
+          <span class="truncate" style="font-size:15.5px">${escHtml(c.code)}</span>
+        </span>
+        <span class="muted" style="font-size:13.5px;font-weight:700;color:var(--text)">${st && st.phGrade != null ? st.phGrade.toFixed(2) : '—'}</span>
+      </button>`;
+    }).join('') : '<div class="muted" style="padding:6px 10px;font-size:13.5px">No courses enrolled yet</div>'}
+
+    <div class="drawer-divider"></div>
+
     <button class="drawer-row" id="drSync" type="button">
-      <span class="row-gap">${iconSvg('sync', 16)}<span>External Sync (.ics)</span></span>
-      ${iconSvg('chevronRight', 14)}
+      <span class="row-gap">${iconSvg('sync', 20)}<span>External Sync (.ics)</span></span>
+      ${iconSvg('chevronRight', 16)}
     </button>
     <button class="drawer-row" id="drSemesters" type="button">
-      <span class="row-gap">${iconSvg('archive', 16)}<span>Manage Semesters</span></span>
-      ${iconSvg('chevronRight', 14)}
+      <span class="row-gap">${iconSvg('archive', 20)}<span>Manage Semesters</span></span>
+      ${iconSvg('chevronRight', 16)}
     </button>
-
-    <div class="section-head"><span class="section-title">Courses (${courses.length})</span></div>
-    <div class="drawer-indent">
-      ${courses.length ? courses.map(c => `
-        <button class="drawer-row" data-dr-crs="${c.id}" type="button" style="padding:7px 8px">
-          <span class="row-gap" style="min-width:0"><span class="dot" style="background:${escHtml(c.accentColor)}"></span><span class="truncate">${escHtml(c.code)}</span></span>
-          ${iconSvg('chevronRight', 14)}
-        </button>
-      `).join('') : '<div class="muted-xs" style="padding:6px 8px">No courses enrolled</div>'}
-    </div>
-
-    <button class="drawer-row" id="drPrefToggle" type="button" style="margin-top:8px">
-      <span class="row-gap">${iconSvg('sliders', 16)}<span>Preferences</span></span>
-      ${iconSvg(drawerPrefsOpen ? 'chevronDown' : 'chevronRight', 14)}
+    <button class="drawer-row" id="drPrefToggle" type="button">
+      <span class="row-gap">${iconSvg('sliders', 20)}<span>Settings &amp; tools</span></span>
+      ${iconSvg(drawerPrefsOpen ? 'chevronDown' : 'chevronRight', 16)}
     </button>
     ${drawerPrefsOpen ? `
       <div class="drawer-indent">
-        <button class="drawer-row" id="drTheme" type="button" style="padding:8px">
+        <button class="drawer-row" id="drTheme" type="button">
           <span>Theme</span>
           <span class="badge">${AppMeta.theme}</span>
         </button>
-        <button class="drawer-row" id="drSettings" type="button" style="padding:8px">
-          <span>Settings & Backup</span>
-          ${iconSvg('chevronRight', 14)}
+        <button class="drawer-row" id="drSettings" type="button">
+          <span>Settings, Updates &amp; Backup</span>
+          ${iconSvg('chevronRight', 15)}
         </button>
       </div>
     ` : ''}
@@ -4736,9 +5637,9 @@ Modules.drawerRenderer = (container) => {
 
   container.querySelector('#drTopCard').onclick = () => { UI.setDrawer(false); UI.switchTab(0); };
   container.querySelector('#drFocus').onclick = () => FocusTimer.open();
-  container.querySelector('#drGroups').onclick = () => GroupingsTool.open();
+  container.querySelector('#drImport').onclick = () => ScheduleImporter.open();
   container.querySelector('#drPaste').onclick = () => SyncHub.open('paste');
-  container.querySelector('#drChats').onclick = () => ChatHub.open();
+  container.querySelector('#drGroups').onclick = () => GroupingsTool.open();
   container.querySelector('#drSection').onclick = () => SectionHub.open();
   container.querySelector('#drSync').onclick = () => SyncHub.open('hub');
   container.querySelector('#drSemesters').onclick = () => SemesterManager.open();
@@ -4746,11 +5647,13 @@ Modules.drawerRenderer = (container) => {
     b.onclick = () => { UI.setDrawer(false); CoursesView.openCourseDetail(b.dataset.drCrs); };
   });
   container.querySelector('#drPrefToggle').onclick = () => { drawerPrefsOpen = !drawerPrefsOpen; Modules.drawerRenderer(container); };
-  container.querySelector('#drTheme').onclick = () => {
+  const drTheme = container.querySelector('#drTheme');
+  if (drTheme) drTheme.onclick = () => {
     UI.applyTheme(AppMeta.theme === 'dark' ? 'light' : 'dark');
     Modules.drawerRenderer(container);
   };
-  container.querySelector('#drSettings').onclick = () => SettingsHub.open();
+  const drSet = container.querySelector('#drSettings');
+  if (drSet) drSet.onclick = () => SettingsHub.open();
 };
 
 Modules.onQuickAdd = () => {
@@ -4758,27 +5661,29 @@ Modules.onQuickAdd = () => {
   const body = UI.openSheet('Quick Add', `
     <div class="qa-grid">
       <button class="qa-tile" id="qaTask" type="button">
-        <span class="qa-icon" style="background:rgba(16,185,129,0.16);color:var(--emerald-text)">${iconSvg('tasks', 20)}</span>
+        <span class="qa-icon" style="background:var(--teal-soft);color:var(--teal-text)">${iconSvg('tasks', 20)}</span>
         <div><strong style="display:block;font-size:13.5px">New Task</strong><span class="muted-xs">Activity or project</span></div>
       </button>
       <button class="qa-tile" id="qaPaste" type="button">
         <span class="qa-icon" style="background:rgba(6,182,212,0.16);color:var(--cyan)">${iconSvg('paste', 20)}</span>
-        <div><strong style="display:block;font-size:13.5px">Smart Paste</strong><span class="muted-xs">Parse prof message</span></div>
+        <div><strong style="display:block;font-size:13.5px">Smart Paste</strong><span class="muted-xs">Single or multi-task</span></div>
       </button>
-      <button class="qa-tile" id="qaClass" type="button">
-        <span class="qa-icon" style="background:rgba(249,115,22,0.16);color:var(--orange)">${iconSvg('calendar', 20)}</span>
-        <div><strong style="display:block;font-size:13.5px">Class Session</strong><span class="muted-xs">Room or online link</span></div>
+      <button class="qa-tile" id="qaImport" type="button">
+        <span class="qa-icon" style="background:rgba(249,115,22,0.16);color:var(--orange)">${iconSvg('camera', 20)}</span>
+        <div><strong style="display:block;font-size:13.5px">Import Schedule</strong><span class="muted-xs">Photo, file, or text</span></div>
       </button>
       <button class="qa-tile" id="qaCourse" type="button">
         <span class="qa-icon" style="background:rgba(168,85,247,0.16);color:var(--purple)">${iconSvg('courses', 20)}</span>
-        <div><strong style="display:block;font-size:13.5px">New Course</strong><span class="muted-xs">Subject & criteria %</span></div>
+        <div><strong style="display:block;font-size:13.5px">New Course</strong><span class="muted-xs">Subject &amp; criteria %</span></div>
       </button>
     </div>
+    <button class="btn-ghost" id="qaClass" style="width:100%;margin-top:10px" type="button">${iconSvg('calendar', 15)} Add Single Class Session</button>
   `);
   body.querySelector('#qaTask').onclick = () => { UI.closeSheet(); TasksView.openForm(null); };
   body.querySelector('#qaPaste').onclick = () => { UI.closeSheet(); SyncHub.open('paste'); };
-  body.querySelector('#qaClass').onclick = () => { UI.closeSheet(); ScheduleView.openSessionForm(null); };
+  body.querySelector('#qaImport').onclick = () => { UI.closeSheet(); ScheduleImporter.open(); };
   body.querySelector('#qaCourse').onclick = () => { UI.closeSheet(); CoursesView.openCourseForm(null); };
+  body.querySelector('#qaClass').onclick = () => { UI.closeSheet(); ScheduleView.openSessionForm(null); };
 };
 
 Modules.openFocusTimer = () => FocusTimer.open();

@@ -21,10 +21,12 @@
       <div class="drawer-scrim" id="drawerScrim"></div>
 
       <header class="topbar">
-        <button class="pill-btn" id="btnMenu" type="button" aria-label="Open menu">
-          <span class="ic" data-icon="menu"></span>
-          <span>Menu</span>
-        </button>
+        <div class="topbar-left">
+          <button class="pill-btn" id="btnMenu" type="button" aria-label="Open menu">
+            <span class="ic" data-icon="menu"></span>
+            <span>Menu</span>
+          </button>
+        </div>
 
         <button class="pill-btn term-pill" id="btnTermPicker" type="button" aria-haspopup="listbox">
           <span id="termLabel">1st Sem</span>
@@ -32,7 +34,9 @@
         </button>
 
         <div class="topbar-right">
-          <button class="icon-btn top-icon-btn" id="btnTopFocus" type="button" aria-label="Focus Timer" title="Focus Timer"><span class="ic" data-icon="timer"></span></button>
+          <button class="icon-btn top-icon-btn" id="btnTopFocus" type="button" aria-label="Focus Timer" title="Focus Timer">
+            <span class="ic" data-icon="timer"></span>
+          </button>
         </div>
       </header>
 
@@ -52,20 +56,20 @@
 
       <div class="peek-tooltip" id="peekTooltip" hidden></div>
 
-      <nav class="bottom-dock" id="bottomDock" aria-label="Primary navigation">
-        <button class="dock-btn active" data-tab="0" data-label="Dashboard" type="button" aria-label="Dashboard"></button>
-        <button class="dock-btn" data-tab="1" data-label="Schedule" type="button" aria-label="Schedule"></button>
-        <div class="dock-fab-slot">
-          <button class="dock-fab" id="btnFab" type="button" aria-label="Quick Add"></button>
-        </div>
-        <button class="dock-btn" data-tab="2" data-label="Tasks" type="button" aria-label="Tasks"></button>
-        <button class="dock-btn" data-tab="3" data-label="Courses" type="button" aria-label="Courses"></button>
-      </nav>
+      <div class="bottom-dock-wrap" id="bottomDockWrap">
+        <nav class="bottom-dock" id="bottomDock" aria-label="Primary navigation">
+          <button class="dock-btn active" data-tab="0" data-label="Dashboard" type="button" aria-label="Dashboard"></button>
+          <button class="dock-btn" data-tab="1" data-label="Schedule" type="button" aria-label="Schedule"></button>
+          <button class="dock-btn" data-tab="2" data-label="Tasks" type="button" aria-label="Tasks"></button>
+          <button class="dock-btn" data-tab="3" data-label="Courses" type="button" aria-label="Courses"></button>
+        </nav>
+        <button class="dock-fab" id="btnFab" type="button" aria-label="Quick Add"></button>
+      </div>
 
-      <!-- Layer 1: Floating Popovers (z-index: 60-95) -->
+      <!-- Layer 1: Floating Popovers (z-index: 90-95) -->
       <div class="popover-layer" id="popoverLayer"></div>
 
-      <!-- Layer 3A: Sub-View (Section, Chats, Groupings, Sync, Semesters, Settings) (z-index: 65) -->
+      <!-- Layer 3A: Sub-View (Section, Groupings, Sync, Import, Semesters, Settings) (z-index: 65) -->
       <div class="fullscreen-layer sub-layer" id="subView" aria-hidden="true"></div>
 
       <!-- Layer 3B: Primary Data Entry Modal (z-index: 75) -->
@@ -88,7 +92,7 @@
         <div class="calc-sheet" id="calcSheet"></div>
       </div>
 
-      <!-- Swipeable Undo Toast -->
+      <!-- Top Swipeable Notification / Undo Banner -->
       <div class="undo-toast" id="undoToast" aria-live="polite" hidden>
         <span class="undo-msg" id="undoMsg"></span>
         <button class="undo-btn" id="btnUndo" type="button">Undo</button>
