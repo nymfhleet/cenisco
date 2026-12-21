@@ -1,0 +1,287 @@
+const Dashboard = {
+  selectedOffset: 0,
+  stripExpanded: false,
+  pinExpanded: true,
+
+  render(pane) {
+    const pht = getPhtParts();
+    const todayIso = pht.isoDate;
+    const nowMin = DateUtil.toMinutes(pht.hhmm);
+    const semId = Store.state.activeSemesterId;
+
+    const courses = Store.scoped('courses');
+    const courseById = Object.fromEntries(courses.map(c => [c.id, c]));
+    const tasks = Store.scoped('tasks');
+    const todayClasses = ScheduleEngine.getDaySchedule(todayIso, semId);
+    const activeToday = todayClasses.filter(s => s.status !== 'cancelled');
+    const heroClass = activeToday.find(s => DateUtil.toMinutes(s.endTime) > nowMin) || null;
+
+    let heroStatus = 'No more classes today';
+    if (heroClass) {
+      const startM = DateUtil.toMinutes(heroClass.startTime);
+      if (nowMin >= startM) heroStatus = 'Happening Now';
+      else {
+        const diff = startM - nowMin;
+        heroStatus = diff < 60 ? `Starts in ${diff}m` : `Starts in ${Math.floor(diff / 60)}h ${diff % 60}m`;
+      }
+    }
+
+    const dueToday = tasks.filter(t => !t.completed && t.dueAt && t.dueAt.slice(0, 10) === todayIso).length;
+    const gwaInfo = AcademicMath.computeSemesterGwa(semId);
+    const pendingTasks = tasks.filter(t => !t.completed);
+    const rankedTasks = [...pendingTasks]
+      .sort((a, b) => AcademicMath.computeTaskUrgency(b) - AcademicMath.computeTaskUrgency(a))
+      .slice(0, 4);
+
+    const allSubs = tasks.flatMap(t => Array.isArray(t.subtasks) ? t.subtasks : []);
+    const subPct = allSubs.length ? Math.round((allSubs.filter(s => s.done).length / allSubs.length) * 100) : null;
+
+    const stripIso = DateUtil.addDays(todayIso, this.selectedOffset);
+    const stripClasses = ScheduleEngine.getDaySchedule(stripIso, semId);
+    const days7 = Array.from({ length: 7 }, (_, i) => DateUtil.addDays(todayIso, i - 1));
+    const rooms = Store.scoped('chatRooms');
+    const activeProjects = pendingTasks.filter(t =>
+      (Array.isArray(t.subtasks) && t.subtasks.length > 0) || rooms.some(r => r.taskId === t.id)
+    );
+
+    const attendance = Store.scoped('attendance');
+    let worstAbs = null;
+    courses.forEach(c => {
+      const absCount = attendance.filter(a => a.courseId === c.id && a.status === 'absent').length;
+      const cap = Number(c.maxAbsences) || 3;
+      if (!worstAbs || (absCount / cap) > (worstAbs.abs / worstAbs.cap)) worstAbs = { code: c.code, abs: absCount, cap };
+    });
+    const unreviewedIm = tasks.filter(t => !t.completed && (t.imTitle || t.imUrl || t.imNotes)).length;
+    const pinText = Store.state.pinnedNotes[semId] || '';
+    const isFreshPersonal = !courses.length && !tasks.length;
+    const heroCourse = heroClass ? courseById[heroClass.courseId] : null;
+
+    pane.innerHTML = `
+      ${isFreshPersonal ? `
+        <div class="hero-card">
+          <div class="hero-card-bg-art"></div>
+          <div style="position:relative;z-index:1">
+            <div class="row-gap" style="margin-bottom:8px">
+              <img src="${BRAND_ICON_URI}" width="34" height="34" alt="Cenisco" style="border-radius:9px" />
+              <div>
+                <strong style="font-size:15px">Welcome to Cenisco</strong>
+                <div class="muted-xs">100% offline-first academic manager</div>
+              </div>
+            </div>
+            <div class="muted" style="margin-bottom:12px">Start by adding your courses for this semester or joining your class section code.</div>
+            <div class="grid-2">
+              <button class="btn-primary btn-sm" id="btnOnbCourse" type="button">${iconSvg('plus', 14)} Add Course</button>
+              <button class="btn-ghost btn-sm" id="btnOnbSection" type="button">Join Section</button>
+            </div>
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="hero-card">
+        <div class="hero-card-bg-art"></div>
+        <div style="position:relative;z-index:1">
+          <div class="row-between">
+            <span class="badge ${heroStatus === 'Happening Now' ? 'emerald' : ''}">${iconSvg('clock', 12)} ${escHtml(heroStatus)}</span>
+            <span class="muted-xs">${DateUtil.shortDay(todayIso)}, ${DateUtil.formatShort(todayIso)}</span>
+          </div>
+          ${heroClass ? `
+            <div style="margin-top:10px">
+              <div class="row-gap">
+                <span class="dot" style="background:${escHtml(heroCourse?.accentColor || 'var(--emerald)')}"></span>
+                <strong style="font-size:16px" class="truncate">${escHtml(heroCourse?.code || 'Class')} · ${escHtml(heroCourse?.title || '')}</strong>
+              </div>
+              <div class="muted" style="margin-top:3px">
+                ${DateUtil.format12h(heroClass.startTime)} – ${DateUtil.format12h(heroClass.endTime)} · ${escHtml(heroClass.locationOrUrl || heroClass.modality)}
+                ${heroClass.status === 'rescheduled' ? ' <span class="badge amber">Rescheduled</span>' : ''}
+              </div>
+              <div class="row-gap" style="margin-top:10px">
+                ${heroClass.modality === 'online' && heroClass.locationOrUrl
+                  ? `<a class="btn-primary btn-sm" href="${escHtml(heroClass.locationOrUrl)}" target="_blank" rel="noopener">${iconSvg('video', 13)} Join Link</a>` : ''}
+                <button class="btn-ghost btn-sm" id="btnHeroAttend" type="button">Log Attendance</button>
+              </div>
+            </div>
+          ` : `
+            <div style="margin-top:10px">
+              <strong style="font-size:16px">Clear Schedule Ahead</strong>
+              <div class="muted" style="margin-top:2px">${pendingTasks.length ? `${pendingTasks.length} pending activities in your queue.` : 'Tap + below to add courses, classes, or tasks.'}</div>
+            </div>
+          `}
+          <div class="hero-stats">
+            <div><div class="hero-stat-val">${dueToday}</div><div class="hero-stat-lbl">Due Today</div></div>
+            <div><div class="hero-stat-val" style="color:var(--emerald-text)">${gwaInfo.gwa || '—'}</div><div class="hero-stat-lbl">Term GWA</div></div>
+            <div><div class="hero-stat-val">${subPct !== null ? `${subPct}%` : pendingTasks.length}</div><div class="hero-stat-lbl">${subPct !== null ? 'Milestones' : 'Pending'}</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <span class="section-title">Schedule · ${stripIso === todayIso ? 'Today' : `${DateUtil.shortDay(stripIso)} ${DateUtil.formatShort(stripIso)}`}</span>
+        <button class="muted-xs" id="btnToggle7Day" type="button">${this.stripExpanded ? 'Hide 7 Days' : '7-Day Strip'}</button>
+      </div>
+      ${this.stripExpanded ? `
+        <div class="h-scroll" data-hscroll="1" style="margin-bottom:8px">
+          ${days7.map((d, idx) => {
+            const off = idx - 1;
+            return `<button class="day-pill ${off === this.selectedOffset ? 'active' : ''}" data-day-off="${off}" type="button">
+              <span class="dow">${DateUtil.shortDay(d)}</span><span class="dom">${Number(d.slice(8))}</span>
+            </button>`;
+          }).join('')}
+        </div>
+      ` : ''}
+      ${stripClasses.length ? `
+        <div class="h-scroll" data-hscroll="1" style="margin-bottom:4px">
+          ${stripClasses.map(s => {
+            const c = courseById[s.courseId];
+            const isCan = s.status === 'cancelled';
+            return `<button class="mini-class-card ${isCan ? 'is-cancelled' : ''}" data-open-occ="${s.sessionId}|${stripIso}|${s.originalDate || stripIso}" type="button">
+              <div class="row-between">
+                <span class="row-gap"><span class="dot" style="background:${escHtml(c?.accentColor || 'var(--emerald)')}"></span><strong style="font-size:12.5px">${escHtml(c?.code || 'Class')}</strong></span>
+                ${s.status === 'rescheduled' ? '<span class="badge amber">Moved</span>' : isCan ? '<span class="badge red">Cancelled</span>' : ''}
+              </div>
+              <div class="muted-xs ${isCan ? 'strike' : ''}" style="margin-top:5px">${DateUtil.format12h(s.startTime)} – ${DateUtil.format12h(s.endTime)}</div>
+              <div class="muted-xs truncate" style="margin-top:2px">${escHtml(s.locationOrUrl || s.modality)}</div>
+            </button>`;
+          }).join('')}
+        </div>
+      ` : `<div class="card muted" style="padding:11px 13px">No classes on ${DateUtil.formatShort(stripIso)}.</div>`}
+
+      <div class="section-head">
+        <span class="section-title">Priority Radar</span>
+        <button class="muted-xs" id="btnDashAllTasks" type="button">View All (${pendingTasks.length})</button>
+      </div>
+      <div class="card" style="padding:10px 13px">
+        ${rankedTasks.length ? rankedTasks.map(t => {
+          const c = courseById[t.courseId];
+          const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
+          const doneSubs = subs.filter(x => x.done).length;
+          const hasIm = Boolean(t.imTitle || t.imUrl || t.imNotes);
+          return `<div class="task-row">
+            <button class="chk-btn ${t.completed ? 'done' : ''}" data-dash-chk="${t.id}" type="button" aria-label="Toggle task">${t.completed ? iconSvg('check', 13) : ''}</button>
+            <div style="flex:1;min-width:0">
+              <div class="row-between">
+                <button class="truncate" data-dash-edit="${t.id}" type="button" style="font-weight:700;font-size:13px;text-align:left">${escHtml(t.title)}</button>
+                ${hasIm ? `<button class="badge cyan" data-dash-im="${t.id}" type="button">${iconSvg('file', 11)} IM</button>` : ''}
+              </div>
+              <div class="row-gap" style="margin-top:4px;flex-wrap:wrap">
+                ${c ? `<span class="row-gap muted-xs"><span class="dot" style="background:${escHtml(c.accentColor)}"></span>${escHtml(c.code)}</span>` : ''}
+                <span class="badge">${escHtml(t.activityType || 'Task')}</span>
+                ${t.dueAt ? `<span class="muted-xs">Due ${DateUtil.formatShort(t.dueAt.slice(0, 10))}</span>` : ''}
+              </div>
+              ${subs.length > 0 ? `
+                <div class="prog-track"><div class="prog-fill" style="width:${Math.round((doneSubs / subs.length) * 100)}%"></div></div>
+                <div class="muted-xs" style="margin-top:3px">${doneSubs}/${subs.length} subtasks done</div>
+              ` : ''}
+            </div>
+          </div>`;
+        }).join('') : '<div class="muted" style="padding:4px 0">All clear. Tap + to add an activity.</div>'}
+      </div>
+
+      ${activeProjects.length ? `
+        <div class="section-head"><span class="section-title">Active Projects</span></div>
+        <div class="h-scroll" data-hscroll="1" style="margin-bottom:8px">
+          ${activeProjects.map(p => {
+            const subs = Array.isArray(p.subtasks) ? p.subtasks : [];
+            const done = subs.filter(s => s.done).length;
+            const nextStep = subs.find(s => !s.done);
+            const boundRoom = rooms.find(r => r.taskId === p.id);
+            return `<button class="proj-card" data-proj-id="${p.id}" type="button">
+              <div class="row-between">
+                <strong class="truncate" style="font-size:13px">${escHtml(p.title)}</strong>
+                ${boundRoom ? '<span class="badge emerald">Chat</span>' : ''}
+              </div>
+              <div class="muted-xs truncate" style="margin-top:4px">${nextStep ? `Next: ${escHtml(nextStep.title)}` : 'Ready for review'}</div>
+              ${subs.length > 0 ? `
+                <div class="prog-track"><div class="prog-fill" style="width:${Math.round((done / subs.length) * 100)}%"></div></div>
+                <div class="muted-xs" style="margin-top:4px">${done}/${subs.length} completed</div>
+              ` : ''}
+            </button>`;
+          }).join('')}
+        </div>
+      ` : ''}
+
+      <div class="section-head"><span class="section-title">Academic Pulse</span></div>
+      <div class="bento-2">
+        <button class="bento-card" id="btnPulseGrades" type="button">
+          <div class="muted-xs">Grade Watch</div>
+          <div style="font-size:20px;font-weight:700;margin-top:4px;color:var(--emerald-text)">${gwaInfo.gwa || '—'}</div>
+          <div class="muted-xs truncate" style="margin-top:4px">${gwaInfo.lowestCourse ? `Watch: ${escHtml(gwaInfo.lowestCourse.course.code)} (${gwaInfo.lowestCourse.pct}%)` : 'Add scores in Courses'}</div>
+        </button>
+        <button class="bento-card" id="btnPulseAttend" type="button">
+          <div class="muted-xs">IMs & Attendance</div>
+          <div style="font-size:20px;font-weight:700;margin-top:4px">${unreviewedIm} <span class="muted-xs" style="font-weight:500">IMs</span></div>
+          <div class="muted-xs truncate" style="margin-top:4px;color:${worstAbs && worstAbs.abs >= worstAbs.cap ? 'var(--red)' : 'var(--text-2)'}">
+            ${worstAbs ? `${escHtml(worstAbs.code)}: ${worstAbs.abs}/${worstAbs.cap} abs` : 'No absences logged'}
+          </div>
+        </button>
+      </div>
+
+      <div class="card" style="padding:11px 13px">
+        <div class="row-between">
+          <button class="row-gap" id="btnTogglePin" type="button" style="flex:1;text-align:left">
+            <span class="ic" style="color:var(--text-2)">${iconSvg('pin', 15)}</span>
+            <strong style="font-size:12.5px">Pinned Notice</strong>
+          </button>
+          <button class="muted-xs" id="btnEditPin" type="button">Edit</button>
+        </div>
+        ${this.pinExpanded ? `<div class="muted" style="margin-top:8px;white-space:pre-wrap">${pinText ? escHtml(pinText) : 'No pinned notice for this semester.'}</div>` : ''}
+      </div>
+    `;
+
+    const onbC = pane.querySelector('#btnOnbCourse');
+    if (onbC) onbC.onclick = () => Modules.openCourseForm && Modules.openCourseForm(null);
+    const onbS = pane.querySelector('#btnOnbSection');
+    if (onbS) onbS.onclick = () => Modules.openSectionHub && Modules.openSectionHub();
+
+    const btnAttend = pane.querySelector('#btnHeroAttend');
+    if (btnAttend && heroClass) btnAttend.onclick = () => ScheduleView.openSessionActionSheet(heroClass.sessionId, todayIso, heroClass.originalDate || todayIso);
+    pane.querySelector('#btnToggle7Day').onclick = () => { this.stripExpanded = !this.stripExpanded; this.render(pane); };
+    pane.querySelectorAll('[data-day-off]').forEach(b => { b.onclick = () => { this.selectedOffset = Number(b.dataset.dayOff); this.render(pane); }; });
+    pane.querySelectorAll('[data-open-occ]').forEach(b => {
+      b.onclick = () => { const [sid, iso, orig] = b.dataset.openOcc.split('|'); ScheduleView.openSessionActionSheet(sid, iso, orig); };
+    });
+    pane.querySelector('#btnDashAllTasks').onclick = () => UI.switchTab(2);
+    pane.querySelector('#btnPulseGrades').onclick = () => UI.switchTab(3);
+    pane.querySelector('#btnPulseAttend').onclick = () => UI.switchTab(1);
+    pane.querySelectorAll('[data-dash-chk]').forEach(b => {
+      b.onclick = () => {
+        const tid = b.dataset.dashChk;
+        Store.mutate('Updated task status', 'tasks', (st) => {
+          const t = st.tasks.find(x => x.id === tid); if (t) t.completed = !t.completed;
+        });
+      };
+    });
+    pane.querySelectorAll('[data-dash-edit]').forEach(b => {
+      b.onclick = () => {
+        const t = Store.state.tasks.find(x => x.id === b.dataset.dashEdit);
+        if (t && Modules.openTaskForm) Modules.openTaskForm(t);
+      };
+    });
+    pane.querySelectorAll('[data-dash-im]').forEach(b => {
+      b.onclick = () => Modules.openQuickImViewer && Modules.openQuickImViewer(b.dataset.dashIm);
+    });
+    pane.querySelectorAll('[data-proj-id]').forEach(b => {
+      b.onclick = () => {
+        const room = rooms.find(r => r.taskId === b.dataset.projId);
+        if (room && Modules.openChatRoom) Modules.openChatRoom(room.id);
+        else UI.switchTab(2);
+      };
+    });
+    pane.querySelector('#btnTogglePin').onclick = () => { this.pinExpanded = !this.pinExpanded; this.render(pane); };
+    pane.querySelector('#btnEditPin').onclick = () => this.openEditPinSheet(semId, pinText);
+  },
+
+  openEditPinSheet(semId, currentText) {
+    if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
+    const body = UI.openSheet('Edit Pinned Notice', `
+      <div class="field"><label>Notice / Reminder</label><textarea class="textarea" id="pinInput" rows="4" placeholder="Room transfers, consultation hours, reminders...">${escHtml(currentText)}</textarea></div>
+      <button class="btn-primary" id="btnSavePin" style="width:100%" type="button">Save Pinned Notice</button>
+    `);
+    body.querySelector('#btnSavePin').onclick = () => {
+      const val = body.querySelector('#pinInput').value.trim();
+      Store.mutate('Updated pinned notice', 'dashboard', (st) => { st.pinnedNotes[semId] = val; });
+      UI.closeSheet();
+    };
+  }
+};
+
+Modules.tabs[0] = (pane) => Dashboard.render(pane);

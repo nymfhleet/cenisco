@@ -1,0 +1,26 @@
+{
+  "appId": "app.cenisco.mobile",
+  "appName": "Cenisco",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#090909",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 900,
+      "launchAutoHide": true,
+      "backgroundColor": "#090909",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_INSIDE",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#090909",
+      "overlaysWebView": true
+    }
+  }
+}

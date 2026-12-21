@@ -1,0 +1,28 @@
+{
+  "name": "cenisco",
+  "version": "1.1.0",
+  "versionCode": 10100,
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-single-file.mjs",
+    "verify": "node scripts/verify-build.mjs",
+    "prepare:android": "node scripts/prepare-android.mjs",
+    "patch:android": "node scripts/patch-gradle.mjs",
+    "sync:android": "npm run prepare:android && npx cap sync android && npm run patch:android",
+    "release:check": "npm run build && npm run verify"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/app": "^6.0.1",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/filesystem": "^6.0.1",
+    "@capacitor/share": "^6.0.2",
+    "@capacitor/splash-screen": "^6.0.2",
+    "@capacitor/status-bar": "^6.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.1.2"
+  }
+}

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090909" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Cenisco</title>
+  <style>
+/* {{CSS}} */
+  </style>
+</head>
+<body>
+  <div class="viewport-shell" id="viewportShell">
+    <aside class="drawer" id="drawer" aria-hidden="true">
+      <div class="drawer-scroll" id="drawerContent"></div>
+    </aside>
+
+    <div class="app-stage" id="appStage">
+      <div class="drawer-scrim" id="drawerScrim"></div>
+
+      <header class="topbar">
+        <button class="pill-btn" id="btnMenu" type="button" aria-label="Open menu">
+          <span class="ic" data-icon="menu"></span>
+          <span>Menu</span>
+        </button>
+
+        <button class="pill-btn term-pill" id="btnTermPicker" type="button" aria-haspopup="listbox">
+          <span id="termLabel">1st Sem</span>
+          <span class="ic" data-icon="chevronDown"></span>
+        </button>
+
+        <div class="topbar-right">
+          <button class="icon-btn top-icon-btn" id="btnTopFocus" type="button" aria-label="Focus Timer" title="Focus Timer"><span class="ic" data-icon="timer"></span></button>
+        </div>
+      </header>
+
+      <div class="archive-banner" id="archiveBanner" hidden>
+        <span>Viewing Archived Term · Read-Only</span>
+        <button class="link-btn" id="btnRestoreArchived" type="button">Restore</button>
+      </div>
+
+      <main class="tab-viewport" id="tabViewport">
+        <div class="tab-track" id="tabTrack">
+          <section class="tab-pane" data-tab="0" id="paneDashboard"></section>
+          <section class="tab-pane" data-tab="1" id="paneSchedule"></section>
+          <section class="tab-pane" data-tab="2" id="paneTasks"></section>
+          <section class="tab-pane" data-tab="3" id="paneCourses"></section>
+        </div>
+      </main>
+
+      <div class="peek-tooltip" id="peekTooltip" hidden></div>
+
+      <nav class="bottom-dock" id="bottomDock" aria-label="Primary navigation">
+        <button class="dock-btn active" data-tab="0" data-label="Dashboard" type="button" aria-label="Dashboard"></button>
+        <button class="dock-btn" data-tab="1" data-label="Schedule" type="button" aria-label="Schedule"></button>
+        <div class="dock-fab-slot">
+          <button class="dock-fab" id="btnFab" type="button" aria-label="Quick Add"></button>
+        </div>
+        <button class="dock-btn" data-tab="2" data-label="Tasks" type="button" aria-label="Tasks"></button>
+        <button class="dock-btn" data-tab="3" data-label="Courses" type="button" aria-label="Courses"></button>
+      </nav>
+
+      <!-- Layer 1: Floating Popovers (z-index: 60-95) -->
+      <div class="popover-layer" id="popoverLayer"></div>
+
+      <!-- Layer 3A: Sub-View (Section, Chats, Groupings, Sync, Semesters, Settings) (z-index: 65) -->
+      <div class="fullscreen-layer sub-layer" id="subView" aria-hidden="true"></div>
+
+      <!-- Layer 3B: Primary Data Entry Modal (z-index: 75) -->
+      <div class="fullscreen-layer entry-layer" id="entryModal" aria-hidden="true"></div>
+
+      <!-- Layer 2: Bottom Sheet Overlay (z-index: 80) -->
+      <div class="sheet-overlay" id="sheetOverlay" aria-hidden="true">
+        <div class="sheet-panel" id="sheetPanel">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title" id="sheetTitle"></h2>
+            <button class="icon-btn" id="btnCloseSheet" type="button" aria-label="Close"></button>
+          </div>
+          <div class="sheet-body" id="sheetBody"></div>
+        </div>
+      </div>
+
+      <!-- Layer 4: Shared Numeric Calculator (z-index: 120) -->
+      <div class="calc-overlay" id="calcOverlay" aria-hidden="true">
+        <div class="calc-sheet" id="calcSheet"></div>
+      </div>
+
+      <!-- Swipeable Undo Toast -->
+      <div class="undo-toast" id="undoToast" aria-live="polite" hidden>
+        <span class="undo-msg" id="undoMsg"></span>
+        <button class="undo-btn" id="btnUndo" type="button">Undo</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+/* {{JS}} */
+  </script>
+</body>
+</html>
