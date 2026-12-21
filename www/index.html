@@ -33,8 +33,10 @@
   --amber: #f59e0b;
   --red: #ef4444;
   --purple: #a855f7;
-  --fab-bg: var(--teal);
-  --fab-fg: #ffffff;
+  --fab-bg: #f4f4f5;
+  --fab-fg: #090909;
+  --dock-glass: rgba(19, 19, 19, 0.74);
+  --dock-border: rgba(255, 255, 255, 0.13);
   --drawer-w: min(82vw, 332px);
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -62,8 +64,10 @@ html[data-theme="light"] {
   --teal-border: rgba(13, 148, 136, 0.32);
   --emerald: var(--teal);
   --emerald-text: var(--teal-text);
-  --fab-bg: var(--teal);
+  --fab-bg: #111113;
   --fab-fg: #ffffff;
+  --dock-glass: rgba(255, 255, 255, 0.78);
+  --dock-border: rgba(0, 0, 0, 0.09);
 }
 
 html.theme-switching *, html.no-anim * { transition: none !important; animation: none !important; }
@@ -93,25 +97,27 @@ svg { display: block; flex-shrink: 0; }
 .app-stage {
   position: relative; width: 100%; height: 100%; background: var(--bg);
   display: flex; flex-direction: column; z-index: 10;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+  backface-visibility: hidden;
 }
-.app-stage.drawer-dragging { transition: none !important; box-shadow: -16px 0 36px rgba(0, 0, 0, 0.55); }
+.app-stage.drawer-dragging { transition: none !important; }
 .app-stage.drawer-open {
   transform: translate3d(var(--drawer-w), 0, 0);
-  box-shadow: -16px 0 36px rgba(0, 0, 0, 0.55);
 }
 
-/* Push-Slide Sidebar Drawer — Generous Reference Typography */
+/* Push-Slide Sidebar Drawer — GPU-Composited & Reference Typography */
 .drawer {
   position: absolute; top: 0; bottom: 0; left: 0; width: var(--drawer-w);
   background: var(--card); border-right: 1px solid var(--border);
-  z-index: 5; transform: translate3d(-24%, 0, 0); opacity: 0.4;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
-  will-change: transform, opacity;
+  z-index: 5; transform: translate3d(-18%, 0, 0);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  contain: layout style paint;
+  backface-visibility: hidden;
 }
 .drawer.drawer-dragging { transition: none !important; }
-.drawer.open { transform: translate3d(0, 0, 0); opacity: 1; }
+.drawer.open { transform: translate3d(0, 0, 0); }
 .drawer-scroll {
   height: 100%; overflow-y: auto; scrollbar-width: none;
   padding: calc(var(--safe-t) + 18px) 16px calc(var(--safe-b) + 32px) calc(var(--safe-l) + 16px);
@@ -120,6 +126,7 @@ svg { display: block; flex-shrink: 0; }
 .drawer-scrim {
   position: absolute; inset: 0; background: rgba(0, 0, 0, 0.48);
   opacity: 0; pointer-events: none; z-index: 45; transition: opacity 0.2s ease;
+  will-change: opacity;
 }
 .drawer-scrim.drawer-dragging { transition: none !important; pointer-events: auto; }
 .drawer-scrim.open { opacity: 1; pointer-events: auto; }
@@ -265,8 +272,14 @@ svg { display: block; flex-shrink: 0; }
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
 .welcome-btn-glass:active { background: rgba(255, 255, 255, 0.24); }
+.welcome-close-btn {
+  width: 30px; height: 30px; border-radius: 999px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.16); color: #ffffff;
+}
+.welcome-close-btn:active { background: rgba(255, 255, 255, 0.28); }
 
-/* Floating Bottom Dock Pill (4 Tabs) + Separated Circular '+' FAB on Right */
+/* Floating Glass Bottom Dock Pill (4 Tabs) + Separated Circular '+' FAB on Right (Matched 58px Height) */
 .bottom-dock-wrap {
   position: absolute; left: calc(var(--safe-l) + 16px); right: calc(var(--safe-r) + 16px);
   bottom: calc(var(--safe-b) + 14px);
@@ -274,23 +287,26 @@ svg { display: block; flex-shrink: 0; }
   pointer-events: none;
 }
 .bottom-dock {
-  flex: 1; height: 58px; border-radius: 999px; background: var(--card);
-  border: 1px solid var(--border-strong);
+  flex: 1; height: 58px; border-radius: 999px;
+  background: var(--dock-glass);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--dock-border);
   display: grid; grid-template-columns: repeat(4, 1fr); align-items: center;
   padding: 0 6px; pointer-events: auto;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
 }
 .dock-btn {
-  height: 46px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
-  color: var(--text-3); position: relative; transition: color 0.16s ease, background 0.16s ease;
+  height: 100%; display: flex; align-items: center; justify-content: center;
+  color: var(--text-3); position: relative;
 }
-.dock-btn.active { color: var(--teal-text); background: var(--teal-soft); }
+.dock-btn.active { color: var(--text); }
 .dock-fab {
   width: 58px; height: 58px; border-radius: 50%; flex-shrink: 0;
   background: var(--fab-bg); color: var(--fab-fg); pointer-events: auto;
-  border: 1px solid rgba(94, 234, 212, 0.35);
+  border: 1px solid var(--dock-border);
   display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 10px 24px rgba(13, 148, 136, 0.4);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
   transition: transform 0.14s ease;
 }
 .dock-fab:active { transform: scale(0.93); }
@@ -687,8 +703,8 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
 /* === 00-config.js === */
 const APP_NAME = 'Cenisco';
 const APP_SLUG = 'cenisco';
-const APP_VERSION = '1.2.0';
-const APP_VERSION_CODE = 10200;
+const APP_VERSION = '1.2.1';
+const APP_VERSION_CODE = 10201;
 const SCHEMA_VERSION = 4;
 const DEFAULT_OTA_REPO = 'nymfhleet/cenisco';
 const BRAND_ICON_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -1033,6 +1049,7 @@ const Modules = {
 const UI = {
   activeTab: 0,
   drawerOpen: false,
+  drawerRenderedRev: -1,
   activePopover: null,
   activePopoverAnchor: null,
   subOpen: false,
@@ -1099,11 +1116,18 @@ const UI = {
     if (sp) setTimeout(() => sp.hide().catch(() => {}), 120);
   },
 
+  syncDrawer(force = false) {
+    if (!Modules.drawerRenderer) return;
+    if (!force && this.drawerRenderedRev === Store.rev) return;
+    Modules.drawerRenderer(document.getElementById('drawerContent'));
+    this.drawerRenderedRev = Store.rev;
+  },
+
   renderChrome() {
     const sem = Store.activeSemester();
     document.getElementById('termLabel').textContent = sem ? sem.name : 'Term';
     document.getElementById('archiveBanner').hidden = !Store.isReadOnly();
-    if (Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
+    this.syncDrawer(false);
   },
 
   switchTab(index, forceRender = false) {
@@ -1145,7 +1169,7 @@ const UI = {
     this.closePopover();
     this.clearDrawerDragStyles();
     this.drawerOpen = open;
-    if (open && Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
+    if (open) this.syncDrawer(false);
     document.getElementById('drawer').classList.toggle('open', open);
     document.getElementById('appStage').classList.toggle('drawer-open', open);
     document.getElementById('drawerScrim').classList.toggle('open', open);
@@ -1397,16 +1421,27 @@ const UI = {
     const track = document.getElementById('tabTrack');
 
     let sx = 0, sy = 0, startT = 0, mode = null, startedInHScroll = false, lastProgress = 0;
+    let cachedDrawerW = 310, cachedVpW = 390, rafId = 0, pendingDx = 0;
 
-    const getDrawerWidth = () => drawer.getBoundingClientRect().width || 310;
-    const applyDrawerProgress = (p) => {
-      const clamped = Math.max(0, Math.min(1, p));
-      lastProgress = clamped;
-      const w = getDrawerWidth();
-      stage.style.transform = `translate3d(${clamped * w}px, 0, 0)`;
-      drawer.style.transform = `translate3d(${-24 * (1 - clamped)}%, 0, 0)`;
-      drawer.style.opacity = String(0.4 + 0.6 * clamped);
-      scrim.style.opacity = String(clamped);
+    const flushFrame = () => {
+      rafId = 0;
+      if (mode === 'drawer-open' || mode === 'drawer-close') {
+        const raw = mode === 'drawer-open' ? (pendingDx / cachedDrawerW) : (1 + (pendingDx / cachedDrawerW));
+        const clamped = Math.max(0, Math.min(1, raw));
+        lastProgress = clamped;
+        stage.style.transform = `translate3d(${(clamped * cachedDrawerW).toFixed(1)}px, 0, 0)`;
+        drawer.style.transform = `translate3d(${(-18 * (1 - clamped)).toFixed(2)}%, 0, 0)`;
+        scrim.style.opacity = clamped.toFixed(3);
+      } else if (mode === 'tab') {
+        const base = -(this.activeTab * cachedVpW);
+        const maxDrag = this.activeTab === 3 && pendingDx < 0 ? pendingDx * 0.25 : pendingDx;
+        track.style.transform = `translate3d(${(base + maxDrag).toFixed(1)}px, 0, 0)`;
+      }
+    };
+
+    const scheduleFrame = (dx) => {
+      pendingDx = dx;
+      if (!rafId) rafId = requestAnimationFrame(flushFrame);
     };
 
     shell.addEventListener('touchstart', (e) => {
@@ -1417,6 +1452,9 @@ const UI = {
       sy = e.touches[0].clientY;
       startT = Date.now();
       mode = null;
+      lastProgress = this.drawerOpen ? 1 : 0;
+      cachedDrawerW = drawer.offsetWidth || 310;
+      cachedVpW = vp.clientWidth || 390;
       startedInHScroll = Boolean(e.target.closest('[data-hscroll]'));
     }, { passive: true });
 
@@ -1441,7 +1479,7 @@ const UI = {
           const fromDashboardRight = this.activeTab === 0 && dx > 0 && !startedInHScroll;
           if ((fromLeftEdge && dx > 0) || fromDashboardRight) {
             mode = 'drawer-open';
-            if (Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
+            this.syncDrawer(false);
             [drawer, stage, scrim].forEach(el => el.classList.add('drawer-dragging'));
           } else if (!startedInHScroll && e.target.closest('#tabViewport')) {
             mode = 'tab';
@@ -1452,28 +1490,18 @@ const UI = {
         }
       }
 
-      if (mode === 'drawer-open') {
-        applyDrawerProgress(dx / getDrawerWidth());
-      } else if (mode === 'drawer-close') {
-        applyDrawerProgress(1 + (dx / getDrawerWidth()));
-      } else if (mode === 'tab') {
-        // If user starts dragging left on tab 0 then reverses right past 0, smoothly transition to drawer-open
-        if (this.activeTab === 0 && dx > 0) {
-          track.classList.remove('dragging');
-          track.style.transform = 'translate3d(0%, 0, 0)';
-          mode = 'drawer-open';
-          if (Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
-          [drawer, stage, scrim].forEach(el => el.classList.add('drawer-dragging'));
-          applyDrawerProgress(dx / getDrawerWidth());
-          return;
-        }
-        const base = -(this.activeTab * vp.clientWidth);
-        const maxDrag = this.activeTab === 3 && dx < 0 ? dx * 0.25 : dx;
-        track.style.transform = `translate3d(${base + maxDrag}px, 0, 0)`;
+      if (mode === 'tab' && this.activeTab === 0 && dx > 0) {
+        track.classList.remove('dragging');
+        track.style.transform = 'translate3d(0%, 0, 0)';
+        mode = 'drawer-open';
+        this.syncDrawer(false);
+        [drawer, stage, scrim].forEach(el => el.classList.add('drawer-dragging'));
       }
+      scheduleFrame(dx);
     }, { passive: true });
 
     const endTouch = (e) => {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       if (!mode || mode === 'v' || mode === 'blocked') { mode = null; return; }
       const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : sx;
       const dx = endX - sx;
@@ -1481,11 +1509,11 @@ const UI = {
       const vx = dx / dt;
 
       if (mode === 'drawer-open') {
-        const shouldOpen = lastProgress > 0.28 || vx > 0.35;
-        this.setDrawer(shouldOpen);
+        const finalProg = Math.max(0, Math.min(1, dx / cachedDrawerW));
+        this.setDrawer(finalProg > 0.28 || vx > 0.35);
       } else if (mode === 'drawer-close') {
-        const shouldStayOpen = lastProgress > 0.72 && vx > -0.35;
-        this.setDrawer(shouldStayOpen);
+        const finalProg = Math.max(0, Math.min(1, 1 + (dx / cachedDrawerW)));
+        this.setDrawer(finalProg > 0.72 && vx > -0.35);
       } else if (mode === 'tab') {
         if ((dx < -55 || vx < -0.45) && this.activeTab < 3) this.switchTab(this.activeTab + 1);
         else if ((dx > 55 || vx > 0.45) && this.activeTab > 0) this.switchTab(this.activeTab - 1);
@@ -1857,6 +1885,7 @@ const Dashboard = {
   selectedOffset: 0,
   stripExpanded: false,
   pinExpanded: true,
+  welcomeDismissed: false,
 
   render(pane) {
     const pht = getPhtParts();
@@ -1905,7 +1934,8 @@ const Dashboard = {
     });
     const unreviewedIm = tasks.filter(t => !t.completed && (t.imTitle || t.imUrl || t.imNotes)).length;
     const pinText = Store.state.pinnedNotes[semId] || '';
-    const isFreshPersonal = !courses.length && !tasks.length;
+    const hasAnyInput = courses.length > 0 || tasks.length > 0 || Store.scoped('sessions').length > 0 || Store.state.section.joined || Boolean(pinText);
+    const isFreshPersonal = !hasAnyInput && !this.welcomeDismissed;
     const heroCourse = heroClass ? courseById[heroClass.courseId] : null;
 
     pane.innerHTML = `
@@ -1913,12 +1943,15 @@ const Dashboard = {
         <div class="welcome-teal-card">
           <div class="hero-card-bg-art"></div>
           <div style="position:relative;z-index:1">
-            <div class="row-gap" style="margin-bottom:9px">
-              <img src="${BRAND_ICON_URI}" width="38" height="38" alt="Cenisco" style="border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.22)" />
-              <div>
-                <strong style="font-size:16px;color:#fff;display:block">Welcome to Cenisco</strong>
-                <div class="welcome-teal-sub">Centralized Iskolar · Offline-first academic hub</div>
+            <div class="row-between" style="align-items:flex-start;margin-bottom:9px">
+              <div class="row-gap">
+                <img src="${BRAND_ICON_URI}" width="38" height="38" alt="Cenisco" style="border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.22)" />
+                <div>
+                  <strong style="font-size:16px;color:#fff;display:block">Welcome to Cenisco</strong>
+                  <div class="welcome-teal-sub">Centralized Iskolar · Offline-first academic hub</div>
+                </div>
               </div>
+              <button class="welcome-close-btn" id="btnDismissWelcome" type="button" aria-label="Dismiss welcome card">${iconSvg('close', 15)}</button>
             </div>
             <div class="welcome-teal-body">Import your class schedule from a photo or file, add your courses, or host/join your section to get started.</div>
             <div class="grid-2">
@@ -2076,6 +2109,8 @@ const Dashboard = {
       </div>
     `;
 
+    const disW = pane.querySelector('#btnDismissWelcome');
+    if (disW) disW.onclick = () => { this.welcomeDismissed = true; this.render(pane); };
     const onbI = pane.querySelector('#btnOnbImport');
     if (onbI) onbI.onclick = () => Modules.openImportSchedule && Modules.openImportSchedule();
     const onbS = pane.querySelector('#btnOnbSection');
@@ -5561,10 +5596,7 @@ Modules.drawerRenderer = (container) => {
     <button class="drawer-summary-card" id="drTopCard" type="button">
       <div class="hero-card-bg-art"></div>
       <div style="position:relative;z-index:1">
-        <div class="row-between">
-          <span class="drawer-summary-kicker">${escHtml(sem?.name || 'CURRENT TERM')}</span>
-          <span class="ic" style="color:var(--text-3)">${iconSvg('chevronRight', 16)}</span>
-        </div>
+        <div class="drawer-summary-kicker">${escHtml(sem?.name || 'CURRENT TERM')}</div>
         <div class="drawer-summary-val">${gwa.gwa ? `GWA ${gwa.gwa}` : `${pendingCount} Pending`}</div>
         <div class="drawer-summary-sub">${escHtml(Store.state.section.joined ? `${Store.state.section.name} · ${courses.length} Courses` : `${courses.length} Courses · ${gwa.totalUnits} Units`)}</div>
       </div>
@@ -5611,11 +5643,9 @@ Modules.drawerRenderer = (container) => {
 
     <button class="drawer-row" id="drSync" type="button">
       <span class="row-gap">${iconSvg('sync', 20)}<span>External Sync (.ics)</span></span>
-      ${iconSvg('chevronRight', 16)}
     </button>
     <button class="drawer-row" id="drSemesters" type="button">
       <span class="row-gap">${iconSvg('archive', 20)}<span>Manage Semesters</span></span>
-      ${iconSvg('chevronRight', 16)}
     </button>
     <button class="drawer-row" id="drPrefToggle" type="button">
       <span class="row-gap">${iconSvg('sliders', 20)}<span>Settings &amp; tools</span></span>
@@ -5629,7 +5659,6 @@ Modules.drawerRenderer = (container) => {
         </button>
         <button class="drawer-row" id="drSettings" type="button">
           <span>Settings, Updates &amp; Backup</span>
-          ${iconSvg('chevronRight', 15)}
         </button>
       </div>
     ` : ''}
@@ -5646,11 +5675,11 @@ Modules.drawerRenderer = (container) => {
   container.querySelectorAll('[data-dr-crs]').forEach(b => {
     b.onclick = () => { UI.setDrawer(false); CoursesView.openCourseDetail(b.dataset.drCrs); };
   });
-  container.querySelector('#drPrefToggle').onclick = () => { drawerPrefsOpen = !drawerPrefsOpen; Modules.drawerRenderer(container); };
+  container.querySelector('#drPrefToggle').onclick = () => { drawerPrefsOpen = !drawerPrefsOpen; UI.syncDrawer(true); };
   const drTheme = container.querySelector('#drTheme');
   if (drTheme) drTheme.onclick = () => {
     UI.applyTheme(AppMeta.theme === 'dark' ? 'light' : 'dark');
-    Modules.drawerRenderer(container);
+    UI.syncDrawer(true);
   };
   const drSet = container.querySelector('#drSettings');
   if (drSet) drSet.onclick = () => SettingsHub.open();

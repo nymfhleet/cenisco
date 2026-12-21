@@ -2,6 +2,7 @@ const Dashboard = {
   selectedOffset: 0,
   stripExpanded: false,
   pinExpanded: true,
+  welcomeDismissed: false,
 
   render(pane) {
     const pht = getPhtParts();
@@ -50,7 +51,8 @@ const Dashboard = {
     });
     const unreviewedIm = tasks.filter(t => !t.completed && (t.imTitle || t.imUrl || t.imNotes)).length;
     const pinText = Store.state.pinnedNotes[semId] || '';
-    const isFreshPersonal = !courses.length && !tasks.length;
+    const hasAnyInput = courses.length > 0 || tasks.length > 0 || Store.scoped('sessions').length > 0 || Store.state.section.joined || Boolean(pinText);
+    const isFreshPersonal = !hasAnyInput && !this.welcomeDismissed;
     const heroCourse = heroClass ? courseById[heroClass.courseId] : null;
 
     pane.innerHTML = `
@@ -58,12 +60,15 @@ const Dashboard = {
         <div class="welcome-teal-card">
           <div class="hero-card-bg-art"></div>
           <div style="position:relative;z-index:1">
-            <div class="row-gap" style="margin-bottom:9px">
-              <img src="${BRAND_ICON_URI}" width="38" height="38" alt="Cenisco" style="border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.22)" />
-              <div>
-                <strong style="font-size:16px;color:#fff;display:block">Welcome to Cenisco</strong>
-                <div class="welcome-teal-sub">Centralized Iskolar · Offline-first academic hub</div>
+            <div class="row-between" style="align-items:flex-start;margin-bottom:9px">
+              <div class="row-gap">
+                <img src="${BRAND_ICON_URI}" width="38" height="38" alt="Cenisco" style="border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.22)" />
+                <div>
+                  <strong style="font-size:16px;color:#fff;display:block">Welcome to Cenisco</strong>
+                  <div class="welcome-teal-sub">Centralized Iskolar · Offline-first academic hub</div>
+                </div>
               </div>
+              <button class="welcome-close-btn" id="btnDismissWelcome" type="button" aria-label="Dismiss welcome card">${iconSvg('close', 15)}</button>
             </div>
             <div class="welcome-teal-body">Import your class schedule from a photo or file, add your courses, or host/join your section to get started.</div>
             <div class="grid-2">
@@ -221,6 +226,8 @@ const Dashboard = {
       </div>
     `;
 
+    const disW = pane.querySelector('#btnDismissWelcome');
+    if (disW) disW.onclick = () => { this.welcomeDismissed = true; this.render(pane); };
     const onbI = pane.querySelector('#btnOnbImport');
     if (onbI) onbI.onclick = () => Modules.openImportSchedule && Modules.openImportSchedule();
     const onbS = pane.querySelector('#btnOnbSection');

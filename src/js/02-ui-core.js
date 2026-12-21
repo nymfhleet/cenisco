@@ -22,6 +22,7 @@ const Modules = {
 const UI = {
   activeTab: 0,
   drawerOpen: false,
+  drawerRenderedRev: -1,
   activePopover: null,
   activePopoverAnchor: null,
   subOpen: false,
@@ -88,11 +89,18 @@ const UI = {
     if (sp) setTimeout(() => sp.hide().catch(() => {}), 120);
   },
 
+  syncDrawer(force = false) {
+    if (!Modules.drawerRenderer) return;
+    if (!force && this.drawerRenderedRev === Store.rev) return;
+    Modules.drawerRenderer(document.getElementById('drawerContent'));
+    this.drawerRenderedRev = Store.rev;
+  },
+
   renderChrome() {
     const sem = Store.activeSemester();
     document.getElementById('termLabel').textContent = sem ? sem.name : 'Term';
     document.getElementById('archiveBanner').hidden = !Store.isReadOnly();
-    if (Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
+    this.syncDrawer(false);
   },
 
   switchTab(index, forceRender = false) {
@@ -134,7 +142,7 @@ const UI = {
     this.closePopover();
     this.clearDrawerDragStyles();
     this.drawerOpen = open;
-    if (open && Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
+    if (open) this.syncDrawer(false);
     document.getElementById('drawer').classList.toggle('open', open);
     document.getElementById('appStage').classList.toggle('drawer-open', open);
     document.getElementById('drawerScrim').classList.toggle('open', open);
@@ -386,16 +394,27 @@ const UI = {
     const track = document.getElementById('tabTrack');
 
     let sx = 0, sy = 0, startT = 0, mode = null, startedInHScroll = false, lastProgress = 0;
+    let cachedDrawerW = 310, cachedVpW = 390, rafId = 0, pendingDx = 0;
 
-    const getDrawerWidth = () => drawer.getBoundingClientRect().width || 310;
-    const applyDrawerProgress = (p) => {
-      const clamped = Math.max(0, Math.min(1, p));
-      lastProgress = clamped;
-      const w = getDrawerWidth();
-      stage.style.transform = `translate3d(${clamped * w}px, 0, 0)`;
-      drawer.style.transform = `translate3d(${-24 * (1 - clamped)}%, 0, 0)`;
-      drawer.style.opacity = String(0.4 + 0.6 * clamped);
-      scrim.style.opacity = String(clamped);
+    const flushFrame = () => {
+      rafId = 0;
+      if (mode === 'drawer-open' || mode === 'drawer-close') {
+        const raw = mode === 'drawer-open' ? (pendingDx / cachedDrawerW) : (1 + (pendingDx / cachedDrawerW));
+        const clamped = Math.max(0, Math.min(1, raw));
+        lastProgress = clamped;
+        stage.style.transform = `translate3d(${(clamped * cachedDrawerW).toFixed(1)}px, 0, 0)`;
+        drawer.style.transform = `translate3d(${(-18 * (1 - clamped)).toFixed(2)}%, 0, 0)`;
+        scrim.style.opacity = clamped.toFixed(3);
+      } else if (mode === 'tab') {
+        const base = -(this.activeTab * cachedVpW);
+        const maxDrag = this.activeTab === 3 && pendingDx < 0 ? pendingDx * 0.25 : pendingDx;
+        track.style.transform = `translate3d(${(base + maxDrag).toFixed(1)}px, 0, 0)`;
+      }
+    };
+
+    const scheduleFrame = (dx) => {
+      pendingDx = dx;
+      if (!rafId) rafId = requestAnimationFrame(flushFrame);
     };
 
     shell.addEventListener('touchstart', (e) => {
@@ -406,6 +425,9 @@ const UI = {
       sy = e.touches[0].clientY;
       startT = Date.now();
       mode = null;
+      lastProgress = this.drawerOpen ? 1 : 0;
+      cachedDrawerW = drawer.offsetWidth || 310;
+      cachedVpW = vp.clientWidth || 390;
       startedInHScroll = Boolean(e.target.closest('[data-hscroll]'));
     }, { passive: true });
 
@@ -430,7 +452,7 @@ const UI = {
           const fromDashboardRight = this.activeTab === 0 && dx > 0 && !startedInHScroll;
           if ((fromLeftEdge && dx > 0) || fromDashboardRight) {
             mode = 'drawer-open';
-            if (Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
+            this.syncDrawer(false);
             [drawer, stage, scrim].forEach(el => el.classList.add('drawer-dragging'));
           } else if (!startedInHScroll && e.target.closest('#tabViewport')) {
             mode = 'tab';
@@ -441,28 +463,18 @@ const UI = {
         }
       }
 
-      if (mode === 'drawer-open') {
-        applyDrawerProgress(dx / getDrawerWidth());
-      } else if (mode === 'drawer-close') {
-        applyDrawerProgress(1 + (dx / getDrawerWidth()));
-      } else if (mode === 'tab') {
-        // If user starts dragging left on tab 0 then reverses right past 0, smoothly transition to drawer-open
-        if (this.activeTab === 0 && dx > 0) {
-          track.classList.remove('dragging');
-          track.style.transform = 'translate3d(0%, 0, 0)';
-          mode = 'drawer-open';
-          if (Modules.drawerRenderer) Modules.drawerRenderer(document.getElementById('drawerContent'));
-          [drawer, stage, scrim].forEach(el => el.classList.add('drawer-dragging'));
-          applyDrawerProgress(dx / getDrawerWidth());
-          return;
-        }
-        const base = -(this.activeTab * vp.clientWidth);
-        const maxDrag = this.activeTab === 3 && dx < 0 ? dx * 0.25 : dx;
-        track.style.transform = `translate3d(${base + maxDrag}px, 0, 0)`;
+      if (mode === 'tab' && this.activeTab === 0 && dx > 0) {
+        track.classList.remove('dragging');
+        track.style.transform = 'translate3d(0%, 0, 0)';
+        mode = 'drawer-open';
+        this.syncDrawer(false);
+        [drawer, stage, scrim].forEach(el => el.classList.add('drawer-dragging'));
       }
+      scheduleFrame(dx);
     }, { passive: true });
 
     const endTouch = (e) => {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       if (!mode || mode === 'v' || mode === 'blocked') { mode = null; return; }
       const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : sx;
       const dx = endX - sx;
@@ -470,11 +482,11 @@ const UI = {
       const vx = dx / dt;
 
       if (mode === 'drawer-open') {
-        const shouldOpen = lastProgress > 0.28 || vx > 0.35;
-        this.setDrawer(shouldOpen);
+        const finalProg = Math.max(0, Math.min(1, dx / cachedDrawerW));
+        this.setDrawer(finalProg > 0.28 || vx > 0.35);
       } else if (mode === 'drawer-close') {
-        const shouldStayOpen = lastProgress > 0.72 && vx > -0.35;
-        this.setDrawer(shouldStayOpen);
+        const finalProg = Math.max(0, Math.min(1, 1 + (dx / cachedDrawerW)));
+        this.setDrawer(finalProg > 0.72 && vx > -0.35);
       } else if (mode === 'tab') {
         if ((dx < -55 || vx < -0.45) && this.activeTab < 3) this.switchTab(this.activeTab + 1);
         else if ((dx > 55 || vx > 0.45) && this.activeTab > 0) this.switchTab(this.activeTab - 1);

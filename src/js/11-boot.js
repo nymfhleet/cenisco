@@ -237,10 +237,7 @@ Modules.drawerRenderer = (container) => {
     <button class="drawer-summary-card" id="drTopCard" type="button">
       <div class="hero-card-bg-art"></div>
       <div style="position:relative;z-index:1">
-        <div class="row-between">
-          <span class="drawer-summary-kicker">${escHtml(sem?.name || 'CURRENT TERM')}</span>
-          <span class="ic" style="color:var(--text-3)">${iconSvg('chevronRight', 16)}</span>
-        </div>
+        <div class="drawer-summary-kicker">${escHtml(sem?.name || 'CURRENT TERM')}</div>
         <div class="drawer-summary-val">${gwa.gwa ? `GWA ${gwa.gwa}` : `${pendingCount} Pending`}</div>
         <div class="drawer-summary-sub">${escHtml(Store.state.section.joined ? `${Store.state.section.name} · ${courses.length} Courses` : `${courses.length} Courses · ${gwa.totalUnits} Units`)}</div>
       </div>
@@ -287,11 +284,9 @@ Modules.drawerRenderer = (container) => {
 
     <button class="drawer-row" id="drSync" type="button">
       <span class="row-gap">${iconSvg('sync', 20)}<span>External Sync (.ics)</span></span>
-      ${iconSvg('chevronRight', 16)}
     </button>
     <button class="drawer-row" id="drSemesters" type="button">
       <span class="row-gap">${iconSvg('archive', 20)}<span>Manage Semesters</span></span>
-      ${iconSvg('chevronRight', 16)}
     </button>
     <button class="drawer-row" id="drPrefToggle" type="button">
       <span class="row-gap">${iconSvg('sliders', 20)}<span>Settings &amp; tools</span></span>
@@ -305,7 +300,6 @@ Modules.drawerRenderer = (container) => {
         </button>
         <button class="drawer-row" id="drSettings" type="button">
           <span>Settings, Updates &amp; Backup</span>
-          ${iconSvg('chevronRight', 15)}
         </button>
       </div>
     ` : ''}
@@ -322,11 +316,11 @@ Modules.drawerRenderer = (container) => {
   container.querySelectorAll('[data-dr-crs]').forEach(b => {
     b.onclick = () => { UI.setDrawer(false); CoursesView.openCourseDetail(b.dataset.drCrs); };
   });
-  container.querySelector('#drPrefToggle').onclick = () => { drawerPrefsOpen = !drawerPrefsOpen; Modules.drawerRenderer(container); };
+  container.querySelector('#drPrefToggle').onclick = () => { drawerPrefsOpen = !drawerPrefsOpen; UI.syncDrawer(true); };
   const drTheme = container.querySelector('#drTheme');
   if (drTheme) drTheme.onclick = () => {
     UI.applyTheme(AppMeta.theme === 'dark' ? 'light' : 'dark');
-    Modules.drawerRenderer(container);
+    UI.syncDrawer(true);
   };
   const drSet = container.querySelector('#drSettings');
   if (drSet) drSet.onclick = () => SettingsHub.open();
