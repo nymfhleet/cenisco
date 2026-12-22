@@ -55,7 +55,54 @@ const Dashboard = {
     const isFreshPersonal = !hasAnyInput && !this.welcomeDismissed;
     const heroCourse = heroClass ? courseById[heroClass.courseId] : null;
 
+    // Section Announcements (pinned at top of Dashboard until dismissed with X)
+    const sec = Store.state.section;
+    const dismissedAnns = new Set(sec.dismissedAnnouncementIds || []);
+    const visibleAnnouncements = sec.joined && sec.syncEnabled
+      ? (Store.state.sectionMaster?.announcements || []).filter(a => a.semesterId === semId && !dismissedAnns.has(a.id)).slice(0, 2)
+      : [];
+
+    // Compact Recent Section Updates Card (for non-announcement master changes)
+    const showRecentSyncCard = sec.joined && sec.syncEnabled && Number(sec.recentSyncChangeCount || 0) > 0 && !sec.recentChangesDismissed;
+
     pane.innerHTML = `
+      ${AppMeta.dummyMode ? `
+        <div class="dummy-mode-bar" style="margin:0 0 10px">
+          <span>Dummy Mode · ${escHtml(RBAC.currentActorName())} (${escHtml(RBAC.currentRoleLabel())})</span>
+          <button class="link-btn" id="btnDashDummySettings" type="button" style="background:rgba(168,85,247,0.2);border-color:rgba(168,85,247,0.4)">Switch / Exit</button>
+        </div>
+      ` : ''}
+
+      ${visibleAnnouncements.map(ann => `
+        <div class="announce-banner">
+          <div class="row-between" style="align-items:flex-start;margin-bottom:5px">
+            <div class="row-gap">
+              <span class="badge teal">${iconSvg('bell', 11)} Announcement</span>
+              <span class="muted-xs">${escHtml(ann.authorName)} · ${DateUtil.formatShort(ann.dateIso)}</span>
+            </div>
+            <button class="announce-close" data-dismiss-ann="${ann.id}" type="button" aria-label="Dismiss announcement">${iconSvg('close', 14)}</button>
+          </div>
+          <strong style="display:block;font-size:14px;margin-bottom:3px">${escHtml(ann.title)}</strong>
+          ${ann.body ? `<div class="muted" style="color:var(--text-2);white-space:pre-wrap">${escHtml(ann.body)}</div>` : ''}
+        </div>
+      `).join('')}
+
+      ${showRecentSyncCard ? `
+        <div class="update-mini-card">
+          <div class="row-gap" style="flex:1;min-width:0">
+            <span class="ic" style="color:var(--teal-text)">${iconSvg('sync', 15)}</span>
+            <div style="min-width:0">
+              <strong style="display:block;font-size:12.5px" class="truncate">${sec.recentSyncChangeCount} recent section update${sec.recentSyncChangeCount === 1 ? '' : 's'}</strong>
+              <span class="muted-xs">Synced from ${escHtml(sec.name)}</span>
+            </div>
+          </div>
+          <div class="row-gap" style="flex-shrink:0">
+            <button class="btn-primary btn-sm" id="btnViewRecentSec" type="button" style="min-height:28px;padding:0 9px;font-size:11px">View Changes</button>
+            <button class="icon-btn" id="btnDismissRecentSec" type="button" style="width:28px;height:28px" aria-label="Dismiss update notice">${iconSvg('close', 13)}</button>
+          </div>
+        </div>
+      ` : ''}
+
       ${isFreshPersonal ? `
         <div class="welcome-teal-card">
           <div class="hero-card-bg-art"></div>
@@ -70,9 +117,9 @@ const Dashboard = {
               </div>
               <button class="welcome-close-btn" id="btnDismissWelcome" type="button" aria-label="Dismiss welcome card">${iconSvg('close', 15)}</button>
             </div>
-            <div class="welcome-teal-body">Import your class schedule from a photo or file, add your courses, or host/join your section to get started.</div>
+            <div class="welcome-teal-body">Start by adding your courses and weekly classes, or host/join your section to keep your semester organized.</div>
             <div class="grid-2">
-              <button class="welcome-btn-solid" id="btnOnbImport" type="button">${iconSvg('camera', 14)} Import Schedule</button>
+              <button class="welcome-btn-solid" id="btnOnbCourse" type="button">${iconSvg('plus', 14)} Add Course</button>
               <button class="welcome-btn-glass" id="btnOnbSection" type="button">${iconSvg('users', 14)} Section Hub</button>
             </div>
           </div>
@@ -93,7 +140,7 @@ const Dashboard = {
                 <strong style="font-size:16px" class="truncate">${escHtml(heroCourse?.code || 'Class')} · ${escHtml(heroCourse?.title || '')}</strong>
               </div>
               <div class="muted" style="margin-top:3px">
-                ${DateUtil.format12h(heroClass.startTime)} – ${DateUtil.format12h(heroClass.endTime)} · ${escHtml(heroClass.locationOrUrl || heroClass.modality)}
+                ${DateUtil.format12h(heroClass.startTime)} – ${DateUtil.format12h(heroClass.endTime)}${heroClass.locationOrUrl ? ` · ${escHtml(heroClass.locationOrUrl)}` : ` · ${escHtml(heroClass.modality)}`}
                 ${heroClass.status === 'rescheduled' ? ' <span class="badge amber">Rescheduled</span>' : ''}
               </div>
               <div class="row-gap" style="margin-top:10px">
@@ -206,7 +253,7 @@ const Dashboard = {
           <div class="muted-xs truncate" style="margin-top:4px">${gwaInfo.lowestCourse ? `Watch: ${escHtml(gwaInfo.lowestCourse.course.code)} (${gwaInfo.lowestCourse.pct}%)` : 'Add scores in Courses'}</div>
         </button>
         <button class="bento-card" id="btnPulseAttend" type="button">
-          <div class="muted-xs">IMs & Attendance</div>
+          <div class="muted-xs">IMs &amp; Attendance</div>
           <div style="font-size:20px;font-weight:700;margin-top:4px">${unreviewedIm} <span class="muted-xs" style="font-weight:500">IMs</span></div>
           <div class="muted-xs truncate" style="margin-top:4px;color:${worstAbs && worstAbs.abs >= worstAbs.cap ? 'var(--red)' : 'var(--text-2)'}">
             ${worstAbs ? `${escHtml(worstAbs.code)}: ${worstAbs.abs}/${worstAbs.cap} abs` : 'No absences logged'}
@@ -226,10 +273,35 @@ const Dashboard = {
       </div>
     `;
 
+    const dummyBtn = pane.querySelector('#btnDashDummySettings');
+    if (dummyBtn) dummyBtn.onclick = () => Modules.openSettingsHub && Modules.openSettingsHub();
+
+    pane.querySelectorAll('[data-dismiss-ann]').forEach(b => {
+      b.onclick = () => {
+        const aid = b.dataset.dismissAnn;
+        if (!Store.state.section.dismissedAnnouncementIds.includes(aid)) {
+          Store.state.section.dismissedAnnouncementIds.push(aid);
+          Store.invalidateAll(); Store.persist(); this.render(pane);
+        }
+      };
+    });
+
+    const viewRec = pane.querySelector('#btnViewRecentSec');
+    if (viewRec) viewRec.onclick = () => {
+      Store.state.section.recentChangesDismissed = true;
+      Store.persist();
+      Modules.openSectionHistory && Modules.openSectionHistory();
+    };
+    const disRec = pane.querySelector('#btnDismissRecentSec');
+    if (disRec) disRec.onclick = () => {
+      Store.state.section.recentChangesDismissed = true;
+      Store.invalidateAll(); Store.persist(); this.render(pane);
+    };
+
     const disW = pane.querySelector('#btnDismissWelcome');
     if (disW) disW.onclick = () => { this.welcomeDismissed = true; this.render(pane); };
-    const onbI = pane.querySelector('#btnOnbImport');
-    if (onbI) onbI.onclick = () => Modules.openImportSchedule && Modules.openImportSchedule();
+    const onbC = pane.querySelector('#btnOnbCourse');
+    if (onbC) onbC.onclick = () => Modules.openCourseForm && Modules.openCourseForm(null);
     const onbS = pane.querySelector('#btnOnbSection');
     if (onbS) onbS.onclick = () => Modules.openSectionHub && Modules.openSectionHub();
 
@@ -241,7 +313,7 @@ const Dashboard = {
       b.onclick = () => { const [sid, iso, orig] = b.dataset.openOcc.split('|'); ScheduleView.openSessionActionSheet(sid, iso, orig); };
     });
     pane.querySelector('#btnDashAllTasks').onclick = () => UI.switchTab(2);
-    pane.querySelector('#btnPulseGrades').onclick = () => UI.switchTab(3);
+    pane.querySelector('#btnPulseGrades').onclick = () => Modules.openPerformanceView ? Modules.openPerformanceView() : UI.switchTab(3);
     pane.querySelector('#btnPulseAttend').onclick = () => UI.switchTab(1);
     pane.querySelectorAll('[data-dash-chk]').forEach(b => {
       b.onclick = () => {

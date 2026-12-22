@@ -9,17 +9,206 @@ const RBAC = {
     const r = this.role();
     if (action === 'manageSection') return r === 'section_admin';
     if (action === 'assignRoles') return r === 'section_admin' || r === 'professor';
+    if (action === 'postAnnouncement') return r === 'section_admin' || r === 'professor' || r === 'subject_beadle';
+    if (action === 'manageMasterEnv') return r === 'section_admin' || r === 'professor' || r === 'subject_beadle';
     if (action === 'editCourse' || action === 'groupings' || action === 'approveSuggestion') {
       if (r === 'section_admin' || r === 'professor') return true;
-      if (r === 'subject_beadle') return !courseId || courseId === Store.state.section.beadleCourseId;
+      if (r === 'subject_beadle') {
+        if (!courseId) return true;
+        const bc = Store.state.section.beadleCourseId;
+        if (courseId === bc) return true;
+        const c = Store.state.courses.find(x => x.id === courseId);
+        return Boolean(c && c.masterId && c.masterId === bc);
+      }
       return false;
     }
     return false;
   }
 };
 
+const SectionSync = {
+  isDue() {
+    const sec = Store.state.section;
+    if (!sec || !sec.joined || !sec.syncEnabled) return false;
+    const hrs = Number(sec.syncIntervalHours ?? 6);
+    if (hrs <= 0) return false; // Manual only
+    if (!sec.lastSectionSyncAt) return true;
+    const elapsedMs = Date.now() - new Date(sec.lastSectionSyncAt).getTime();
+    return elapsedMs >= hrs * 3600 * 1000;
+  },
+
+  formatCycleLabel(hrs) {
+    const n = Number(hrs ?? 6);
+    if (n <= 0) return 'Manual Only';
+    return `Every ${n}h`;
+  },
+
+  // Syncs master courses, sessions, and tasks into student's local workspace without overwriting localLocked items or deleted tombstones
+  syncNow(opts = {}) {
+    const { force = false, silent = false, fromAnnouncement = false } = opts;
+    const sec = Store.state.section;
+    if (!sec || !sec.joined || !sec.syncEnabled) return 0;
+    if (!force && !this.isDue()) return 0;
+    if (Store.isReadOnly()) return 0;
+
+    let changes = 0;
+    const semId = Store.state.activeSemesterId;
+    const master = Store.state.sectionMaster || createBlankSectionMaster();
+    const delC = new Set(sec.deletedMasterIds?.courses || []);
+    const delS = new Set(sec.deletedMasterIds?.sessions || []);
+    const delT = new Set(sec.deletedMasterIds?.tasks || []);
+
+    const applySync = (st) => {
+      const mCourses = (master.courses || []).filter(c => c.semesterId === semId);
+      const mSessions = (master.sessions || []).filter(s => s.semesterId === semId);
+      const mTasks = (master.tasks || []).filter(t => t.semesterId === semId);
+
+      // 1. Sync Courses (preserve private grading & materials, skip localLocked & deleted)
+      const masterToLocalCourse = {};
+      for (const mc of mCourses) {
+        if (delC.has(mc.id)) continue;
+        let local = st.courses.find(c => c.semesterId === semId && c.masterId === mc.id);
+        if (!local) {
+          local = {
+            id: uid('crs'), masterId: mc.id, semesterId: semId, scope: 'section', localLocked: false,
+            code: mc.code, title: mc.title, units: Number(mc.units) || 3,
+            professor: mc.professor || '', accentColor: mc.accentColor || '#14b8a6',
+            maxAbsences: Number(mc.maxAbsences) || 3,
+            grading: { base: 0, targetGrade: 1.50, criteria: [] }, materials: []
+          };
+          st.courses.push(local);
+          changes++;
+        } else if (!local.localLocked) {
+          const diff = local.code !== mc.code || local.title !== mc.title || Number(local.units) !== Number(mc.units) || (local.professor || '') !== (mc.professor || '');
+          if (diff) {
+            Object.assign(local, { code: mc.code, title: mc.title, units: Number(mc.units) || 3, professor: mc.professor || '', accentColor: mc.accentColor || local.accentColor });
+            changes++;
+          }
+        }
+        masterToLocalCourse[mc.id] = local.id;
+      }
+      // Remove unlocked synced courses that were deleted from master
+      const activeMasterC = new Set(mCourses.map(c => c.id));
+      const beforeC = st.courses.length;
+      st.courses = st.courses.filter(c => !(c.semesterId === semId && c.masterId && !c.localLocked && !activeMasterC.has(c.masterId)));
+      if (st.courses.length !== beforeC) changes++;
+
+      // 2. Sync Sessions
+      for (const ms of mSessions) {
+        if (delS.has(ms.id)) continue;
+        const localCid = masterToLocalCourse[ms.masterCourseId];
+        if (!localCid) continue;
+        let local = st.sessions.find(s => s.semesterId === semId && s.masterId === ms.id);
+        if (!local) {
+          st.sessions.push({
+            id: uid('ses'), masterId: ms.id, semesterId: semId, courseId: localCid,
+            scope: 'section', localLocked: false, dayOfWeek: Number(ms.dayOfWeek),
+            startTime: ms.startTime, endTime: ms.endTime, modality: ms.modality || 'onsite',
+            locationOrUrl: ms.locationOrUrl || ''
+          });
+          changes++;
+        } else if (!local.localLocked) {
+          const diff = local.courseId !== localCid || Number(local.dayOfWeek) !== Number(ms.dayOfWeek) ||
+            local.startTime !== ms.startTime || local.endTime !== ms.endTime ||
+            (local.modality || 'onsite') !== (ms.modality || 'onsite') ||
+            (local.locationOrUrl || '') !== (ms.locationOrUrl || '');
+          if (diff) {
+            Object.assign(local, { courseId: localCid, dayOfWeek: Number(ms.dayOfWeek), startTime: ms.startTime, endTime: ms.endTime, modality: ms.modality || 'onsite', locationOrUrl: ms.locationOrUrl || '' });
+            changes++;
+          }
+        }
+      }
+      const activeMasterS = new Set(mSessions.map(s => s.id));
+      const beforeS = st.sessions.length;
+      st.sessions = st.sessions.filter(s => !(s.semesterId === semId && s.masterId && !s.localLocked && !activeMasterS.has(s.masterId)));
+      if (st.sessions.length !== beforeS) changes++;
+
+      // 3. Sync Tasks (section master has NO subtasks; student's personal subtasks & completed state are preserved!)
+      for (const mt of mTasks) {
+        if (delT.has(mt.id)) continue;
+        const localCid = masterToLocalCourse[mt.masterCourseId] || '';
+        let local = st.tasks.find(t => t.semesterId === semId && t.masterId === mt.id);
+        if (!local) {
+          st.tasks.push({
+            id: uid('tsk'), masterId: mt.id, semesterId: semId, courseId: localCid,
+            scope: 'section', localLocked: false, title: mt.title,
+            activityType: mt.activityType || 'Assignment', dueAt: mt.dueAt || '',
+            completed: false, source: 'section', lockedByProf: Boolean(mt.lockedByProf),
+            imTitle: mt.imTitle || '', imUrl: mt.imUrl || '', imNotes: mt.imNotes || '',
+            subtasks: []
+          });
+          changes++;
+        } else if (!local.localLocked) {
+          const diff = local.title !== mt.title || (local.courseId || '') !== localCid ||
+            (local.activityType || 'Assignment') !== (mt.activityType || 'Assignment') ||
+            (local.dueAt || '') !== (mt.dueAt || '') || (local.imTitle || '') !== (mt.imTitle || '') ||
+            (local.imUrl || '') !== (mt.imUrl || '') || (local.imNotes || '') !== (mt.imNotes || '');
+          if (diff) {
+            Object.assign(local, {
+              title: mt.title, courseId: localCid, activityType: mt.activityType || 'Assignment',
+              dueAt: mt.dueAt || '', imTitle: mt.imTitle || '', imUrl: mt.imUrl || '',
+              imNotes: mt.imNotes || '', lockedByProf: Boolean(mt.lockedByProf)
+            });
+            changes++;
+          }
+        }
+      }
+      const activeMasterT = new Set(mTasks.map(t => t.id));
+      const beforeT = st.tasks.length;
+      st.tasks = st.tasks.filter(t => !(t.semesterId === semId && t.masterId && !t.localLocked && !activeMasterT.has(t.masterId)));
+      if (st.tasks.length !== beforeT) changes++;
+
+      st.section.lastSectionSyncAt = new Date().toISOString();
+      if (changes > 0 && !fromAnnouncement) {
+        st.section.recentSyncChangeCount = Number(st.section.recentSyncChangeCount || 0) + changes;
+        st.section.recentChangesDismissed = false;
+      }
+      if (master.updatedAt) st.section.lastSeenMasterUpdatedAt = master.updatedAt;
+    };
+
+    if (silent) {
+      applySync(Store.state);
+      Store.invalidateAll();
+      Store.persist();
+      if (changes > 0) UI.renderActiveTab();
+    } else {
+      Store.mutate(
+        fromAnnouncement ? 'Auto-synced section via announcement' : (changes > 0 ? `Synced ${changes} section update${changes === 1 ? '' : 's'}` : 'Section already up to date'),
+        'section',
+        applySync,
+        { silentHistory: changes === 0, silentToast: fromAnnouncement }
+      );
+    }
+    return changes;
+  },
+
+  resyncSingleItem(collection, itemId) {
+    Store.mutate('Unlocked & re-synced with section', 'section', (st) => {
+      const item = (st[collection] || []).find(x => x.id === itemId);
+      if (item) item.localLocked = false;
+    }, { silentToast: true });
+    this.syncNow({ force: true, silent: false });
+  },
+
+  recordMasterHistory(st, kind, title, summary) {
+    const today = getPhtParts().isoDate;
+    st.sectionMaster.updatedAt = new Date().toISOString();
+    st.sectionMaster.history.unshift({
+      id: uid('sh'), semesterId: st.activeSemesterId, kind, title, summary,
+      actorName: RBAC.currentActorName(), actorRole: RBAC.currentRoleLabel(),
+      dateIso: today, timestamp: new Date().toISOString()
+    });
+    if (st.sectionMaster.history.length > 150) st.sectionMaster.history.length = 150;
+  }
+};
+
 const SectionHub = {
-  subTab: 'roster', // 'roster' | 'queue' | 'audit'
+  subTab: 'env', // 'env' | 'roster' | 'queue'
+  envFilter: 'tasks', // 'tasks' | 'courses' | 'schedule'
+  histView: 'list', // 'list' | 'calendar'
+  histCalYear: null,
+  histCalMonth: null,
+  histSelectedDate: null,
 
   open() {
     UI.setDrawer(false);
@@ -34,18 +223,28 @@ const SectionHub = {
 
   render() {
     const sec = Store.state.section;
+    const semId = Store.state.activeSemesterId;
     const courses = Store.scoped('courses');
     const pendingSug = Store.scoped('suggestions').filter(s => s.status === 'pending');
-    const audits = Store.scoped('auditLogs');
+    const canManageEnv = RBAC.can('manageMasterEnv');
     const canAssign = RBAC.can('assignRoles');
+    const canAnnounce = RBAC.can('postAnnouncement');
+
+    const lockedCount =
+      Store.scoped('courses').filter(c => c.localLocked).length +
+      Store.scoped('sessions').filter(s => s.localLocked).length +
+      Store.scoped('tasks').filter(t => t.localLocked).length +
+      (sec.deletedMasterIds?.courses?.length || 0) +
+      (sec.deletedMasterIds?.sessions?.length || 0) +
+      (sec.deletedMasterIds?.tasks?.length || 0);
 
     const el = UI.openSubView(`
       <div class="sub-header">
         <button class="icon-btn" id="btnSecBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
-        <strong style="font-size:15px">Section & Roster</strong>
-        ${sec.joined
-          ? `<button class="btn-ghost btn-sm" id="btnJoinCode" type="button">+ Code</button>`
-          : `<button class="btn-primary btn-sm" id="btnHostTop" type="button">${iconSvg('plus', 14)} Host</button>`}
+        <strong style="font-size:15px">Section &amp; Roster</strong>
+        <div class="row-gap">
+          ${sec.joined ? `<button class="btn-ghost btn-sm" id="btnSecHistory" type="button">${iconSvg('history', 13)} History</button>` : `<button class="btn-primary btn-sm" id="btnHostTop" type="button">${iconSvg('plus', 14)} Host</button>`}
+        </div>
       </div>
       <div class="sub-body" id="secHubBody">
         ${sec.joined ? `
@@ -55,46 +254,53 @@ const SectionHub = {
               <div class="row-between">
                 <div style="min-width:0">
                   <strong style="font-size:16px" class="truncate">${escHtml(sec.name)}</strong>
-                  <div class="muted-xs">${sec.program ? `${escHtml(sec.program)} · ` : ''}${Store.state.roster.filter(r => r.status !== 'dropped').length} active members · ${escHtml(RBAC.currentRoleLabel())}</div>
+                  <div class="muted-xs">${sec.program ? `${escHtml(sec.program)} · ` : ''}${Store.state.roster.filter(r => r.status !== 'dropped').length} active · ${escHtml(RBAC.currentRoleLabel())}</div>
                 </div>
                 <button class="badge teal" id="btnCopyJoin" type="button">${iconSvg('copy', 11)} ${escHtml(sec.joinCode)}</button>
               </div>
-              ${(sec.crossSubjectCodes || []).length ? `
-                <div class="row-gap" style="margin-top:10px;flex-wrap:wrap">
-                  <span class="muted-xs">Irregular Subjects:</span>
-                  ${sec.crossSubjectCodes.map(x => `<span class="badge cyan">${escHtml(x.code)} (${escHtml(x.fromSection)})</span>`).join('')}
+
+              <div class="switch-row" style="margin-top:8px;padding:8px 0;border-top:1px solid var(--border)">
+                <div>
+                  <strong style="font-size:12.5px">Sync with Section Environment</strong>
+                  <div class="muted-xs">${SectionSync.formatCycleLabel(sec.syncIntervalHours)} · ${lockedCount ? `${lockedCount} local lock${lockedCount === 1 ? '' : 's'}` : 'All synced items live'}</div>
                 </div>
-              ` : ''}
-              <div class="row-gap" style="margin-top:11px;flex-wrap:wrap">
-                <button class="btn-primary btn-sm" id="btnCopyInvite" type="button">${iconSvg('copy', 12)} Share Invite</button>
-                <button class="btn-ghost btn-sm" id="btnAddIrreg" type="button">${iconSvg('plus', 12)} Subject Code</button>
+                <button class="toggle ${sec.syncEnabled ? 'on' : ''}" id="togSecSync" type="button"></button>
+              </div>
+
+              <div class="row-gap" style="margin-top:10px;flex-wrap:wrap">
+                ${canAnnounce ? `<button class="btn-primary btn-sm" id="btnPostAnn" type="button">${iconSvg('bell', 13)} Announce</button>` : ''}
+                ${sec.syncEnabled ? `<button class="btn-ghost btn-sm" id="btnSecSyncNow" type="button">${iconSvg('sync', 13)} Sync Now</button>` : ''}
+                <button class="btn-ghost btn-sm" id="btnCopyInvite" type="button">${iconSvg('copy', 12)} Invite</button>
+                <button class="btn-ghost btn-sm" id="btnAddIrreg" type="button">${iconSvg('plus', 12)} Code</button>
                 <button class="btn-danger btn-sm" id="btnLeaveSec" type="button">Leave</button>
               </div>
+              ${lockedCount > 0 ? `<button class="muted-xs" id="btnResetLocks" type="button" style="margin-top:8px;color:var(--teal-text);text-decoration:underline">Reset ${lockedCount} local override lock${lockedCount === 1 ? '' : 's'} &amp; re-sync all</button>` : ''}
             </div>
           </div>
 
           <div class="seg-bar" style="margin-bottom:12px">
+            <button class="seg-btn ${this.subTab === 'env' ? 'active' : ''}" data-stab="env" type="button">Environment</button>
             <button class="seg-btn ${this.subTab === 'roster' ? 'active' : ''}" data-stab="roster" type="button">Roster (${Store.state.roster.length})</button>
             <button class="seg-btn ${this.subTab === 'queue' ? 'active' : ''}" data-stab="queue" type="button">Fixes (${pendingSug.length})</button>
-            <button class="seg-btn ${this.subTab === 'audit' ? 'active' : ''}" data-stab="audit" type="button">Audit (${audits.length})</button>
           </div>
 
-          ${this.subTab === 'roster' ? `
-            ${canAssign ? `
-              <div class="row-between" style="margin-bottom:10px">
-                <span class="muted-xs">Tap any member to change role or tags</span>
-                <button class="btn-primary btn-sm" id="btnAddMember" type="button">${iconSvg('userPlus', 13)} Add / Appoint</button>
-              </div>
-            ` : ''}
-            ${this.renderRosterHtml(courses)}
-          ` : this.subTab === 'queue' ? this.renderSuggestionsHtml(pendingSug)
-            : this.renderAuditHtml(audits)}
+          ${this.subTab === 'env' ? this.renderMasterEnvHtml(semId, canManageEnv)
+            : this.subTab === 'roster' ? `
+              ${canAssign ? `
+                <div class="row-between" style="margin-bottom:10px">
+                  <span class="muted-xs">Tap any member to appoint role or tags</span>
+                  <button class="btn-primary btn-sm" id="btnAddMember" type="button">${iconSvg('userPlus', 13)} Add / Appoint</button>
+                </div>
+              ` : ''}
+              ${this.renderRosterHtml(courses)}
+            `
+            : this.renderSuggestionsHtml(pendingSug)}
         ` : `
           <div class="welcome-teal-card">
             <div class="hero-card-bg-art"></div>
             <div style="position:relative;z-index:1">
               <strong style="font-size:16px;display:block;margin-bottom:4px">Host or Join a Section</strong>
-              <div class="welcome-teal-body">Anyone can create and host a section (you become Section Admin and can appoint Professors, Subject Beadles, and Group Leaders) or join an existing section with a code.</div>
+              <div class="welcome-teal-body">Anyone can create and host a section (as Section Admin) to manage shared courses, schedules, tasks, and announcements, or join an existing section and sync on a 6-hour cycle.</div>
               <div class="grid-2">
                 <button class="welcome-btn-solid" id="btnHostEmpty" type="button">${iconSvg('plus', 14)} Create Section</button>
                 <button class="welcome-btn-glass" id="btnJoinEmpty" type="button">${iconSvg('users', 14)} Join Code</button>
@@ -103,56 +309,502 @@ const SectionHub = {
           </div>
 
           <div class="card" style="padding:13px">
-            <strong style="font-size:13.5px;display:block;margin-bottom:6px">5-Tier Role Permissions</strong>
+            <strong style="font-size:13.5px;display:block;margin-bottom:6px">How Syncing &amp; Local Overrides Work</strong>
             <div class="muted" style="line-height:1.55">
-              <strong>Section Admin:</strong> Creates section, appoints Professors &amp; Beadles, manages shared schedules &amp; tasks.<br/>
-              <strong>Professor:</strong> Appointed by Admin; can lock official deadlines &amp; manage assigned courses.<br/>
-              <strong>Subject Beadle:</strong> Manages tasks &amp; schedules for their assigned course only.<br/>
-              <strong>Group Leader / Student:</strong> Tracks personal grades privately &amp; submits deadline suggestions.
+              • Higher roles (<strong>Section Admin, Professor, Subject Beadle</strong>) manage the shared section environment.<br/>
+              • Synced students automatically pull updates every <strong>6 hours</strong> (adjustable in Settings), or immediately when an <strong>Announcement</strong> is posted.<br/>
+              • Any local edits or deletions you make on your device become <strong>unsynced &amp; locked</strong> so your personal changes are never overwritten.
             </div>
           </div>
         `}
       </div>
-    `, () => this.render());
+    `, () => this.render(), 'section_hub');
 
     el.querySelector('#btnSecBack').onclick = () => UI.closeSubView();
     const ht = el.querySelector('#btnHostTop');
     if (ht) ht.onclick = () => this.openCreateSectionSheet();
     const he = el.querySelector('#btnHostEmpty');
     if (he) he.onclick = () => this.openCreateSectionSheet();
-    const jc = el.querySelector('#btnJoinCode');
-    if (jc) jc.onclick = () => this.openJoinCodeSheet();
     const je = el.querySelector('#btnJoinEmpty');
     if (je) je.onclick = () => this.openJoinCodeSheet();
 
     if (sec.joined) {
-      el.querySelector('#btnCopyJoin').onclick = () => {
-        navigator.clipboard?.writeText(sec.joinCode).catch(() => {});
-        UI.toast(`Copied ${sec.joinCode}`, false);
+      el.querySelector('#btnSecHistory').onclick = () => this.openSectionHistory();
+      el.querySelector('#btnCopyJoin').onclick = () => { navigator.clipboard?.writeText(sec.joinCode).catch(() => {}); UI.toast(`Copied ${sec.joinCode}`, false); };
+      el.querySelector('#togSecSync').onclick = () => {
+        Store.mutate(sec.syncEnabled ? 'Disabled section auto-sync' : 'Enabled section auto-sync', 'section', (st) => {
+          st.section.syncEnabled = !st.section.syncEnabled;
+        });
+        if (Store.state.section.syncEnabled) SectionSync.syncNow({ force: true, silent: true });
+        this.render();
+      };
+      const syncNowBtn = el.querySelector('#btnSecSyncNow');
+      if (syncNowBtn) syncNowBtn.onclick = () => { SectionSync.syncNow({ force: true, silent: false }); this.render(); };
+      const postAnnBtn = el.querySelector('#btnPostAnn');
+      if (postAnnBtn) postAnnBtn.onclick = () => this.openPostAnnouncementSheet();
+      const rstLocks = el.querySelector('#btnResetLocks');
+      if (rstLocks) rstLocks.onclick = () => {
+        Store.mutate('Cleared local override locks', 'section', (st) => {
+          st.courses.forEach(c => { if (c.masterId) c.localLocked = false; });
+          st.sessions.forEach(s => { if (s.masterId) s.localLocked = false; });
+          st.tasks.forEach(t => { if (t.masterId) t.localLocked = false; });
+          st.section.deletedMasterIds = { courses: [], sessions: [], tasks: [] };
+        }, { silentToast: true });
+        SectionSync.syncNow({ force: true, silent: false });
+        this.render();
       };
       el.querySelector('#btnCopyInvite').onclick = () => {
-        const msg = `Join ${sec.name} on Cenisco!\nSection Code: ${sec.joinCode}` +
-          (sec.inboundEmail ? `\nForward Prof Emails: ${sec.inboundEmail}` : '');
+        const msg = `Join ${sec.name} on Cenisco!\nSection Code: ${sec.joinCode}`;
         navigator.clipboard?.writeText(msg).catch(() => {});
-        UI.toast('Copied section invite message', false);
+        UI.toast('Copied section invite', false);
       };
       el.querySelector('#btnAddIrreg').onclick = () => this.openJoinCodeSheet('subject');
       el.querySelector('#btnLeaveSec').onclick = () => this.openDetachGuard();
       el.querySelectorAll('[data-stab]').forEach(b => { b.onclick = () => { this.subTab = b.dataset.stab; this.render(); }; });
 
+      if (this.subTab === 'env') this.bindMasterEnvEvents(el, semId, canManageEnv);
       const addMem = el.querySelector('#btnAddMember');
       if (addMem) addMem.onclick = () => this.openAddMemberSheet();
-
-      el.querySelectorAll('[data-roster-id]').forEach(b => {
-        b.onclick = () => this.openMemberSheet(b.dataset.rosterId);
-      });
-      el.querySelectorAll('[data-sug-ok]').forEach(b => {
-        b.onclick = () => this.resolveSuggestion(b.dataset.sugOk, true);
-      });
-      el.querySelectorAll('[data-sug-no]').forEach(b => {
-        b.onclick = () => this.resolveSuggestion(b.dataset.sugNo, false);
-      });
+      el.querySelectorAll('[data-roster-id]').forEach(b => { b.onclick = () => this.openMemberSheet(b.dataset.rosterId); });
+      el.querySelectorAll('[data-sug-ok]').forEach(b => { b.onclick = () => this.resolveSuggestion(b.dataset.sugOk, true); });
+      el.querySelectorAll('[data-sug-no]').forEach(b => { b.onclick = () => this.resolveSuggestion(b.dataset.sugNo, false); });
     }
+  },
+
+  renderMasterEnvHtml(semId, canManage) {
+    const m = Store.state.sectionMaster || createBlankSectionMaster();
+    const mCourses = (m.courses || []).filter(c => c.semesterId === semId);
+    const mSessions = (m.sessions || []).filter(s => s.semesterId === semId);
+    const mTasks = (m.tasks || []).filter(t => t.semesterId === semId);
+    const cMap = Object.fromEntries(mCourses.map(c => [c.id, c]));
+    const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+    return `
+      <div class="row-between" style="margin-bottom:10px">
+        <div class="chip-row" style="margin:0" data-hscroll="1">
+          <button class="chip ${this.envFilter === 'tasks' ? 'active' : ''}" data-ef="tasks" type="button">Tasks (${mTasks.length})</button>
+          <button class="chip ${this.envFilter === 'courses' ? 'active' : ''}" data-ef="courses" type="button">Courses (${mCourses.length})</button>
+          <button class="chip ${this.envFilter === 'schedule' ? 'active' : ''}" data-ef="schedule" type="button">Schedule (${mSessions.length})</button>
+        </div>
+        ${canManage ? `<button class="btn-primary btn-sm" id="btnAddMasterItem" type="button">${iconSvg('plus', 13)} Add</button>` : ''}
+      </div>
+
+      ${!canManage ? '<div class="card muted" style="padding:9px 12px;margin-bottom:10px">Read-only view of the Section Environment. Toggle Sync above to pull updates into your personal workspace.</div>' : ''}
+
+      ${this.envFilter === 'tasks' ? (mTasks.length ? mTasks.map(t => {
+        const c = cMap[t.masterCourseId];
+        const canEditThis = canManage && (RBAC.role() !== 'subject_beadle' || t.masterCourseId === Store.state.section.beadleCourseId);
+        return `<div class="card" style="padding:11px;margin-bottom:8px">
+          <div class="row-between">
+            <strong class="truncate" style="font-size:13.5px">${escHtml(t.title)}</strong>
+            ${canEditThis ? `<button class="icon-btn" data-edit-mt="${t.id}" type="button" style="width:28px;height:28px">${iconSvg('edit', 13)}</button>` : ''}
+          </div>
+          <div class="row-gap" style="margin-top:5px;flex-wrap:wrap">
+            ${c ? `<span class="row-gap muted-xs"><span class="dot" style="background:${escHtml(c.accentColor)}"></span>${escHtml(c.code)}</span>` : '<span class="muted-xs">General</span>'}
+            <span class="badge">${escHtml(t.activityType || 'Assignment')}</span>
+            ${t.dueAt ? `<span class="muted-xs">Due ${DateUtil.formatShort(t.dueAt.slice(0, 10))}</span>` : ''}
+          </div>
+          <div class="muted-xs" style="margin-top:5px">No shared progress tracker — students track personal subtasks locally.</div>
+        </div>`;
+      }).join('') : '<div class="card muted">No shared section tasks yet.</div>')
+
+      : this.envFilter === 'courses' ? (mCourses.length ? mCourses.map(c => {
+        const canEditThis = canManage && (RBAC.role() !== 'subject_beadle' || c.id === Store.state.section.beadleCourseId);
+        return `<div class="card row-between" style="padding:11px;margin-bottom:8px">
+          <div style="min-width:0">
+            <div class="row-gap"><span class="dot" style="background:${escHtml(c.accentColor)}"></span><strong>${escHtml(c.code)}</strong><span class="muted-xs">${c.units || 3}u</span></div>
+            <div class="muted truncate" style="margin-top:2px">${escHtml(c.title)}</div>
+            ${c.professor ? `<div class="muted-xs">${escHtml(c.professor)}</div>` : ''}
+          </div>
+          ${canEditThis ? `<button class="icon-btn" data-edit-mc="${c.id}" type="button" style="width:30px;height:30px">${iconSvg('edit', 13)}</button>` : ''}
+        </div>`;
+      }).join('') : '<div class="card muted">No master courses added to this section yet.</div>')
+
+      : (mSessions.length ? mSessions.map(s => {
+        const c = cMap[s.masterCourseId];
+        const canEditThis = canManage && (RBAC.role() !== 'subject_beadle' || s.masterCourseId === Store.state.section.beadleCourseId);
+        return `<div class="card row-between" style="padding:11px;margin-bottom:8px">
+          <div style="min-width:0">
+            <div class="row-gap"><span class="dot" style="background:${escHtml(c?.accentColor || 'var(--teal-bright)')}"></span><strong>${escHtml(c?.code || 'Class')} · ${dayNames[s.dayOfWeek]}</strong></div>
+            <div class="muted-xs" style="margin-top:3px">${DateUtil.format12h(s.startTime)} – ${DateUtil.format12h(s.endTime)}${s.locationOrUrl ? ` · ${escHtml(s.locationOrUrl)}` : ` · ${escHtml(s.modality)}`}</div>
+          </div>
+          ${canEditThis ? `<button class="icon-btn" data-del-ms="${s.id}" type="button" style="width:28px;height:28px;color:var(--red)">${iconSvg('trash', 13)}</button>` : ''}
+        </div>`;
+      }).join('') : '<div class="card muted">No master class schedule slots configured yet.</div>')}
+    `;
+  },
+
+  bindMasterEnvEvents(el, semId, canManage) {
+    el.querySelectorAll('[data-ef]').forEach(b => { b.onclick = () => { this.envFilter = b.dataset.ef; this.render(); }; });
+    const addBtn = el.querySelector('#btnAddMasterItem');
+    if (addBtn && canManage) {
+      addBtn.onclick = () => {
+        if (this.envFilter === 'tasks') this.openMasterTaskSheet(null);
+        else if (this.envFilter === 'courses') this.openMasterCourseSheet(null);
+        else this.openMasterSessionSheet();
+      };
+    }
+    el.querySelectorAll('[data-edit-mt]').forEach(b => {
+      b.onclick = () => {
+        const t = Store.state.sectionMaster.tasks.find(x => x.id === b.dataset.editMt);
+        if (t) this.openMasterTaskSheet(t);
+      };
+    });
+    el.querySelectorAll('[data-edit-mc]').forEach(b => {
+      b.onclick = () => {
+        const c = Store.state.sectionMaster.courses.find(x => x.id === b.dataset.editMc);
+        if (c) this.openMasterCourseSheet(c);
+      };
+    });
+    el.querySelectorAll('[data-del-ms]').forEach(b => {
+      b.onclick = () => {
+        const ms = Store.state.sectionMaster.sessions.find(x => x.id === b.dataset.delMs);
+        if (!ms) return;
+        const mc = Store.state.sectionMaster.courses.find(c => c.id === ms.masterCourseId);
+        Store.mutate('Removed slot from Section Master', 'section', (st) => {
+          st.sectionMaster.sessions = st.sectionMaster.sessions.filter(x => x.id !== ms.id);
+          SectionSync.recordMasterHistory(st, 'schedule', `${mc?.code || 'Class'} Schedule`, `Removed ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][ms.dayOfWeek]} ${DateUtil.format12h(ms.startTime)} slot.`);
+        });
+        this.render();
+      };
+    });
+  },
+
+  // Master Task Sheet — STRICTLY NO subtasks / progress tracker
+  openMasterTaskSheet(existing) {
+    const isEdit = Boolean(existing);
+    const semId = Store.state.activeSemesterId;
+    const mCourses = (Store.state.sectionMaster.courses || []).filter(c => c.semesterId === semId);
+    let courseId = existing?.masterCourseId || (mCourses[0]?.id || '');
+    let actType = existing?.activityType || 'Assignment';
+    const dueVal = existing?.dueAt ? existing.dueAt.slice(0, 16) : '';
+
+    const body = UI.openSheet(isEdit ? 'Edit Section Task' : 'New Section Task', `
+      <div class="muted-xs" style="margin-bottom:10px">Changes publish to the Section Master environment (synced students pull on the next cycle unless locked locally). No shared progress tracker is attached.</div>
+      <div class="field"><label>Title</label><input class="input" id="mtTitle" value="${escHtml(existing?.title || '')}" placeholder="e.g., Lab 5 Graph Traversal" /></div>
+      <div class="grid-2">
+        <div class="field"><label>Section Course</label><button class="cselect-trigger" id="mtCourse" type="button"><span class="truncate" id="mtCourseLbl">${escHtml(mCourses.find(c => c.id === courseId)?.code || 'General')}</span>${iconSvg('chevronDown', 14)}</button></div>
+        <div class="field"><label>Activity Type</label><button class="cselect-trigger" id="mtType" type="button"><span id="mtTypeLbl">${escHtml(actType)}</span>${iconSvg('chevronDown', 14)}</button></div>
+      </div>
+      <div class="field"><label>Due Date &amp; Time</label><input class="input" id="mtDue" type="datetime-local" value="${escHtml(dueVal)}" /></div>
+      <div class="field"><label>Instructional Material Link (Optional)</label><input class="input" id="mtUrl" value="${escHtml(existing?.imUrl || '')}" placeholder="https://..." /></div>
+      <div class="field"><label>Notes / Instructions</label><textarea class="textarea" id="mtNotes" rows="3">${escHtml(existing?.imNotes || '')}</textarea></div>
+      <div class="${isEdit ? 'grid-2' : ''}">
+        ${isEdit ? `<button class="btn-danger" id="btnDelMt" type="button">Delete</button>` : ''}
+        <button class="btn-primary" id="btnSaveMt" style="width:100%" type="button">${isEdit ? 'Update Section Task' : 'Publish to Section'}</button>
+      </div>
+    `);
+
+    body.querySelector('#mtCourse').onclick = (e) => {
+      const items = [{ id: '', label: 'General', active: !courseId }].concat(mCourses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === courseId })));
+      UI.openPopover(e.currentTarget, items, (p) => { courseId = p.id; body.querySelector('#mtCourseLbl').textContent = p.label; });
+    };
+    body.querySelector('#mtType').onclick = (e) => {
+      UI.openPopover(e.currentTarget, ACTIVITY_TYPES.map(t => ({ id: t, label: t, active: t === actType })), (p) => { actType = p.id; body.querySelector('#mtTypeLbl').textContent = p.label; });
+    };
+    const del = body.querySelector('#btnDelMt');
+    if (del) del.onclick = () => {
+      Store.mutate(`Removed section task: ${existing.title}`, 'section', (st) => {
+        st.sectionMaster.tasks = st.sectionMaster.tasks.filter(x => x.id !== existing.id);
+        SectionSync.recordMasterHistory(st, 'task', existing.title, 'Removed task from Section Master.');
+      });
+      UI.closeSheet(); this.render();
+    };
+    body.querySelector('#btnSaveMt').onclick = () => {
+      const title = body.querySelector('#mtTitle').value.trim();
+      if (!title) return UI.toast('Enter a task title', false);
+      const rawDue = body.querySelector('#mtDue').value;
+      const dueAt = rawDue ? `${rawDue}:00+08:00` : '';
+      const imUrl = body.querySelector('#mtUrl').value.trim();
+      const imNotes = body.querySelector('#mtNotes').value.trim();
+      Store.mutate(isEdit ? `Updated section task: ${title}` : `Added section task: ${title}`, 'section', (st) => {
+        if (isEdit) {
+          const t = st.sectionMaster.tasks.find(x => x.id === existing.id);
+          if (t) Object.assign(t, { title, masterCourseId: courseId, activityType: actType, dueAt, imUrl, imNotes, imTitle: imUrl ? 'Material Link' : (imNotes ? 'Instructions' : '') });
+          SectionSync.recordMasterHistory(st, 'task', title, dueAt ? `Updated task · Due ${DateUtil.formatShort(dueAt.slice(0, 10))}` : 'Updated task details.');
+        } else {
+          st.sectionMaster.tasks.unshift({
+            id: uid('mt'), semesterId: st.activeSemesterId, masterCourseId: courseId,
+            title, activityType: actType, dueAt, lockedByProf: RBAC.role() === 'professor',
+            imTitle: imUrl ? 'Material Link' : (imNotes ? 'Instructions' : ''), imUrl, imNotes
+          });
+          SectionSync.recordMasterHistory(st, 'task', title, dueAt ? `Published ${actType} · Due ${DateUtil.formatShort(dueAt.slice(0, 10))}` : `Published new ${actType}.`);
+        }
+      });
+      UI.closeSheet(); this.render();
+    };
+  },
+
+  openMasterCourseSheet(existing) {
+    const isEdit = Boolean(existing);
+    let accent = existing?.accentColor || COURSE_COLORS[(Store.state.sectionMaster.courses || []).length % COURSE_COLORS.length];
+    const body = UI.openSheet(isEdit ? 'Edit Section Course' : 'Add Section Course', `
+      <div class="grid-2">
+        <div class="field"><label>Course Code</label><input class="input" id="mcCode" value="${escHtml(existing?.code || '')}" placeholder="COMP 006" /></div>
+        <div class="field"><label>Units</label><input class="input" id="mcUnits" type="number" step="0.5" value="${escHtml(existing?.units ?? 3)}" /></div>
+      </div>
+      <div class="field"><label>Course Title</label><input class="input" id="mcTitle" value="${escHtml(existing?.title || '')}" placeholder="Data Structures" /></div>
+      <div class="field"><label>Professor (Optional)</label><input class="input" id="mcProf" value="${escHtml(existing?.professor || '')}" placeholder="Prof. Name" /></div>
+      <div class="field">
+        <label>Accent Color</label>
+        <div class="row-gap">${COURSE_COLORS.map(col => `<button type="button" data-mcol="${col}" style="width:28px;height:28px;border-radius:50%;background:${col};border:2.5px solid ${col === accent ? '#fff' : 'transparent'}"></button>`).join('')}</div>
+      </div>
+      <div class="${isEdit ? 'grid-2' : ''}">
+        ${isEdit ? `<button class="btn-danger" id="btnDelMc" type="button">Delete</button>` : ''}
+        <button class="btn-primary" id="btnSaveMc" style="width:100%" type="button">${isEdit ? 'Save Course' : 'Add to Section'}</button>
+      </div>
+    `);
+    body.querySelectorAll('[data-mcol]').forEach(b => {
+      b.onclick = () => { accent = b.dataset.mcol; body.querySelectorAll('[data-mcol]').forEach(x => x.style.borderColor = x.dataset.mcol === accent ? '#fff' : 'transparent'); };
+    });
+    const del = body.querySelector('#btnDelMc');
+    if (del) del.onclick = () => {
+      Store.mutate(`Removed ${existing.code} from Section Master`, 'section', (st) => {
+        st.sectionMaster.courses = st.sectionMaster.courses.filter(x => x.id !== existing.id);
+        st.sectionMaster.sessions = st.sectionMaster.sessions.filter(s => s.masterCourseId !== existing.id);
+        SectionSync.recordMasterHistory(st, 'course', existing.code, 'Removed course from Section Master.');
+      });
+      UI.closeSheet(); this.render();
+    };
+    body.querySelector('#btnSaveMc').onclick = () => {
+      const code = body.querySelector('#mcCode').value.trim();
+      const title = body.querySelector('#mcTitle').value.trim();
+      if (!code || !title) return UI.toast('Enter code and title', false);
+      const units = Number(body.querySelector('#mcUnits').value) || 3;
+      const professor = body.querySelector('#mcProf').value.trim();
+      Store.mutate(isEdit ? `Updated section course ${code}` : `Added section course ${code}`, 'section', (st) => {
+        if (isEdit) {
+          const c = st.sectionMaster.courses.find(x => x.id === existing.id);
+          if (c) Object.assign(c, { code, title, units, professor, accentColor: accent });
+          SectionSync.recordMasterHistory(st, 'course', code, `Updated course details (${title}).`);
+        } else {
+          st.sectionMaster.courses.push({ id: uid('mc'), semesterId: st.activeSemesterId, code, title, units, professor, accentColor: accent, maxAbsences: 3 });
+          SectionSync.recordMasterHistory(st, 'course', code, `Added ${title} (${units}u) to Section Master.`);
+        }
+      });
+      UI.closeSheet(); this.render();
+    };
+  },
+
+  openMasterSessionSheet() {
+    const semId = Store.state.activeSemesterId;
+    const mCourses = (Store.state.sectionMaster.courses || []).filter(c => c.semesterId === semId);
+    if (!mCourses.length) return UI.toast('Add a Section Course first', false);
+    let courseId = mCourses[0].id;
+    let slots = [{ days: [1], startTime: '09:00', endTime: '10:30', modality: 'onsite', locationOrUrl: '' }];
+    const dayLabels = ['Su','M','Tu','W','Th','F','Sa'];
+
+    const draw = () => {
+      const curC = mCourses.find(c => c.id === courseId) || mCourses[0];
+      const body = UI.openSheet('Add Section Schedule Slots', `
+        <div class="field"><label>Section Course</label><button class="cselect-trigger" id="msCrs" type="button"><span class="truncate">${escHtml(`${curC.code} · ${curC.title}`)}</span>${iconSvg('chevronDown', 14)}</button></div>
+        <div class="row-between" style="margin-bottom:8px">
+          <span class="section-title">Time Slots (${slots.length})</span>
+          <button class="btn-ghost btn-sm" id="msAddSlot" type="button" style="color:var(--teal-text)">${iconSvg('plus', 13)} Slot</button>
+        </div>
+        ${slots.map((sl, si) => `
+          <div class="slot-box">
+            <div class="row-between" style="margin-bottom:6px">
+              <div class="row-gap" style="flex-wrap:wrap;gap:4px">
+                ${dayLabels.map((dl, dIdx) => `<button class="day-chip ${sl.days.includes(dIdx) ? 'active' : ''}" data-ms-day="${si}|${dIdx}" type="button">${dl}</button>`).join('')}
+              </div>
+              ${slots.length > 1 ? `<button class="icon-btn" data-ms-del="${si}" type="button" style="width:26px;height:26px;color:var(--red)">${iconSvg('close', 12)}</button>` : ''}
+            </div>
+            <div class="grid-2" style="margin-bottom:6px">
+              <div><label class="muted-xs">Start</label><input class="input" type="time" data-ms-f="${si}|startTime" value="${escHtml(sl.startTime)}" style="min-height:34px;margin-top:2px" /></div>
+              <div><label class="muted-xs">End</label><input class="input" type="time" data-ms-f="${si}|endTime" value="${escHtml(sl.endTime)}" style="min-height:34px;margin-top:2px" /></div>
+            </div>
+            <div class="grid-2">
+              <div><label class="muted-xs">Modality</label><button class="cselect-trigger" data-ms-mod="${si}" type="button" style="min-height:34px;margin-top:2px;padding:4px 9px;font-size:12px"><span>${sl.modality === 'online' ? 'Online' : 'Onsite'}</span>${iconSvg('chevronDown', 12)}</button></div>
+              <div><label class="muted-xs">Room / Link (Optional)</label><input class="input" data-ms-f="${si}|locationOrUrl" value="${escHtml(sl.locationOrUrl)}" placeholder="Optional" style="min-height:34px;margin-top:2px" /></div>
+            </div>
+          </div>
+        `).join('')}
+        <button class="btn-primary" id="btnSaveMs" style="width:100%" type="button">Publish Schedule to Section</button>
+      `, 'master_sched_form');
+
+      body.querySelector('#msCrs').onclick = (e) => UI.openPopover(e.currentTarget, mCourses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === courseId })), (p) => { courseId = p.id; draw(); });
+      body.querySelector('#msAddSlot').onclick = () => { slots.push({ days: [4], startTime: '13:30', endTime: '15:30', modality: 'onsite', locationOrUrl: '' }); draw(); };
+      body.querySelectorAll('[data-ms-del]').forEach(b => { b.onclick = () => { slots.splice(Number(b.dataset.msDel), 1); draw(); }; });
+      body.querySelectorAll('[data-ms-day]').forEach(b => {
+        b.onclick = () => {
+          const [si, d] = b.dataset.msDay.split('|').map(Number);
+          const arr = slots[si].days;
+          slots[si].days = arr.includes(d) ? arr.filter(x => x !== d) : [...arr, d].sort((a, b2) => a - b2);
+          draw();
+        };
+      });
+      body.querySelectorAll('[data-ms-f]').forEach(inp => {
+        inp.oninput = () => { const [si, f] = inp.dataset.msF.split('|'); slots[Number(si)][f] = inp.value; };
+      });
+      body.querySelectorAll('[data-ms-mod]').forEach(b => {
+        b.onclick = (e) => {
+          const si = Number(b.dataset.msMod);
+          UI.openPopover(e.currentTarget, [{ id: 'onsite', label: 'Onsite', active: slots[si].modality === 'onsite' }, { id: 'online', label: 'Online', active: slots[si].modality === 'online' }], (p) => { slots[si].modality = p.id; draw(); });
+        };
+      });
+      body.querySelector('#btnSaveMs').onclick = () => {
+        const valid = slots.filter(s => s.days.length);
+        if (!valid.length) return UI.toast('Select at least one day', false);
+        const count = valid.reduce((a, s) => a + s.days.length, 0);
+        Store.mutate(`Published ${count} schedule slot${count === 1 ? '' : 's'} to Section`, 'section', (st) => {
+          for (const sl of valid) {
+            for (const d of sl.days) {
+              st.sectionMaster.sessions.push({
+                id: uid('ms'), semesterId: st.activeSemesterId, masterCourseId: courseId,
+                dayOfWeek: d, startTime: sl.startTime || '09:00', endTime: sl.endTime || '10:30',
+                modality: sl.modality || 'onsite', locationOrUrl: (sl.locationOrUrl || '').trim()
+              });
+            }
+          }
+          SectionSync.recordMasterHistory(st, 'schedule', `${curC.code} Schedule`, `Added ${count} recurring class slot${count === 1 ? '' : 's'}.`);
+        });
+        UI.closeSheet(); this.render();
+      };
+    };
+    draw();
+  },
+
+  // Post Announcement -> IMMEDIATELY bypasses 6h sync cycle, refreshes synced environment, and displays top Dashboard banner
+  openPostAnnouncementSheet() {
+    const body = UI.openSheet('Post Section Announcement', `
+      <div class="muted-xs" style="margin-bottom:10px">Broadcasting an announcement immediately refreshes synced student environments (bypassing the ${SectionSync.formatCycleLabel(Store.state.section.syncIntervalHours)} cycle) and pins it at the top of the Dashboard.</div>
+      <div class="field"><label>Headline</label><input class="input" id="annTitle" placeholder="e.g., Room Transfer or Exam Schedule Update" /></div>
+      <div class="field"><label>Details</label><textarea class="textarea" id="annBody" rows="4" placeholder="Write the announcement details..."></textarea></div>
+      <button class="btn-primary" id="btnBroadcastAnn" style="width:100%" type="button">${iconSvg('bell', 15)} Broadcast &amp; Force Sync</button>
+    `);
+    body.querySelector('#btnBroadcastAnn').onclick = () => {
+      const title = body.querySelector('#annTitle').value.trim();
+      const text = body.querySelector('#annBody').value.trim();
+      if (!title) return UI.toast('Enter an announcement headline', false);
+      const today = getPhtParts().isoDate;
+      Store.mutate(`Announcement posted: ${title}`, 'section', (st) => {
+        const ann = {
+          id: uid('ann'), semesterId: st.activeSemesterId, title, body: text,
+          authorName: RBAC.currentActorName(), authorRole: RBAC.currentRoleLabel(),
+          dateIso: today, createdAt: new Date().toISOString()
+        };
+        st.sectionMaster.announcements.unshift(ann);
+        SectionSync.recordMasterHistory(st, 'announcement', title, text || 'Broadcasted announcement & triggered auto-sync.');
+      }, { silentToast: true });
+      // Bypass 6-hour sync interval immediately!
+      SectionSync.syncNow({ force: true, silent: false, fromAnnouncement: true });
+      UI.toast('Announcement broadcasted & section synced', false);
+      UI.closeSheet(); this.render();
+    };
+  },
+
+  // Section History Interface (Date-grouped list by default + Calendar picker to inspect specific dates)
+  openSectionHistory() {
+    UI.setDrawer(false);
+    const today = getPhtParts().isoDate;
+    if (this.histCalYear === null) {
+      this.histCalYear = Number(today.slice(0, 4));
+      this.histCalMonth = Number(today.slice(5, 7)) - 1;
+    }
+    const semId = Store.state.activeSemesterId;
+    const allLogs = (Store.state.sectionMaster?.history || []).filter(h => h.semesterId === semId);
+
+    const renderLogCard = (h) => {
+      const badgeTone = h.kind === 'announcement' ? 'teal' : h.kind === 'schedule' ? 'amber' : h.kind === 'task' ? 'cyan' : 'purple';
+      return `<div class="card" style="padding:11px 12px;margin-bottom:8px">
+        <div class="row-between">
+          <span class="badge ${badgeTone}">${escHtml((h.kind || 'update').toUpperCase())}</span>
+          <span class="muted-xs">${escHtml(h.actorName)} · ${escHtml(h.actorRole)}</span>
+        </div>
+        <strong style="display:block;font-size:13.5px;margin-top:5px">${escHtml(h.title)}</strong>
+        ${h.summary ? `<div class="muted" style="margin-top:3px;white-space:pre-wrap">${escHtml(h.summary)}</div>` : ''}
+      </div>`;
+    };
+
+    let bodyHtml = '';
+    if (this.histView === 'list') {
+      const grouped = {};
+      allLogs.forEach(h => {
+        const d = h.dateIso || (h.timestamp || '').slice(0, 10) || today;
+        if (!grouped[d]) grouped[d] = [];
+        grouped[d].push(h);
+      });
+      const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+      bodyHtml = sortedDates.length
+        ? sortedDates.map(d => `
+            <div class="section-head"><span class="section-title">${d === today ? `Today · ${DateUtil.formatShort(d)}` : `${DateUtil.shortDay(d)}, ${DateUtil.formatShort(d)} (${d})`}</span></div>
+            ${grouped[d].map(renderLogCard).join('')}
+          `).join('')
+        : '<div class="card muted">No section changes or announcements logged yet.</div>';
+    } else {
+      const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const firstDow = new Date(Date.UTC(this.histCalYear, this.histCalMonth, 1)).getUTCDay();
+      const daysInMo = new Date(Date.UTC(this.histCalYear, this.histCalMonth + 1, 0)).getUTCDate();
+      const startCell = DateUtil.addDays(`${this.histCalYear}-${String(this.histCalMonth + 1).padStart(2, '0')}-01`, -firstDow);
+      const totalCells = Math.ceil((firstDow + daysInMo) / 7) * 7;
+      if (!this.histSelectedDate) this.histSelectedDate = today;
+
+      const byDate = {};
+      allLogs.forEach(h => {
+        const d = h.dateIso || (h.timestamp || '').slice(0, 10);
+        if (!byDate[d]) byDate[d] = { ann: false, chg: false };
+        if (h.kind === 'announcement') byDate[d].ann = true; else byDate[d].chg = true;
+      });
+
+      const cells = [];
+      for (let i = 0; i < totalCells; i++) {
+        const iso = DateUtil.addDays(startCell, i);
+        const inMo = Number(iso.slice(5, 7)) - 1 === this.histCalMonth;
+        const marks = byDate[iso];
+        cells.push(`<button class="cal-cell ${inMo ? '' : 'out'} ${iso === today ? 'today' : ''} ${iso === this.histSelectedDate ? 'selected' : ''}" data-hcal="${iso}" type="button">
+          <span>${Number(iso.slice(8))}</span>
+          <span class="cal-dots">
+            ${marks?.ann ? '<span class="cal-dot" style="background:var(--teal-bright)"></span>' : ''}
+            ${marks?.chg ? '<span class="cal-dot" style="background:var(--amber)"></span>' : ''}
+          </span>
+        </button>`);
+      }
+
+      const dayLogs = allLogs.filter(h => (h.dateIso || (h.timestamp || '').slice(0, 10)) === this.histSelectedDate);
+      bodyHtml = `
+        <div class="card" style="padding:10px;margin-bottom:10px">
+          <div class="row-between" style="margin-bottom:8px">
+            <button class="icon-btn" id="btnHPrevMo" type="button">${iconSvg('chevronLeft', 16)}</button>
+            <strong style="font-size:14px">${months[this.histCalMonth]} ${this.histCalYear}</strong>
+            <button class="icon-btn" id="btnHNextMo" type="button">${iconSvg('chevronRight', 16)}</button>
+          </div>
+          <div class="cal-grid">
+            ${['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => `<div class="cal-dow">${d}</div>`).join('')}
+            ${cells.join('')}
+          </div>
+          <div class="row-gap muted-xs" style="justify-content:center;margin-top:8px">
+            <span class="row-gap"><span class="cal-dot" style="background:var(--teal-bright)"></span>Announcements</span>
+            <span class="row-gap"><span class="cal-dot" style="background:var(--amber)"></span>Environment Changes</span>
+          </div>
+        </div>
+        <div class="section-head"><span class="section-title">${DateUtil.shortDay(this.histSelectedDate)}, ${DateUtil.formatShort(this.histSelectedDate)} (${dayLogs.length})</span></div>
+        ${dayLogs.length ? dayLogs.map(renderLogCard).join('') : '<div class="card muted">No section activity on this date.</div>'}
+      `;
+    }
+
+    const el = UI.openSubView(`
+      <div class="sub-header">
+        <button class="icon-btn" id="btnSHBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
+        <strong style="font-size:15px">Section History</strong>
+        <span class="badge">${allLogs.length}</span>
+      </div>
+      <div class="sub-body">
+        <div class="seg-bar cols-2" style="margin-bottom:12px">
+          <button class="seg-btn ${this.histView === 'list' ? 'active' : ''}" data-hview="list" type="button">By Date</button>
+          <button class="seg-btn ${this.histView === 'calendar' ? 'active' : ''}" data-hview="calendar" type="button">Calendar</button>
+        </div>
+        ${bodyHtml}
+      </div>
+    `, () => this.openSectionHistory(), 'sec_history');
+
+    el.querySelector('#btnSHBack').onclick = () => UI.closeSubView();
+    el.querySelectorAll('[data-hview]').forEach(b => { b.onclick = () => { this.histView = b.dataset.hview; this.openSectionHistory(); }; });
+    const prevMo = el.querySelector('#btnHPrevMo');
+    if (prevMo) prevMo.onclick = () => { if (this.histCalMonth === 0) { this.histCalMonth = 11; this.histCalYear--; } else this.histCalMonth--; this.openSectionHistory(); };
+    const nextMo = el.querySelector('#btnHNextMo');
+    if (nextMo) nextMo.onclick = () => { if (this.histCalMonth === 11) { this.histCalMonth = 0; this.histCalYear++; } else this.histCalMonth++; this.openSectionHistory(); };
+    el.querySelectorAll('[data-hcal]').forEach(b => { b.onclick = () => { this.histSelectedDate = b.dataset.hcal; this.openSectionHistory(); }; });
   },
 
   openCreateSectionSheet() {
@@ -160,13 +812,17 @@ const SectionHub = {
       <div class="field"><label>Section Name</label><input class="input" id="csName" placeholder="e.g., BSIT 2-2" /></div>
       <div class="field"><label>Program / School (Optional)</label><input class="input" id="csProg" placeholder="e.g., PUP Sta. Mesa · CCIS" /></div>
       <div class="field"><label>Your Display Name (Section Admin)</label><input class="input" id="csHost" placeholder="e.g., Van Bajao" /></div>
-      <div class="muted-xs" style="margin-bottom:12px">You will be registered as <strong>Section Admin</strong> with a unique join code. You can appoint Professors, Subject Beadles, and Group Leaders immediately after.</div>
+      <label class="row-gap" style="margin:4px 0 12px;font-size:12.5px;color:var(--text-2);cursor:pointer">
+        <input type="checkbox" id="csSeedMaster" checked />
+        <span>Seed Section Master with my current courses &amp; schedule</span>
+      </label>
       <button class="btn-primary" id="btnCreateSec" style="width:100%" type="button">Create &amp; Host Section</button>
     `);
     body.querySelector('#btnCreateSec').onclick = () => {
       const name = body.querySelector('#csName').value.trim();
       const prog = body.querySelector('#csProg').value.trim();
       const host = body.querySelector('#csHost').value.trim() || 'Section Admin';
+      const seedMaster = body.querySelector('#csSeedMaster')?.checked;
       if (!name) return UI.toast('Enter a section name', false);
       const joinCode = this.generateCode('CEN', name);
       const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'section';
@@ -178,33 +834,45 @@ const SectionHub = {
         st.section.inboundEmail = `sec-${slug}@in.cenisco.app`;
         st.section.activeRole = 'section_admin';
         st.section.currentUserId = 'mem_me';
-        st.roster = [{
-          id: 'mem_me', name: host, role: 'section_admin',
-          beadleCourseId: null, status: 'active', skills: ['Leader']
-        }];
+        st.section.syncEnabled = true;
+        st.roster = [{ id: 'mem_me', name: host, role: 'section_admin', beadleCourseId: null, status: 'active', skills: ['Leader'] }];
+        st.sectionMaster = createBlankSectionMaster();
+        if (seedMaster) {
+          const semId = st.activeSemesterId;
+          const mapC = {};
+          st.courses.filter(c => c.semesterId === semId).forEach(c => {
+            const mcid = uid('mc'); mapC[c.id] = mcid;
+            c.masterId = mcid; c.scope = 'section'; c.localLocked = false;
+            st.sectionMaster.courses.push({ id: mcid, semesterId: semId, code: c.code, title: c.title, units: c.units, professor: c.professor || '', accentColor: c.accentColor, maxAbsences: c.maxAbsences || 3 });
+          });
+          st.sessions.filter(s => s.semesterId === semId).forEach(s => {
+            if (!mapC[s.courseId]) return;
+            const msid = uid('ms');
+            s.masterId = msid; s.scope = 'section'; s.localLocked = false;
+            st.sectionMaster.sessions.push({ id: msid, semesterId: semId, masterCourseId: mapC[s.courseId], dayOfWeek: s.dayOfWeek, startTime: s.startTime, endTime: s.endTime, modality: s.modality, locationOrUrl: s.locationOrUrl || '' });
+          });
+        }
+        SectionSync.recordMasterHistory(st, 'course', `Created ${name}`, `${host} hosted section ${name} (${joinCode}).`);
       });
       UI.closeSheet(); this.render();
     };
   },
 
   openAddMemberSheet() {
-    const courses = Store.scoped('courses');
+    const semId = Store.state.activeSemesterId;
+    const mCourses = (Store.state.sectionMaster.courses || []).filter(c => c.semesterId === semId);
     let role = 'student';
-    let beadleCourseId = courses[0]?.id || null;
+    let beadleCourseId = mCourses[0]?.id || null;
     const body = UI.openSheet('Add Member / Appoint Role', `
       <div class="field"><label>Full Name</label><input class="input" id="amName" placeholder="e.g., Prof. R. Santos or Kurt Mendoza" /></div>
       <div class="field"><label>Email (Optional)</label><input class="input" id="amEmail" type="email" placeholder="name@school.edu.ph" /></div>
       <div class="field">
         <label>Appoint Role</label>
-        <button class="cselect-trigger" id="amRole" type="button">
-          <span id="amRoleLbl">Student</span>${iconSvg('chevronDown', 14)}
-        </button>
+        <button class="cselect-trigger" id="amRole" type="button"><span id="amRoleLbl">Student</span>${iconSvg('chevronDown', 14)}</button>
       </div>
       <div class="field" id="amCourseWrap" hidden>
-        <label>Assigned Course</label>
-        <button class="cselect-trigger" id="amCourse" type="button">
-          <span id="amCourseLbl">${escHtml(courses[0]?.code || 'Select Course')}</span>${iconSvg('chevronDown', 14)}
-        </button>
+        <label>Assigned Section Course</label>
+        <button class="cselect-trigger" id="amCourse" type="button"><span id="amCourseLbl">${escHtml(mCourses[0]?.code || 'Select Course')}</span>${iconSvg('chevronDown', 14)}</button>
       </div>
       <button class="btn-primary" id="btnSaveAddMem" style="width:100%" type="button">Add to Section Roster</button>
     `);
@@ -212,13 +880,12 @@ const SectionHub = {
       UI.openPopover(e.currentTarget, ROLES.map(r => ({ id: r.id, label: r.label, active: r.id === role })), (p) => {
         role = p.id;
         body.querySelector('#amRoleLbl').textContent = p.label;
-        body.querySelector('#amCourseWrap').hidden = !(role === 'subject_beadle' || role === 'professor') || !courses.length;
+        body.querySelector('#amCourseWrap').hidden = !(role === 'subject_beadle' || role === 'professor') || !mCourses.length;
       });
     };
     body.querySelector('#amCourse').onclick = (e) => {
-      UI.openPopover(e.currentTarget, courses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === beadleCourseId })), (p) => {
-        beadleCourseId = p.id;
-        body.querySelector('#amCourseLbl').textContent = p.label;
+      UI.openPopover(e.currentTarget, mCourses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === beadleCourseId })), (p) => {
+        beadleCourseId = p.id; body.querySelector('#amCourseLbl').textContent = p.label;
       });
     };
     body.querySelector('#btnSaveAddMem').onclick = () => {
@@ -236,8 +903,8 @@ const SectionHub = {
     };
   },
 
-  renderRosterHtml(courses) {
-    const cMap = Object.fromEntries(courses.map(c => [c.id, c.code]));
+  renderRosterHtml() {
+    const cMap = Object.fromEntries((Store.state.sectionMaster?.courses || []).map(c => [c.id, c.code]));
     return Store.state.roster.map(m => {
       const roleLbl = (ROLES.find(r => r.id === m.role) || ROLES[4]).label;
       const scopeTxt = (m.role === 'subject_beadle' || m.role === 'professor') && m.beadleCourseId ? ` · ${cMap[m.beadleCourseId] || 'Course'}` : '';
@@ -252,7 +919,7 @@ const SectionHub = {
         </div>
         ${(m.skills || []).length ? `<div class="row-gap" style="margin-top:6px;flex-wrap:wrap">${m.skills.map(sk => `<span class="badge cyan">${escHtml(sk)}</span>`).join('')}</div>` : ''}
       </button>`;
-    }).join('') || '<div class="card muted">No roster entries yet. Tap Add / Appoint above to add classmates or professors.</div>';
+    }).join('') || '<div class="card muted">No roster entries yet.</div>';
   },
 
   renderSuggestionsHtml(pending) {
@@ -275,19 +942,6 @@ const SectionHub = {
     }).join('') : '<div class="card muted">No pending deadline or schedule suggestions.</div>';
   },
 
-  renderAuditHtml(audits) {
-    return audits.length ? audits.map(a => `
-      <div class="card" style="padding:11px;margin-bottom:8px">
-        <div class="row-between">
-          <strong class="truncate" style="font-size:13px">${escHtml(a.title)}</strong>
-          <span class="badge">${escHtml(a.actorRole)}</span>
-        </div>
-        <div class="muted" style="margin-top:4px">${escHtml(a.field)}: <span class="strike">${escHtml(a.before)}</span> → <strong style="color:var(--teal-text)">${escHtml(a.after)}</strong></div>
-        <div class="muted-xs" style="margin-top:2px">${escHtml(a.actorName)} · ${escHtml(a.reason || '')}</div>
-      </div>
-    `).join('') : '<div class="card muted">No shared deadline or schedule edits logged yet.</div>';
-  },
-
   resolveSuggestion(sugId, approve) {
     const sug = Store.state.suggestions.find(s => s.id === sugId);
     if (!sug) return;
@@ -296,18 +950,13 @@ const SectionHub = {
       if (!target) return;
       target.status = approve ? 'approved' : 'dismissed';
       if (approve && target.entityType === 'task') {
-        const t = st.tasks.find(x => x.id === target.entityId);
-        if (t && target.proposedField === 'dueAt') {
-          const prev = t.dueAt ? DateUtil.formatShort(t.dueAt.slice(0, 10)) : 'None';
-          t.dueAt = target.proposedValue;
-          st.auditLogs.unshift({
-            id: uid('aud'), semesterId: st.activeSemesterId, courseId: t.courseId,
-            entityType: 'task', entityId: t.id, title: t.title, field: 'dueAt',
-            before: prev, after: DateUtil.formatShort(target.proposedValue.slice(0, 10)),
-            actorName: RBAC.currentActorName(), actorRole: RBAC.currentRoleLabel(),
-            reason: `Approved suggestion from ${target.suggestedBy}: ${target.reason}`,
-            timestamp: new Date().toISOString()
-          });
+        const localT = st.tasks.find(x => x.id === target.entityId);
+        const masterT = localT?.masterId ? st.sectionMaster.tasks.find(x => x.id === localT.masterId) : null;
+        if (masterT && target.proposedField === 'dueAt') {
+          masterT.dueAt = target.proposedValue;
+          SectionSync.recordMasterHistory(st, 'task', masterT.title, `Approved suggestion from ${target.suggestedBy}: Due ${DateUtil.formatShort(target.proposedValue.slice(0, 10))}`);
+        } else if (localT && target.proposedField === 'dueAt') {
+          localT.dueAt = target.proposedValue;
         }
       }
     });
@@ -318,9 +967,10 @@ const SectionHub = {
     const m = Store.state.roster.find(x => x.id === memberId);
     if (!m) return;
     const canAssign = RBAC.can('assignRoles');
-    const courses = Store.scoped('courses');
+    const semId = Store.state.activeSemesterId;
+    const mCourses = (Store.state.sectionMaster.courses || []).filter(c => c.semesterId === semId);
     let role = m.role;
-    let beadleCourseId = m.beadleCourseId || (courses[0]?.id || null);
+    let beadleCourseId = m.beadleCourseId || (mCourses[0]?.id || null);
     let status = m.status || 'active';
     let skills = new Set(m.skills || []);
     const isSelf = memberId === Store.state.section.currentUserId;
@@ -332,12 +982,12 @@ const SectionHub = {
           <span id="msRoleLbl">${(ROLES.find(r => r.id === role) || ROLES[4]).label}</span>${iconSvg('chevronDown', 14)}
         </button>
       </div>
-      <div class="field" id="msBeadleWrap" ${(role === 'subject_beadle' || role === 'professor') && courses.length ? '' : 'hidden'}>
+      <div class="field" id="msBeadleWrap" ${(role === 'subject_beadle' || role === 'professor') && mCourses.length ? '' : 'hidden'}>
         <label>Assigned Course</label>
-        <button class="cselect-trigger" id="msCourse" type="button"><span id="msCourseLbl">${escHtml(courses.find(c => c.id === beadleCourseId)?.code || 'Select Course')}</span>${iconSvg('chevronDown', 14)}</button>
+        <button class="cselect-trigger" id="msCourse" type="button"><span id="msCourseLbl">${escHtml(mCourses.find(c => c.id === beadleCourseId)?.code || 'Select Course')}</span>${iconSvg('chevronDown', 14)}</button>
       </div>
       <div class="field">
-        <label>Skill / Role Tags (Used by Groupings Randomizer)</label>
+        <label>Skill / Role Tags (Groupings Randomizer)</label>
         <div class="row-gap" style="flex-wrap:wrap">
           ${SKILL_TAGS.map(t => `<button class="chip ${skills.has(t) ? 'active' : ''}" data-sk="${t}" type="button">${t}</button>`).join('')}
         </div>
@@ -356,11 +1006,11 @@ const SectionHub = {
       body.querySelector('#msRole').onclick = (e) => {
         UI.openPopover(e.currentTarget, ROLES.map(r => ({ id: r.id, label: r.label, active: r.id === role })), (p) => {
           role = p.id; body.querySelector('#msRoleLbl').textContent = p.label;
-          body.querySelector('#msBeadleWrap').hidden = !((role === 'subject_beadle' || role === 'professor') && courses.length);
+          body.querySelector('#msBeadleWrap').hidden = !((role === 'subject_beadle' || role === 'professor') && mCourses.length);
         });
       };
       body.querySelector('#msCourse').onclick = (e) => {
-        UI.openPopover(e.currentTarget, courses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === beadleCourseId })), (p) => {
+        UI.openPopover(e.currentTarget, mCourses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === beadleCourseId })), (p) => {
           beadleCourseId = p.id; body.querySelector('#msCourseLbl').textContent = p.label;
         });
       };
@@ -376,21 +1026,14 @@ const SectionHub = {
       e.currentTarget.classList.toggle('on', status === 'active');
     };
     const delBtn = body.querySelector('#btnDelMem');
-    if (delBtn) {
-      delBtn.onclick = () => {
-        Store.mutate(`Removed ${m.name} from roster`, 'section', (st) => {
-          st.roster = st.roster.filter(x => x.id !== memberId);
-        });
-        UI.closeSheet(); this.render();
-      };
-    }
+    if (delBtn) delBtn.onclick = () => {
+      Store.mutate(`Removed ${m.name} from roster`, 'section', (st) => { st.roster = st.roster.filter(x => x.id !== memberId); });
+      UI.closeSheet(); this.render();
+    };
     body.querySelector('#btnSaveMem').onclick = () => {
       Store.mutate(`Updated ${m.name}`, 'section', (st) => {
         const t = st.roster.find(x => x.id === memberId);
-        if (t) Object.assign(t, {
-          role, beadleCourseId: (role === 'subject_beadle' || role === 'professor') ? beadleCourseId : null,
-          status, skills: Array.from(skills)
-        });
+        if (t) Object.assign(t, { role, beadleCourseId: (role === 'subject_beadle' || role === 'professor') ? beadleCourseId : null, status, skills: Array.from(skills) });
         if (isSelf) st.section.activeRole = role;
       });
       UI.closeSheet(); this.render();
@@ -432,6 +1075,7 @@ const SectionHub = {
         if (mode === 'section') {
           st.section.joined = true; st.section.name = name; st.section.joinCode = code;
           st.section.activeRole = 'student';
+          st.section.syncEnabled = true;
           st.section.inboundEmail = `sec-${name.toLowerCase().replace(/[^a-z0-9]/g, '')}@in.cenisco.app`;
           if (!st.roster.some(m => m.id === st.section.currentUserId)) {
             st.roster.push({ id: st.section.currentUserId, name: myName, role: 'student', status: 'active', skills: [] });
@@ -460,8 +1104,9 @@ const SectionHub = {
     body.querySelector('#btnKeepCopy').onclick = () => {
       Store.mutate('Left section (kept personal copies)', 'section', (st) => {
         st.section.joined = false;
-        st.courses.forEach(c => { if (c.scope === 'section') c.scope = 'personal'; });
-        st.tasks.forEach(t => { if (t.scope === 'section') t.scope = 'personal'; });
+        st.courses.forEach(c => { if (c.scope === 'section') { c.scope = 'personal'; c.masterId = null; c.localLocked = false; } });
+        st.sessions.forEach(s => { if (s.scope === 'section') { s.scope = 'personal'; s.masterId = null; s.localLocked = false; } });
+        st.tasks.forEach(t => { if (t.scope === 'section') { t.scope = 'personal'; t.masterId = null; t.localLocked = false; } });
       });
       UI.closeSheet(); this.render();
     };
@@ -469,6 +1114,7 @@ const SectionHub = {
       Store.mutate('Left section & removed synced items', 'section', (st) => {
         st.section.joined = false;
         st.courses = st.courses.filter(c => c.scope !== 'section');
+        st.sessions = st.sessions.filter(s => s.scope !== 'section');
         st.tasks = st.tasks.filter(t => t.scope !== 'section');
       });
       UI.closeSheet(); this.render();
@@ -477,7 +1123,13 @@ const SectionHub = {
 
   openAuditForEntity(entityType, entityId) {
     const list = Store.scoped('auditLogs').filter(a => a.entityType === entityType && a.entityId === entityId);
-    UI.openSheet('Change Audit Trail', this.renderAuditHtml(list));
+    UI.openSheet('Change Audit Trail', list.length ? list.map(a => `
+      <div class="card" style="padding:11px;margin-bottom:8px">
+        <div class="row-between"><strong class="truncate" style="font-size:13px">${escHtml(a.title)}</strong><span class="badge">${escHtml(a.actorRole)}</span></div>
+        <div class="muted" style="margin-top:4px">${escHtml(a.field)}: <span class="strike">${escHtml(a.before)}</span> → <strong style="color:var(--teal-text)">${escHtml(a.after)}</strong></div>
+        <div class="muted-xs" style="margin-top:2px">${escHtml(a.actorName)} · ${escHtml(a.reason || '')}</div>
+      </div>
+    `).join('') : '<div class="card muted">No edits logged for this item.</div>');
   },
 
   openSuggestCorrection(entityType, entityId, courseId, title) {
@@ -505,5 +1157,6 @@ const SectionHub = {
 };
 
 Modules.openSectionHub = () => SectionHub.open();
+Modules.openSectionHistory = () => SectionHub.openSectionHistory();
 Modules.openAuditForEntity = (t, id) => SectionHub.openAuditForEntity(t, id);
 Modules.openSuggestCorrection = (t, id, cid, title) => SectionHub.openSuggestCorrection(t, id, cid, title);

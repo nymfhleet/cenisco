@@ -9,7 +9,11 @@ const Modules = {
   openQuickImViewer: null,
   openCourseForm: null,
   openCourseDetail: null,
+  openPerformanceView: null,
+  openQuickGrade: null,
   openSectionHub: null,
+  openSectionHistory: null,
+  openChangeHistory: null,
   openAuditForEntity: null,
   openSuggestCorrection: null,
   openGroupings: null,
@@ -27,8 +31,10 @@ const UI = {
   activePopoverAnchor: null,
   subOpen: false,
   activeSubRefresh: null,
+  activeSubKey: null,
   entryOpen: false,
   sheetOpen: false,
+  activeSheetKey: null,
   calcOpen: false,
   calcTarget: null,
   calcExpr: '',
@@ -196,28 +202,39 @@ const UI = {
     this.activePopoverAnchor = null;
   },
 
-  openSheet(title, html) {
+  openSheet(title, html, sheetKey = null) {
     this.closePopover();
-    document.getElementById('sheetTitle').textContent = title;
     const body = document.getElementById('sheetBody');
+    const prevScroll = (this.sheetOpen && sheetKey && this.activeSheetKey === sheetKey) ? body.scrollTop : 0;
+    document.getElementById('sheetTitle').textContent = title;
     body.innerHTML = html;
     document.getElementById('sheetOverlay').classList.add('open');
     this.sheetOpen = true;
+    this.activeSheetKey = sheetKey;
+    if (prevScroll > 0) body.scrollTop = prevScroll;
     return body;
   },
   closeSheet() {
     this.closePopover();
     document.getElementById('sheetOverlay').classList.remove('open');
     this.sheetOpen = false;
+    this.activeSheetKey = null;
   },
 
-  openSubView(html, refreshFn = null) {
+  openSubView(html, refreshFn = null, viewKey = null) {
     this.closePopover();
     const el = document.getElementById('subView');
+    const oldBody = el.querySelector('.sub-body');
+    const prevScroll = (this.subOpen && viewKey && this.activeSubKey === viewKey && oldBody) ? oldBody.scrollTop : 0;
     el.innerHTML = html;
     el.classList.add('open');
     this.subOpen = true;
     this.activeSubRefresh = refreshFn;
+    this.activeSubKey = viewKey;
+    if (prevScroll > 0) {
+      const newBody = el.querySelector('.sub-body');
+      if (newBody) newBody.scrollTop = prevScroll;
+    }
     return el;
   },
   closeSubView() {
@@ -225,6 +242,7 @@ const UI = {
     document.getElementById('subView').classList.remove('open');
     this.subOpen = false;
     this.activeSubRefresh = null;
+    this.activeSubKey = null;
   },
 
   openEntryModal(html) {
@@ -356,7 +374,6 @@ const UI = {
     document.getElementById('btnMenu').onclick = () => this.setDrawer(!this.drawerOpen);
     document.getElementById('drawerScrim').onclick = () => this.setDrawer(false);
     document.getElementById('btnFab').onclick = () => Modules.onQuickAdd && Modules.onQuickAdd();
-    document.getElementById('btnTopFocus').onclick = () => Modules.openFocusTimer && Modules.openFocusTimer();
 
     const tip = document.getElementById('peekTooltip');
     document.querySelectorAll('.dock-btn').forEach(btn => {

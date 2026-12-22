@@ -32,7 +32,7 @@ const FocusTimer = {
         <button class="btn-primary" id="ftToggle" type="button">${this.running ? 'Pause' : 'Start Focus'}</button>
         <button class="btn-ghost" id="ftReset" type="button">Reset</button>
       </div>
-    `);
+    `, 'focus_timer');
 
     body.querySelector('#ftTask').onclick = (e) => {
       const items = [{ id: '', label: 'General Study Session', active: !this.boundTaskId }]
@@ -64,9 +64,71 @@ const FocusTimer = {
   }
 };
 
+// Dedicated Change History Sub-View (separated cleanly from Settings & Backup)
+const ChangeHistoryView = {
+  filterSection: 'all',
+
+  open() {
+    UI.setDrawer(false);
+    const list = Store.state.changeHistory || [];
+    const sections = ['all', 'courses', 'schedule', 'tasks', 'section', 'semester', 'sync'];
+    const filtered = this.filterSection === 'all' ? list : list.filter(h => h.section === this.filterSection);
+    const grouped = {};
+    filtered.forEach((h) => {
+      const d = h.date || getPhtParts().isoDate;
+      if (!grouped[d]) grouped[d] = [];
+      grouped[d].push(h);
+    });
+    const dates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+    const el = UI.openSubView(`
+      <div class="sub-header">
+        <button class="icon-btn" id="btnChBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
+        <strong style="font-size:15px">Change History</strong>
+        <span class="badge">${filtered.length}</span>
+      </div>
+      <div class="sub-body">
+        <div class="chip-row" data-hscroll="1">
+          ${sections.map(s => `<button class="chip ${this.filterSection === s ? 'active' : ''}" data-chf="${s}" type="button">${s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1)}</button>`).join('')}
+        </div>
+        ${dates.length ? dates.map(d => `
+          <div class="section-head"><span class="section-title">${DateUtil.shortDay(d)}, ${DateUtil.formatShort(d)} (${d})</span></div>
+          ${grouped[d].map(h => `
+            <div class="card row-between" style="padding:10px 12px;margin-bottom:7px">
+              <div style="min-width:0">
+                <div class="truncate" style="font-size:13px;font-weight:600">${escHtml(h.summary)}</div>
+                <div class="muted-xs">${escHtml(h.section)} · ${h.at ? h.at.slice(11, 16) : ''}</div>
+              </div>
+              <button class="btn-ghost btn-sm" data-ch-rev="${h.id}" type="button">Revert</button>
+            </div>
+          `).join('')}
+        `).join('') : '<div class="card muted">No recorded changes for this filter yet.</div>'}
+      </div>
+    `, () => this.open(), 'change_history');
+
+    el.querySelector('#btnChBack').onclick = () => UI.closeSubView();
+    el.querySelectorAll('[data-chf]').forEach(b => { b.onclick = () => { this.filterSection = b.dataset.chf; this.open(); }; });
+    el.querySelectorAll('[data-ch-rev]').forEach(b => {
+      b.onclick = () => {
+        const entry = (Store.state.changeHistory || []).find(h => h.id === b.dataset.chRev);
+        if (entry?.snapshot) Store.revertToSnapshot(entry.snapshot, entry.summary);
+      };
+    });
+  }
+};
+
 const SettingsHub = {
   open() {
     UI.setDrawer(false);
+    const sec = Store.state.section;
+    const syncHrs = Number(sec.syncIntervalHours ?? 6);
+    const dummyAccounts = [
+      { id: 'mem_admin', name: 'Van Bajao', role: 'section_admin', beadleCourseId: null, desc: 'Section Admin · Full control' },
+      { id: 'mem_prof', name: 'Prof. John Dustin Santos', role: 'professor', beadleCourseId: 'mc_comp007', desc: 'Professor · Locks official tasks' },
+      { id: 'mem_beadle', name: 'Kurt Mendoza', role: 'subject_beadle', beadleCourseId: 'mc_comp006', desc: 'Subject Beadle · COMP 006' },
+      { id: 'mem_student', name: 'Sophia Villanueva', role: 'student', beadleCourseId: null, desc: 'Synced Student · Tests local locks' }
+    ];
+
     const el = UI.openSubView(`
       <div class="sub-header">
         <button class="icon-btn" id="btnSetBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
@@ -95,6 +157,51 @@ const SettingsHub = {
             <div><strong style="font-size:13px">Remove Animations</strong><div class="muted-xs">Instant transitions for low-end devices</div></div>
             <button class="toggle ${AppMeta.noAnim ? 'on' : ''}" id="setNoAnimTog" type="button"></button>
           </div>
+          <div class="switch-row">
+            <div><strong style="font-size:13px">Section Auto-Sync Cycle</strong><div class="muted-xs">Bypassed instantly on announcements</div></div>
+            <button class="cselect-trigger" id="setSyncCycle" type="button" style="width:auto;min-height:34px;padding:4px 10px;font-size:12px">
+              <span>${SectionSync.formatCycleLabel(syncHrs)}</span>${iconSvg('chevronDown', 13)}
+            </button>
+          </div>
+        </div>
+
+        <div class="section-head"><span class="section-title">History</span></div>
+        <div class="card" style="padding:12px">
+          <div class="row-between">
+            <div>
+              <strong style="font-size:13.5px">Change History</strong>
+              <div class="muted-xs">${(Store.state.changeHistory || []).length} recorded local changes · Revert anytime</div>
+            </div>
+            <button class="btn-ghost btn-sm" id="btnOpenHistory" type="button">${iconSvg('history', 14)} Open</button>
+          </div>
+        </div>
+
+        <div class="section-head"><span class="section-title">Experiment · Dummy Account Records</span></div>
+        <div class="card" style="padding:13px;${AppMeta.dummyMode ? 'border-color:rgba(168,85,247,0.45)' : ''}">
+          ${AppMeta.dummyMode ? `
+            <div class="row-between" style="margin-bottom:8px">
+              <strong style="font-size:13.5px;color:var(--purple)">Dummy Sandbox Active</strong>
+              <span class="badge purple">Real Data Backed Up</span>
+            </div>
+            <div class="muted-xs" style="margin-bottom:10px">Switch between dummy accounts below to test role permissions, announcements, local override locking, and grade graphs:</div>
+            ${dummyAccounts.map(acc => {
+              const isCur = Store.state.section.currentUserId === acc.id;
+              return `<button class="card row-between" data-dummy-acc="${acc.id}" type="button" style="width:100%;text-align:left;padding:9px 11px;margin-bottom:6px;background:var(--elev);${isCur ? 'border-color:var(--teal-bright)' : ''}">
+                <div style="min-width:0">
+                  <strong style="font-size:12.5px" class="truncate">${escHtml(acc.name)}</strong>
+                  <div class="muted-xs">${escHtml(acc.desc)}</div>
+                </div>
+                ${isCur ? '<span class="badge teal">Active</span>' : '<span class="muted-xs">Switch</span>'}
+              </button>`;
+            }).join('')}
+            <div class="grid-2" style="margin-top:8px">
+              <button class="btn-ghost btn-sm" id="btnResetDummy" type="button">Reset Dummy</button>
+              <button class="btn-danger btn-sm" id="btnExitDummy" type="button">Exit &amp; Restore Real</button>
+            </div>
+          ` : `
+            <div class="muted" style="margin-bottom:10px">Load a populated sample BSIT 2-2 workspace with multi-role dummy accounts to experiment safely. Your real personal data is automatically backed up and restored on exit.</div>
+            <button class="btn-primary btn-sm" id="btnEnterDummy" style="width:100%" type="button">${iconSvg('flask', 14)} Load Dummy Account Records</button>
+          `}
         </div>
 
         <div class="section-head"><span class="section-title">App Updates (Android OTA)</span></div>
@@ -115,19 +222,8 @@ const SettingsHub = {
             <button class="btn-ghost btn-sm" id="btnImpJson" type="button">${iconSvg('upload', 14)} Import JSON</button>
           </div>
         </div>
-
-        <div class="section-head"><span class="section-title">Change History (${Store.state.changeHistory.length})</span></div>
-        ${Store.state.changeHistory.slice(0, 12).map((h, i) => `
-          <div class="card row-between" style="padding:10px 12px;margin-bottom:7px">
-            <div style="min-width:0">
-              <div class="truncate" style="font-size:12.5px;font-weight:600">${escHtml(h.summary)}</div>
-              <div class="muted-xs">${escHtml(h.date)} · ${escHtml(h.section)}</div>
-            </div>
-            <button class="btn-ghost btn-sm" data-rev-idx="${i}" type="button">Revert</button>
-          </div>
-        `).join('') || '<div class="card muted">No recent changes logged.</div>'}
       </div>
-    `, () => this.open());
+    `, () => this.open(), 'settings_hub');
 
     el.querySelector('#btnSetBack').onclick = () => UI.closeSubView();
     el.querySelector('#setThemeTog').onclick = () => { UI.applyTheme(AppMeta.theme === 'dark' ? 'light' : 'dark'); this.open(); };
@@ -136,6 +232,46 @@ const SettingsHub = {
       document.documentElement.classList.toggle('no-anim', AppMeta.noAnim);
       this.open();
     };
+    el.querySelector('#setSyncCycle').onclick = (e) => {
+      const opts = [
+        { id: 1, label: 'Every 1 hour' }, { id: 3, label: 'Every 3 hours' },
+        { id: 6, label: 'Every 6 hours (Default)' }, { id: 12, label: 'Every 12 hours' },
+        { id: 24, label: 'Every 24 hours' }, { id: 0, label: 'Manual Only' }
+      ].map(o => ({ ...o, active: o.id === syncHrs }));
+      UI.openPopover(e.currentTarget, opts, (p) => {
+        Store.mutate(`Section sync cycle set to ${SectionSync.formatCycleLabel(p.id)}`, 'section', (st) => {
+          st.section.syncIntervalHours = p.id;
+        });
+        this.open();
+      });
+    };
+
+    el.querySelector('#btnOpenHistory').onclick = () => ChangeHistoryView.open();
+
+    const enterDum = el.querySelector('#btnEnterDummy');
+    if (enterDum) enterDum.onclick = () => {
+      Store.enterDummyMode();
+      this.open();
+      UI.toast('Loaded Dummy Account Records (real data safely backed up)', false);
+    };
+    const rstDum = el.querySelector('#btnResetDummy');
+    if (rstDum) rstDum.onclick = () => { Store.resetDummyMode(); this.open(); UI.toast('Reset dummy records', false); };
+    const exitDum = el.querySelector('#btnExitDummy');
+    if (exitDum) exitDum.onclick = () => { Store.exitDummyMode(); this.open(); UI.toast('Restored your real data', false); };
+
+    el.querySelectorAll('[data-dummy-acc]').forEach(b => {
+      b.onclick = () => {
+        const acc = dummyAccounts.find(a => a.id === b.dataset.dummyAcc);
+        if (!acc) return;
+        Store.state.section.currentUserId = acc.id;
+        Store.state.section.activeRole = acc.role;
+        Store.state.section.beadleCourseId = acc.beadleCourseId;
+        Store.invalidateAll(); Store.persist();
+        UI.renderActiveTab();
+        this.open();
+        UI.toast(`Switched dummy account: ${acc.name}`, false);
+      };
+    });
 
     el.querySelector('#btnCheckOta').onclick = async () => {
       const repo = DEFAULT_OTA_REPO;
@@ -151,10 +287,7 @@ const SettingsHub = {
           for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); }
           return 0;
         };
-        if (!latest || cmp(latest, APP_VERSION) <= 0) {
-          statusEl.textContent = `Up to date (v${APP_VERSION}).`;
-          return;
-        }
+        if (!latest || cmp(latest, APP_VERSION) <= 0) { statusEl.textContent = `Up to date (v${APP_VERSION}).`; return; }
         if (!res.apkUrl) { statusEl.textContent = `Found v${latest}, but no APK asset attached.`; return; }
         statusEl.textContent = `Downloading v${latest}...`;
         const pWrap = el.querySelector('#otaProgWrap');
@@ -181,17 +314,9 @@ const SettingsHub = {
       const sharePlugin = window.Capacitor?.Plugins?.Share;
       if (fsPlugin) {
         try {
-          const saved = await fsPlugin.writeFile({
-            path: `Cenisco/${fileName}`,
-            data: json,
-            directory: 'DOCUMENTS',
-            encoding: 'utf8',
-            recursive: true
-          });
+          const saved = await fsPlugin.writeFile({ path: `Cenisco/${fileName}`, data: json, directory: 'DOCUMENTS', encoding: 'utf8', recursive: true });
           UI.toast(`Saved to Documents/Cenisco/${fileName}`, false);
-          if (sharePlugin && saved?.uri) {
-            sharePlugin.share({ title: 'Cenisco Backup', url: saved.uri }).catch(() => {});
-          }
+          if (sharePlugin && saved?.uri) sharePlugin.share({ title: 'Cenisco Backup', url: saved.uri }).catch(() => {});
           return;
         } catch {}
       }
@@ -212,24 +337,25 @@ const SettingsHub = {
         } catch (err) { UI.toast(err.message || 'Invalid JSON', false); }
       };
     };
-
-    el.querySelectorAll('[data-rev-idx]').forEach(b => {
-      b.onclick = () => {
-        const entry = Store.state.changeHistory[Number(b.dataset.revIdx)];
-        if (entry?.snapshot) { Store.revertToSnapshot(entry.snapshot, entry.summary); }
-      };
-    });
   }
 };
 
-// Push-Slide Sidebar Drawer — Sized & Structured to Match Reference Screenshot
-let drawerPrefsOpen = false;
+// Push-Slide Sidebar Drawer — Shortcuts (New Task / New Schedule / New Grade) + Expandable Sections (Chevrons ONLY on expandable groups)
+const drawerGroups = {
+  views: true,
+  tools: false,
+  section: true,
+  courses: true,
+  settings: false
+};
+
 Modules.drawerRenderer = (container) => {
   const sem = Store.activeSemester();
   const gwa = AcademicMath.computeSemesterGwa(Store.state.activeSemesterId);
   const pendingCount = Store.scoped('tasks').filter(t => !t.completed).length;
   const pendingFixes = Store.scoped('suggestions').filter(s => s.status === 'pending').length;
   const courses = Store.scoped('courses');
+  const sec = Store.state.section;
 
   container.innerHTML = `
     <div class="drawer-title">Quick Access</div>
@@ -239,139 +365,188 @@ Modules.drawerRenderer = (container) => {
       <div style="position:relative;z-index:1">
         <div class="drawer-summary-kicker">${escHtml(sem?.name || 'CURRENT TERM')}</div>
         <div class="drawer-summary-val">${gwa.gwa ? `GWA ${gwa.gwa}` : `${pendingCount} Pending`}</div>
-        <div class="drawer-summary-sub">${escHtml(Store.state.section.joined ? `${Store.state.section.name} · ${courses.length} Courses` : `${courses.length} Courses · ${gwa.totalUnits} Units`)}</div>
+        <div class="drawer-summary-sub">${escHtml(sec.joined ? `${sec.name} · ${courses.length} Courses` : `${courses.length} Courses · ${gwa.totalUnits} Units`)}</div>
       </div>
     </button>
 
     <div class="drawer-subhead">Your shortcuts</div>
     <div class="drawer-shortcuts">
-      <button class="drawer-tile" id="drFocus" type="button">
-        <span class="ic" style="color:var(--teal-text)">${iconSvg('timer', 22)}</span>
-        <span>Focus</span>
+      <button class="drawer-tile" id="drNewTask" type="button">
+        <span class="ic" style="color:var(--teal-text)">${iconSvg('tasks', 22)}</span>
+        <span>New Task</span>
       </button>
-      <button class="drawer-tile" id="drImport" type="button">
-        <span class="ic" style="color:var(--orange)">${iconSvg('camera', 22)}</span>
-        <span>Import</span>
+      <button class="drawer-tile" id="drNewSched" type="button">
+        <span class="ic" style="color:var(--orange)">${iconSvg('calendar', 22)}</span>
+        <span>New Schedule</span>
       </button>
-      <button class="drawer-tile" id="drPaste" type="button">
-        <span class="ic" style="color:var(--cyan)">${iconSvg('paste', 22)}</span>
-        <span>Smart Paste</span>
+      <button class="drawer-tile" id="drNewGrade" type="button">
+        <span class="ic" style="color:var(--cyan)">${iconSvg('award', 22)}</span>
+        <span>New Grade</span>
       </button>
     </div>
 
-    <button class="drawer-row" id="drSection" type="button">
-      <span class="row-gap">${iconSvg('users', 20)}<span>Section &amp; Roster</span></span>
-      ${pendingFixes ? `<span class="badge amber">${pendingFixes}</span>` : `<span class="badge">${Store.state.section.joined ? escHtml(Store.state.section.name) : 'Host'}</span>`}
+    <button class="drawer-group-btn" data-dg="views" type="button">
+      <span class="row-gap">${iconSvg('layers', 20)}<span>Tabs &amp; Views</span></span>
+      ${iconSvg(drawerGroups.views ? 'chevronDown' : 'chevronRight', 16)}
     </button>
-    <button class="drawer-row" id="drGroups" type="button">
-      <span class="row-gap">${iconSvg('shuffle', 20)}<span>Groupings</span></span>
-      <span class="badge">${Store.scoped('groupingRuns').length}</span>
-    </button>
+    ${drawerGroups.views ? `
+      <div class="drawer-indent">
+        <button class="drawer-row" data-dr-tab="0" type="button"><span class="row-gap">${iconSvg('home', 18)}<span>Dashboard</span></span></button>
+        <button class="drawer-row" data-dr-tab="1" type="button"><span class="row-gap">${iconSvg('calendar', 18)}<span>Schedule</span></span></button>
+        <button class="drawer-row" data-dr-tab="2" type="button"><span class="row-gap">${iconSvg('tasks', 18)}<span>Tasks</span></span><span class="badge">${pendingCount}</span></button>
+        <button class="drawer-row" data-dr-tab="3" type="button"><span class="row-gap">${iconSvg('courses', 18)}<span>Courses</span></span><span class="badge">${courses.length}</span></button>
+        <button class="drawer-row" id="drPerf" type="button"><span class="row-gap">${iconSvg('chart', 18)}<span>Performance &amp; Grades</span></span></button>
+      </div>
+    ` : ''}
 
-    <div class="drawer-section-label">COURSES (${courses.length})</div>
-    ${courses.length ? courses.map(c => {
-      const st = AcademicMath.computeCourseStanding(c);
-      return `<button class="drawer-row" data-dr-crs="${c.id}" type="button" style="padding:11px 10px">
-        <span class="row-gap" style="min-width:0">
-          <span class="dot" style="width:10px;height:10px;background:${escHtml(c.accentColor)}"></span>
-          <span class="truncate" style="font-size:15.5px">${escHtml(c.code)}</span>
-        </span>
-        <span class="muted" style="font-size:13.5px;font-weight:700;color:var(--text)">${st && st.phGrade != null ? st.phGrade.toFixed(2) : '—'}</span>
-      </button>`;
-    }).join('') : '<div class="muted" style="padding:6px 10px;font-size:13.5px">No courses enrolled yet</div>'}
+    <button class="drawer-group-btn" data-dg="section" type="button">
+      <span class="row-gap">${iconSvg('users', 20)}<span>Section</span></span>
+      <span class="row-gap">
+        ${pendingFixes ? `<span class="badge amber">${pendingFixes}</span>` : (sec.joined ? `<span class="badge teal">${escHtml(sec.name)}</span>` : '')}
+        ${iconSvg(drawerGroups.section ? 'chevronDown' : 'chevronRight', 16)}
+      </span>
+    </button>
+    ${drawerGroups.section ? `
+      <div class="drawer-indent">
+        <button class="drawer-row" id="drSection" type="button"><span class="row-gap">${iconSvg('users', 18)}<span>Section &amp; Roster</span></span></button>
+        <button class="drawer-row" id="drSecHist" type="button"><span class="row-gap">${iconSvg('history', 18)}<span>Section History</span></span></button>
+        <button class="drawer-row" id="drGroups" type="button"><span class="row-gap">${iconSvg('shuffle', 18)}<span>Groupings</span></span><span class="badge">${Store.scoped('groupingRuns').length}</span></button>
+      </div>
+    ` : ''}
+
+    <button class="drawer-group-btn" data-dg="tools" type="button">
+      <span class="row-gap">${iconSvg('paste', 20)}<span>Academic Tools</span></span>
+      ${iconSvg(drawerGroups.tools ? 'chevronDown' : 'chevronRight', 16)}
+    </button>
+    ${drawerGroups.tools ? `
+      <div class="drawer-indent">
+        <button class="drawer-row" id="drFocus" type="button"><span class="row-gap">${iconSvg('timer', 18)}<span>Focus Timer</span></span></button>
+        <button class="drawer-row" id="drPaste" type="button"><span class="row-gap">${iconSvg('paste', 18)}<span>Smart Paste</span></span></button>
+        <button class="drawer-row" id="drImport" type="button"><span class="row-gap">${iconSvg('camera', 18)}<span>Import Schedule</span></span></button>
+        <button class="drawer-row" id="drSync" type="button"><span class="row-gap">${iconSvg('sync', 18)}<span>External Sync (.ics)</span></span></button>
+        <button class="drawer-row" id="drSemesters" type="button"><span class="row-gap">${iconSvg('archive', 18)}<span>Manage Semesters</span></span></button>
+      </div>
+    ` : ''}
+
+    <button class="drawer-group-btn" data-dg="courses" type="button">
+      <span class="row-gap">${iconSvg('courses', 20)}<span>Courses (${courses.length})</span></span>
+      ${iconSvg(drawerGroups.courses ? 'chevronDown' : 'chevronRight', 16)}
+    </button>
+    ${drawerGroups.courses ? `
+      <div class="drawer-indent">
+        ${courses.length ? courses.map(c => {
+          const st = AcademicMath.computeCourseStanding(c);
+          return `<button class="drawer-row" data-dr-crs="${c.id}" type="button">
+            <span class="row-gap" style="min-width:0">
+              <span class="dot" style="width:10px;height:10px;background:${escHtml(c.accentColor)}"></span>
+              <span class="truncate">${escHtml(c.code)}</span>
+            </span>
+            <span class="muted" style="font-size:13.5px;font-weight:700;color:var(--text)">${st && st.phGrade != null ? st.phGrade.toFixed(2) : '—'}</span>
+          </button>`;
+        }).join('') : '<div class="muted" style="padding:8px 10px;font-size:13.5px">No courses enrolled yet</div>'}
+      </div>
+    ` : ''}
 
     <div class="drawer-divider"></div>
 
-    <button class="drawer-row" id="drSync" type="button">
-      <span class="row-gap">${iconSvg('sync', 20)}<span>External Sync (.ics)</span></span>
-    </button>
-    <button class="drawer-row" id="drSemesters" type="button">
-      <span class="row-gap">${iconSvg('archive', 20)}<span>Manage Semesters</span></span>
-    </button>
-    <button class="drawer-row" id="drPrefToggle" type="button">
+    <button class="drawer-group-btn" data-dg="settings" type="button">
       <span class="row-gap">${iconSvg('sliders', 20)}<span>Settings &amp; tools</span></span>
-      ${iconSvg(drawerPrefsOpen ? 'chevronDown' : 'chevronRight', 16)}
+      ${iconSvg(drawerGroups.settings ? 'chevronDown' : 'chevronRight', 16)}
     </button>
-    ${drawerPrefsOpen ? `
+    ${drawerGroups.settings ? `
       <div class="drawer-indent">
-        <button class="drawer-row" id="drTheme" type="button">
-          <span>Theme</span>
-          <span class="badge">${AppMeta.theme}</span>
-        </button>
-        <button class="drawer-row" id="drSettings" type="button">
-          <span>Settings, Updates &amp; Backup</span>
-        </button>
+        <button class="drawer-row" id="drTheme" type="button"><span>Theme</span><span class="badge">${AppMeta.theme}</span></button>
+        <button class="drawer-row" id="drChHist" type="button"><span class="row-gap">${iconSvg('history', 18)}<span>Change History</span></span></button>
+        <button class="drawer-row" id="drSettings" type="button"><span class="row-gap">${iconSvg('sliders', 18)}<span>Settings, Sync &amp; Backup</span></span></button>
       </div>
     ` : ''}
   `;
 
   container.querySelector('#drTopCard').onclick = () => { UI.setDrawer(false); UI.switchTab(0); };
-  container.querySelector('#drFocus').onclick = () => FocusTimer.open();
-  container.querySelector('#drImport').onclick = () => ScheduleImporter.open();
-  container.querySelector('#drPaste').onclick = () => SyncHub.open('paste');
-  container.querySelector('#drGroups').onclick = () => GroupingsTool.open();
-  container.querySelector('#drSection').onclick = () => SectionHub.open();
-  container.querySelector('#drSync').onclick = () => SyncHub.open('hub');
-  container.querySelector('#drSemesters').onclick = () => SemesterManager.open();
+  container.querySelector('#drNewTask').onclick = () => { UI.setDrawer(false); TasksView.openForm(null); };
+  container.querySelector('#drNewSched').onclick = () => { UI.setDrawer(false); ScheduleView.openSessionForm(null); };
+  container.querySelector('#drNewGrade').onclick = () => { UI.setDrawer(false); CoursesView.openQuickGrade(); };
+
+  container.querySelectorAll('[data-dg]').forEach(b => {
+    b.onclick = () => { drawerGroups[b.dataset.dg] = !drawerGroups[b.dataset.dg]; UI.syncDrawer(true); };
+  });
+  container.querySelectorAll('[data-dr-tab]').forEach(b => {
+    b.onclick = () => { UI.setDrawer(false); UI.switchTab(Number(b.dataset.drTab)); };
+  });
+  const bind = (id, fn) => { const x = container.querySelector(id); if (x) x.onclick = fn; };
+  bind('#drPerf', () => CoursesView.openPerformanceView());
+  bind('#drSection', () => SectionHub.open());
+  bind('#drSecHist', () => SectionHub.openSectionHistory());
+  bind('#drGroups', () => GroupingsTool.open());
+  bind('#drFocus', () => FocusTimer.open());
+  bind('#drPaste', () => SyncHub.open('paste'));
+  bind('#drImport', () => ScheduleImporter.open());
+  bind('#drSync', () => SyncHub.open('hub'));
+  bind('#drSemesters', () => SemesterManager.open());
+  bind('#drChHist', () => ChangeHistoryView.open());
+  bind('#drTheme', () => { UI.applyTheme(AppMeta.theme === 'dark' ? 'light' : 'dark'); UI.syncDrawer(true); });
+  bind('#drSettings', () => SettingsHub.open());
   container.querySelectorAll('[data-dr-crs]').forEach(b => {
     b.onclick = () => { UI.setDrawer(false); CoursesView.openCourseDetail(b.dataset.drCrs); };
   });
-  container.querySelector('#drPrefToggle').onclick = () => { drawerPrefsOpen = !drawerPrefsOpen; UI.syncDrawer(true); };
-  const drTheme = container.querySelector('#drTheme');
-  if (drTheme) drTheme.onclick = () => {
-    UI.applyTheme(AppMeta.theme === 'dark' ? 'light' : 'dark');
-    UI.syncDrawer(true);
-  };
-  const drSet = container.querySelector('#drSettings');
-  if (drSet) drSet.onclick = () => SettingsHub.open();
 };
 
+// Manual-First Quick Add ('+') Sheet
 Modules.onQuickAdd = () => {
   if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
   const body = UI.openSheet('Quick Add', `
     <div class="qa-grid">
       <button class="qa-tile" id="qaTask" type="button">
         <span class="qa-icon" style="background:var(--teal-soft);color:var(--teal-text)">${iconSvg('tasks', 20)}</span>
-        <div><strong style="display:block;font-size:13.5px">New Task</strong><span class="muted-xs">Activity or project</span></div>
+        <div><strong style="display:block;font-size:13.5px">New Task</strong><span class="muted-xs">Activity or deadline</span></div>
       </button>
-      <button class="qa-tile" id="qaPaste" type="button">
-        <span class="qa-icon" style="background:rgba(6,182,212,0.16);color:var(--cyan)">${iconSvg('paste', 20)}</span>
-        <div><strong style="display:block;font-size:13.5px">Smart Paste</strong><span class="muted-xs">Single or multi-task</span></div>
-      </button>
-      <button class="qa-tile" id="qaImport" type="button">
-        <span class="qa-icon" style="background:rgba(249,115,22,0.16);color:var(--orange)">${iconSvg('camera', 20)}</span>
-        <div><strong style="display:block;font-size:13.5px">Import Schedule</strong><span class="muted-xs">Photo, file, or text</span></div>
+      <button class="qa-tile" id="qaClass" type="button">
+        <span class="qa-icon" style="background:rgba(249,115,22,0.16);color:var(--orange)">${iconSvg('calendar', 20)}</span>
+        <div><strong style="display:block;font-size:13.5px">New Schedule</strong><span class="muted-xs">Multi-day time slots</span></div>
       </button>
       <button class="qa-tile" id="qaCourse" type="button">
         <span class="qa-icon" style="background:rgba(168,85,247,0.16);color:var(--purple)">${iconSvg('courses', 20)}</span>
         <div><strong style="display:block;font-size:13.5px">New Course</strong><span class="muted-xs">Subject &amp; criteria %</span></div>
       </button>
+      <button class="qa-tile" id="qaGrade" type="button">
+        <span class="qa-icon" style="background:rgba(6,182,212,0.16);color:var(--cyan)">${iconSvg('award', 20)}</span>
+        <div><strong style="display:block;font-size:13.5px">New Grade</strong><span class="muted-xs">Log a score fast</span></div>
+      </button>
     </div>
-    <button class="btn-ghost" id="qaClass" style="width:100%;margin-top:10px" type="button">${iconSvg('calendar', 15)} Add Single Class Session</button>
+    <button class="btn-ghost" id="qaPaste" style="width:100%;margin-top:10px" type="button">${iconSvg('paste', 15)} Smart Paste Multiple Tasks</button>
   `);
   body.querySelector('#qaTask').onclick = () => { UI.closeSheet(); TasksView.openForm(null); };
-  body.querySelector('#qaPaste').onclick = () => { UI.closeSheet(); SyncHub.open('paste'); };
-  body.querySelector('#qaImport').onclick = () => { UI.closeSheet(); ScheduleImporter.open(); };
-  body.querySelector('#qaCourse').onclick = () => { UI.closeSheet(); CoursesView.openCourseForm(null); };
   body.querySelector('#qaClass').onclick = () => { UI.closeSheet(); ScheduleView.openSessionForm(null); };
+  body.querySelector('#qaCourse').onclick = () => { UI.closeSheet(); CoursesView.openCourseForm(null); };
+  body.querySelector('#qaGrade').onclick = () => { UI.closeSheet(); CoursesView.openQuickGrade(); };
+  body.querySelector('#qaPaste').onclick = () => { UI.closeSheet(); SyncHub.open('paste'); };
 };
 
 Modules.openFocusTimer = () => FocusTimer.open();
 Modules.openSettingsHub = () => SettingsHub.open();
+Modules.openChangeHistory = () => ChangeHistoryView.open();
 
 let lastPhtDay = getPhtParts().isoDate;
-function checkPhtRollover() {
+function checkBackgroundLoops() {
   const nowDay = getPhtParts().isoDate;
   if (nowDay !== lastPhtDay) {
     lastPhtDay = nowDay;
     Store.invalidateAll();
     UI.renderActiveTab();
   }
+  if (typeof SectionSync !== 'undefined' && SectionSync.isDue()) {
+    SectionSync.syncNow({ force: false, silent: true });
+  }
 }
 
-window.addEventListener('focus', checkPhtRollover);
-window.addEventListener('pageshow', checkPhtRollover);
-setInterval(checkPhtRollover, 60000);
+window.addEventListener('focus', checkBackgroundLoops);
+window.addEventListener('pageshow', checkBackgroundLoops);
+setInterval(checkBackgroundLoops, 60000);
 
 Store.load();
 UI.init();
+setTimeout(() => {
+  if (typeof SectionSync !== 'undefined' && SectionSync.isDue()) {
+    SectionSync.syncNow({ force: false, silent: true });
+  }
+}, 400);

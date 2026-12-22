@@ -1,7 +1,7 @@
 const TasksView = {
-  filterStatus: 'pending', // 'pending' | 'done' | 'all'
+  filterStatus: 'pending',
   filterCourse: 'all',
-  sortBy: 'priority', // 'priority' | 'due'
+  sortBy: 'priority',
   query: '',
 
   render(pane) {
@@ -61,7 +61,6 @@ const TasksView = {
         const doneSubs = subs.filter(s => s.done).length;
         const hasIm = Boolean(t.imTitle || t.imUrl || t.imNotes);
         const auditCount = audits.filter(a => a.entityType === 'task' && a.entityId === t.id).length;
-        const canEdit = typeof RBAC === 'undefined' || t.scope !== 'section' || RBAC.can('editCourse', t.courseId);
 
         return `<div class="card" style="padding:12px;margin-bottom:9px">
           <div class="row-gap" style="align-items:flex-start">
@@ -69,26 +68,26 @@ const TasksView = {
             <div style="flex:1;min-width:0">
               <div class="row-between">
                 <button class="truncate ${t.completed ? 'strike' : ''}" data-tedit="${t.id}" type="button" style="font-weight:700;font-size:13.5px;text-align:left">${escHtml(t.title)}</button>
-                ${t.lockedByProf ? `<span class="ic" style="color:var(--amber)" title="Locked by Professor">${iconSvg('lock', 13)}</span>` : ''}
+                ${t.localLocked ? `<span class="badge amber" title="Unsynced local override">${iconSvg('lock', 10)} Local</span>` : (t.lockedByProf ? `<span class="ic" style="color:var(--amber)" title="Official Prof Task">${iconSvg('shield', 13)}</span>` : '')}
               </div>
               <div class="row-gap" style="margin-top:5px;flex-wrap:wrap">
                 ${c ? `<span class="row-gap muted-xs"><span class="dot" style="background:${escHtml(c.accentColor)}"></span>${escHtml(c.code)}</span>` : '<span class="muted-xs">General</span>'}
                 <span class="badge">${escHtml(t.activityType || 'Assignment')}</span>
-                ${t.source && t.source !== 'manual' ? `<span class="badge purple">${escHtml(t.source.toUpperCase())}</span>` : ''}
+                ${t.masterId ? `<span class="badge ${t.localLocked ? 'amber' : 'teal'}">${t.localLocked ? 'Unsynced' : 'Section'}</span>` : (t.source && t.source !== 'manual' ? `<span class="badge purple">${escHtml(t.source.toUpperCase())}</span>` : '')}
                 ${t.dueAt ? `<span class="muted-xs">Due ${DateUtil.formatShort(t.dueAt.slice(0, 10))}</span>` : ''}
               </div>
 
               ${subs.length > 0 ? `
                 <div class="prog-track"><div class="prog-fill" style="width:${Math.round((doneSubs / subs.length) * 100)}%"></div></div>
-                <div class="muted-xs" style="margin-top:3px">${doneSubs}/${subs.length} subtasks done</div>
+                <div class="muted-xs" style="margin-top:3px">${doneSubs}/${subs.length} personal subtasks done</div>
               ` : ''}
 
               <div class="row-gap" style="margin-top:8px;flex-wrap:wrap">
                 ${hasIm ? `<button class="badge cyan" data-tim="${t.id}" type="button">${iconSvg('file', 11)} IM</button>` : ''}
                 ${auditCount > 0 ? `<button class="badge amber" data-taudit="${t.id}" type="button">${iconSvg('history', 11)} Updated (${auditCount})</button>` : ''}
-                ${!canEdit && t.scope === 'section'
-                  ? `<button class="badge" data-tsuggest="${t.id}" type="button">${iconSvg('alert', 11)} Suggest Fix</button>`
-                  : `<button class="badge" data-tedit="${t.id}" type="button">${iconSvg('edit', 11)} Edit</button>`}
+                <button class="badge" data-tedit="${t.id}" type="button">${iconSvg('edit', 11)} Edit</button>
+                ${t.masterId && t.localLocked ? `<button class="badge teal" data-tresync="${t.id}" type="button">${iconSvg('sync', 11)} Re-Sync</button>` : ''}
+                ${t.masterId && !RBAC.can('editCourse', t.courseId) ? `<button class="badge" data-tsuggest="${t.id}" type="button">${iconSvg('alert', 11)} Suggest Fix</button>` : ''}
                 ${t.activityType === 'Project' && RBAC.can('groupings', t.courseId)
                   ? `<button class="badge" data-tgroup="${t.id}" type="button">${iconSvg('shuffle', 11)} Groupings</button>` : ''}
               </div>
@@ -98,8 +97,7 @@ const TasksView = {
       }).join('') : `<div class="card muted">No ${this.filterStatus === 'all' ? '' : this.filterStatus + ' '}tasks found for this semester.</div>`}
     `;
 
-    const searchInp = pane.querySelector('#taskSearch');
-    searchInp.oninput = (e) => { this.query = e.target.value; this.render(pane); };
+    pane.querySelector('#taskSearch').oninput = (e) => { this.query = e.target.value; this.render(pane); };
     const newBtn = pane.querySelector('#btnNewTaskTop');
     if (newBtn) newBtn.onclick = () => this.openForm(null);
 
@@ -125,6 +123,9 @@ const TasksView = {
     });
     pane.querySelectorAll('[data-tim]').forEach(b => { b.onclick = () => this.openQuickImViewer(b.dataset.tim); });
     pane.querySelectorAll('[data-taudit]').forEach(b => { b.onclick = () => Modules.openAuditForEntity && Modules.openAuditForEntity('task', b.dataset.taudit); });
+    pane.querySelectorAll('[data-tresync]').forEach(b => {
+      b.onclick = () => { if (typeof SectionSync !== 'undefined') SectionSync.resyncSingleItem('tasks', b.dataset.tresync); };
+    });
     pane.querySelectorAll('[data-tgroup]').forEach(b => {
       b.onclick = () => {
         const t = Store.state.tasks.find(x => x.id === b.dataset.tgroup);
@@ -140,10 +141,7 @@ const TasksView = {
     pane.querySelectorAll('[data-tedit]').forEach(b => {
       b.onclick = () => {
         const t = Store.state.tasks.find(x => x.id === b.dataset.tedit);
-        if (!t) return;
-        const canEdit = typeof RBAC === 'undefined' || t.scope !== 'section' || RBAC.can('editCourse', t.courseId);
-        if (!canEdit) return Modules.openSuggestCorrection && Modules.openSuggestCorrection('task', t.id, t.courseId, t.title);
-        this.openForm(t);
+        if (t) this.openForm(t);
       };
     });
   },
@@ -166,7 +164,6 @@ const TasksView = {
     const courses = Store.scoped('courses');
     let courseId = existing?.courseId || (courses[0]?.id || '');
     let actType = existing?.activityType || 'Assignment';
-    let scope = existing?.scope || (Store.state.section.joined && RBAC.can('editCourse', courseId) ? 'section' : 'personal');
     let subtasks = Array.isArray(existing?.subtasks) ? JSON.parse(JSON.stringify(existing.subtasks)) : [];
     const dueVal = existing?.dueAt ? existing.dueAt.slice(0, 16) : '';
 
@@ -177,6 +174,14 @@ const TasksView = {
         ${isEdit ? `<button class="icon-btn" id="btnDelTask" type="button" aria-label="Delete" style="color:var(--red)">${iconSvg('trash', 16)}</button>` : '<div style="width:36px"></div>'}
       </div>
       <div class="sub-body">
+        ${isEdit && existing.masterId ? `
+          <div class="card" style="padding:10px 12px;border-color:${existing.localLocked ? 'rgba(245,158,11,0.4)' : 'var(--teal-border)'};font-size:12px">
+            ${existing.localLocked
+              ? '<strong>Unsynced &amp; Locked Locally:</strong> Your edits stay unchanged on future section sync cycles.'
+              : '<strong>Synced from Section:</strong> Adding personal subtasks keeps sync active; editing title, deadline, or IM locks this task locally without affecting classmates.'}
+          </div>
+        ` : ''}
+
         <div class="field"><label>Title</label><input class="input" id="tfTitle" value="${escHtml(existing?.title || '')}" placeholder="e.g., Lab 3 Binary Search Trees" /></div>
 
         <div class="grid-2">
@@ -190,22 +195,12 @@ const TasksView = {
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="field"><label>Due Date & Time</label><input class="input" id="tfDue" type="datetime-local" value="${escHtml(dueVal)}" /></div>
-          <div class="field">
-            <label>Visibility Scope</label>
-            <button class="cselect-trigger" id="tfScope" type="button"><span id="tfScopeLbl">${scope === 'section' ? 'Shared Section' : 'Personal'}</span>${iconSvg('chevronDown', 15)}</button>
-          </div>
-        </div>
+        <div class="field"><label>Due Date &amp; Time</label><input class="input" id="tfDue" type="datetime-local" value="${escHtml(dueVal)}" /></div>
 
-        ${isEdit && existing.scope === 'section' ? `
-          <div class="field"><label>Reason for Edit (Logged to Audit Trail)</label><input class="input" id="tfReason" placeholder="e.g., Prof extended deadline" /></div>
-        ` : ''}
-
-        <div class="section-head" style="margin-top:8px"><span class="section-title">Subtasks (Drives Progress Bar)</span></div>
+        <div class="section-head" style="margin-top:8px"><span class="section-title">Personal Subtasks (Your Progress Only)</span></div>
         <div class="card" style="padding:11px">
           <div class="input-wrap" style="margin-bottom:8px">
-            <input class="input" id="tfSubInput" placeholder="Add milestone step..." style="min-height:38px" />
+            <input class="input" id="tfSubInput" placeholder="Add personal step..." style="min-height:38px" />
             <button class="icon-btn" id="btnAddSub" type="button" aria-label="Add subtask">${iconSvg('plus', 16)}</button>
           </div>
           <div id="tfSubList"></div>
@@ -259,17 +254,16 @@ const TasksView = {
         actType = p.id; el.querySelector('#tfTypeLbl').textContent = p.label;
       });
     };
-    el.querySelector('#tfScope').onclick = (e) => {
-      const canSec = Store.state.section.joined && RBAC.can('editCourse', courseId);
-      const opts = [{ id: 'personal', label: 'Personal', active: scope === 'personal' }];
-      if (canSec) opts.push({ id: 'section', label: 'Shared Section', active: scope === 'section' });
-      UI.openPopover(e.currentTarget, opts, (p) => { scope = p.id; el.querySelector('#tfScopeLbl').textContent = p.label; });
-    };
 
     const delBtn = el.querySelector('#btnDelTask');
     if (delBtn) {
       delBtn.onclick = () => {
-        Store.mutate(`Deleted ${existing.title}`, 'tasks', (st) => { st.tasks = st.tasks.filter(x => x.id !== existing.id); });
+        Store.mutate(existing.masterId ? `Removed ${existing.title} locally (locked)` : `Deleted ${existing.title}`, 'tasks', (st) => {
+          if (existing.masterId && !st.section.deletedMasterIds.tasks.includes(existing.masterId)) {
+            st.section.deletedMasterIds.tasks.push(existing.masterId);
+          }
+          st.tasks = st.tasks.filter(x => x.id !== existing.id);
+        });
         UI.closeEntryModal();
       };
     }
@@ -282,50 +276,36 @@ const TasksView = {
       const imTitle = el.querySelector('#tfImTitle').value.trim();
       const imUrl = el.querySelector('#tfImUrl').value.trim();
       const imNotes = el.querySelector('#tfImNotes').value.trim();
-      const reason = el.querySelector('#tfReason')?.value.trim() || '';
 
-      const commit = () => {
-        Store.mutate(isEdit ? `Updated ${title}` : `Added ${title}`, 'tasks', (st) => {
+      const coreEdited = isEdit && Boolean(existing.masterId) && (
+        existing.title !== title ||
+        (existing.courseId || '') !== (courseId || '') ||
+        (existing.activityType || 'Assignment') !== actType ||
+        (existing.dueAt || '') !== dueAt ||
+        (existing.imTitle || '') !== imTitle ||
+        (existing.imUrl || '') !== imUrl ||
+        (existing.imNotes || '') !== imNotes
+      );
+
+      Store.mutate(
+        coreEdited ? `Saved ${title} (unsynced & locked)` : (isEdit ? `Updated ${title}` : `Added ${title}`),
+        'tasks',
+        (st) => {
           if (isEdit) {
             const t = st.tasks.find(x => x.id === existing.id);
             if (!t) return;
-            if (t.scope === 'section' && t.dueAt !== dueAt) {
-              st.auditLogs.unshift({
-                id: uid('aud'), semesterId: st.activeSemesterId, courseId: t.courseId,
-                entityType: 'task', entityId: t.id, title, field: 'dueAt',
-                before: t.dueAt ? DateUtil.formatShort(t.dueAt.slice(0, 10)) : 'None',
-                after: dueAt ? DateUtil.formatShort(dueAt.slice(0, 10)) : 'None',
-                actorName: RBAC.currentActorName(), actorRole: RBAC.currentRoleLabel(),
-                reason: reason || 'Updated deadline', timestamp: new Date().toISOString()
-              });
-            }
-            Object.assign(t, { title, courseId, activityType: actType, scope, dueAt, imTitle, imUrl, imNotes, subtasks });
+            Object.assign(t, { title, courseId, activityType: actType, dueAt, imTitle, imUrl, imNotes, subtasks });
+            if (coreEdited) t.localLocked = true;
           } else {
             st.tasks.push({
-              id: uid('tsk'), semesterId: st.activeSemesterId, courseId, scope, title,
-              activityType: actType, dueAt, completed: false,
-              source: scope === 'section' ? 'section' : 'manual',
-              lockedByProf: Store.state.section.activeRole === 'professor' && scope === 'section',
-              imTitle, imUrl, imNotes, subtasks
+              id: uid('tsk'), semesterId: st.activeSemesterId, courseId, scope: 'personal',
+              title, activityType: actType, dueAt, completed: false, source: 'manual',
+              lockedByProf: false, localLocked: false, imTitle, imUrl, imNotes, subtasks
             });
           }
-        });
-        UI.closeEntryModal();
-      };
-
-      if (isEdit && existing.lockedByProf && Store.state.section.activeRole !== 'professor') {
-        const body = UI.openSheet('Professor-Locked Task', `
-          <p class="muted" style="margin-top:0">This task was locked by a verified professor. Overriding it will flag your change in the Section Audit Log.</p>
-          <div class="grid-2">
-            <button class="btn-ghost" id="btnCancelLock" type="button">Cancel</button>
-            <button class="btn-danger" id="btnOverrideLock" type="button">Override & Log</button>
-          </div>
-        `);
-        body.querySelector('#btnCancelLock').onclick = () => UI.closeSheet();
-        body.querySelector('#btnOverrideLock').onclick = () => { UI.closeSheet(); commit(); };
-      } else {
-        commit();
-      }
+        }
+      );
+      UI.closeEntryModal();
     };
   }
 };
