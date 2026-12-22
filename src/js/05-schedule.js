@@ -36,6 +36,64 @@ const ScheduleEngine = {
     }
 
     return results.sort((a, b) => DateUtil.toMinutes(a.startTime) - DateUtil.toMinutes(b.startTime));
+  },
+
+  // Merge contiguous back-to-back sessions of the same course (or identical meal/free block) where endTime === next.startTime
+  mergeAdjacent(list) {
+    const sorted = [...(list || [])].sort((a, b) => DateUtil.toMinutes(a.startTime) - DateUtil.toMinutes(b.startTime));
+    const merged = [];
+    for (const item of sorted) {
+      const prev = merged[merged.length - 1];
+      const bPrev = prev ? (prev.blockType || 'class') : null;
+      const bCur = item.blockType || 'class';
+      const sameIdentity = prev && bPrev === bCur && (
+        bCur === 'class'
+          ? (prev.courseId && prev.courseId === item.courseId)
+          : ((prev.customLabel || '').trim().toLowerCase() === (item.customLabel || '').trim().toLowerCase())
+      );
+      const isBackToBack = prev && DateUtil.toMinutes(prev.endTime) === DateUtil.toMinutes(item.startTime);
+      const compatibleStatus = prev && (prev.status || 'regular') !== 'cancelled' && (item.status || 'regular') !== 'cancelled';
+
+      if (sameIdentity && isBackToBack && compatibleStatus) {
+        prev.endTime = item.endTime;
+        if (!prev.locationOrUrl && item.locationOrUrl) prev.locationOrUrl = item.locationOrUrl;
+        if (!prev.mergedIds) prev.mergedIds = [prev.sessionId || prev.id];
+        prev.mergedIds.push(item.sessionId || item.id);
+      } else {
+        merged.push({ ...item });
+      }
+    }
+    return merged;
+  },
+
+  blockMeta(occ, courseById) {
+    const bType = occ.blockType || 'class';
+    if (bType === 'meal') {
+      return {
+        bType: 'meal',
+        title: occ.customLabel || 'Meal Break',
+        code: 'Meal',
+        color: '#f59e0b',
+        sub: occ.locationOrUrl || 'Meal'
+      };
+    }
+    if (bType === 'free') {
+      return {
+        bType: 'free',
+        title: occ.customLabel || 'Free Time',
+        code: 'Free Time',
+        color: '#71717a',
+        sub: occ.locationOrUrl || 'Break'
+      };
+    }
+    const c = courseById[occ.courseId];
+    return {
+      bType: 'class',
+      title: c?.title || c?.code || 'Class',
+      code: c?.code || 'Class',
+      color: c?.accentColor || '#14b8a6',
+      sub: [c?.code, occ.locationOrUrl || (occ.modality === 'online' ? 'Online' : '')].filter(Boolean).join(' · ')
+    };
   }
 };
 
@@ -125,11 +183,9 @@ const TimetableExporter = {
       : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
     const labelsForOrder = dayOrder.map(d => dayLabels[d === 0 ? 6 : d - 1]);
 
-    // Group & sort sessions chronologically per day column
+    // Group, sort chronologically & merge contiguous same-course blocks per day column
     const byDay = dayOrder.map(dow =>
-      sessions
-        .filter(s => Number(s.dayOfWeek) === dow)
-        .sort((a, b) => DateUtil.toMinutes(a.startTime) - DateUtil.toMinutes(b.startTime))
+      ScheduleEngine.mergeAdjacent(sessions.filter(s => Number(s.dayOfWeek) === dow))
     );
     const maxStack = Math.max(2, ...byDay.map(arr => arr.length));
 
@@ -228,39 +284,42 @@ const TimetableExporter = {
       }
 
       daySessions.forEach((s, slotIdx) => {
-        const course = cMap[s.courseId];
+        const meta = ScheduleEngine.blockMeta(s, cMap);
         const top = bodyY + colPadY + slotIdx * (cardH + cardGap);
         const bx = cx + (isLand ? 10 : 6);
         const bw = colW - (isLand ? 20 : 12);
-        const col = course?.accentColor || pal.accent;
+        const col = meta.color || pal.accent;
 
+        ctx.save();
         this.roundRectPath(ctx, bx, top, bw, cardH, 14);
         ctx.fillStyle = pal.cardBg;
         ctx.fill();
+        if (meta.bType === 'free') ctx.setLineDash([7, 5]);
         ctx.strokeStyle = col;
         ctx.lineWidth = 2.2;
         ctx.stroke();
+        ctx.restore();
 
         // Subtle tint + left accent bar
         ctx.save();
         this.roundRectPath(ctx, bx, top, bw, cardH, 14);
         ctx.clip();
         ctx.fillStyle = col;
-        ctx.globalAlpha = isDark ? 0.14 : 0.10;
+        ctx.globalAlpha = meta.bType === 'free' ? (isDark ? 0.08 : 0.06) : (isDark ? 0.14 : 0.10);
         ctx.fillRect(bx, top, bw, cardH);
         ctx.globalAlpha = 1;
         ctx.fillRect(bx, top, 6, cardH);
         ctx.restore();
 
-        const innerW = bw - 20;
+        const innerW = bw - 18;
         const midX = bx + bw / 2 + 2;
-        const timeStr = `${this.formatCompact12h(s.startTime)} - ${this.formatCompact12h(s.endTime)}`;
-        const titleStr = course?.title || course?.code || 'Class';
-        const subStr = [course?.code, s.locationOrUrl || (s.modality === 'online' ? 'Online' : '')].filter(Boolean).join(' · ');
+        const timeStr = `${DateUtil.format12h(s.startTime)} - ${DateUtil.format12h(s.endTime)}`;
+        const titleStr = meta.title;
+        const subStr = meta.sub;
 
-        const timeFontSz = isLand ? 20 : 15.5;
-        const titleFontSz = isLand ? 16 : 13.5;
-        const subFontSz = isLand ? 13.5 : 11.5;
+        const timeFontSz = isLand ? 16.5 : 12;
+        const titleFontSz = isLand ? 15.5 : 13;
+        const subFontSz = isLand ? 13 : 11;
 
         ctx.font = `600 ${titleFontSz}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
         const titleLines = this.wrapLines(ctx, titleStr, innerW, 2);
@@ -1364,19 +1423,24 @@ const ScheduleView = {
   },
 
   renderSessionCard(occ, courseById) {
-    const c = courseById[occ.courseId];
+    const meta = ScheduleEngine.blockMeta(occ, courseById);
     const isCan = occ.status === 'cancelled';
-    const att = Store.scoped('attendance').find(a => a.courseId === occ.courseId && a.sessionDate === occ.date);
+    const att = meta.bType === 'class' ? Store.scoped('attendance').find(a => a.courseId === occ.courseId && a.sessionDate === occ.date) : null;
+    const headTxt = meta.bType === 'class' ? `${meta.code} · ${meta.title}` : meta.title;
+    const typeBadge = occ.status === 'rescheduled' ? '<span class="badge amber">Rescheduled</span>'
+      : isCan ? '<span class="badge red">Cancelled</span>'
+      : meta.bType === 'meal' ? `<span class="badge amber">${iconSvg('utensils', 10)} Meal</span>`
+      : meta.bType === 'free' ? `<span class="badge">${iconSvg('coffee', 10)} Free</span>`
+      : `<span class="badge">${occ.modality === 'online' ? 'Online' : 'Onsite'}</span>`;
+
     return `<button class="sched-card ${isCan ? 'is-cancelled' : ''}" data-occ="${occ.sessionId}|${occ.date}|${occ.originalDate || occ.date}" type="button">
-      <div class="sched-bar" style="background:${escHtml(c?.accentColor || 'var(--teal-bright)')}"></div>
+      <div class="sched-bar" style="background:${escHtml(meta.color)}"></div>
       <div style="flex:1;min-width:0">
         <div class="row-between">
-          <strong class="truncate ${isCan ? 'strike' : ''}">${escHtml(c?.code || 'Class')} · ${escHtml(c?.title || '')}</strong>
+          <strong class="truncate ${isCan ? 'strike' : ''}">${escHtml(headTxt)}</strong>
           <div class="row-gap" style="flex-shrink:0">
             ${occ.localLocked ? `<span class="badge amber" title="Local Override Locked">${iconSvg('lock', 10)}</span>` : ''}
-            ${occ.status === 'rescheduled' ? '<span class="badge amber">Rescheduled</span>'
-              : isCan ? '<span class="badge red">Cancelled</span>'
-              : `<span class="badge">${occ.modality === 'online' ? 'Online' : 'Onsite'}</span>`}
+            ${typeBadge}
           </div>
         </div>
         <div class="muted-xs ${isCan ? 'strike' : ''}" style="margin-top:4px">
@@ -1389,7 +1453,7 @@ const ScheduleView = {
   },
 
   renderDay(el, courseById, semId) {
-    const list = ScheduleEngine.getDaySchedule(this.selectedIso, semId);
+    const list = ScheduleEngine.mergeAdjacent(ScheduleEngine.getDaySchedule(this.selectedIso, semId));
     el.innerHTML = `
       <div class="card row-between" style="padding:8px 10px;margin-bottom:10px">
         <button class="icon-btn" id="btnPrevDay" type="button" aria-label="Previous day">${iconSvg('chevronLeft', 16)}</button>
@@ -1417,29 +1481,31 @@ const ScheduleView = {
       contentHtml = '<div class="card muted">No weekly classes configured yet. Tap + Class to add your schedule.</div>';
     } else if (this.weekStyle === 'list') {
       contentHtml = days.map(iso => {
-        const occs = ScheduleEngine.getDaySchedule(iso, semId);
+        const occs = ScheduleEngine.mergeAdjacent(ScheduleEngine.getDaySchedule(iso, semId));
         if (!occs.length) return '';
         return `<div class="section-head"><span class="section-title">${DateUtil.shortDay(iso)} · ${DateUtil.formatShort(iso)}</span></div>` +
           occs.map(o => this.renderSessionCard(o, courseById)).join('');
       }).join('') || '<div class="card muted">No classes this week.</div>';
     } else {
-      // Visual Timetable Grid — Stacked Uniform Box Frames (Auto-Sized, Zero Overlap)
+      // Visual Timetable Grid — Stacked Uniform Box Frames + AM/PM + Contiguous Auto-Merge
       const dayHeaders = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
       const colHtml = days.map((iso) => {
-        const occs = ScheduleEngine.getDaySchedule(iso, semId).filter(o => o.status !== 'cancelled');
+        const occs = ScheduleEngine.mergeAdjacent(
+          ScheduleEngine.getDaySchedule(iso, semId).filter(o => o.status !== 'cancelled')
+        );
         if (!occs.length) {
           return `<div class="tt-day-col"><div class="tt-no-class"><span>NO CLASSES</span></div></div>`;
         }
         const blocks = occs.map(occ => {
-          const c = courseById[occ.courseId];
-          const col = c?.accentColor || 'var(--teal-bright)';
-          const timeLbl = `${TimetableExporter.formatCompact12h(occ.startTime)} - ${TimetableExporter.formatCompact12h(occ.endTime)}`;
-          const subLbl = [c?.code, occ.locationOrUrl || (occ.modality === 'online' ? 'Online' : '')].filter(Boolean).join(' · ');
-          return `<button class="tt-block" data-occ="${occ.sessionId}|${occ.date}|${occ.originalDate || occ.date}" type="button" style="border-left:3.5px solid ${escHtml(col)};border-color:${escHtml(col)}">
-            <div class="tt-block-time">${escHtml(timeLbl)}</div>
+          const meta = ScheduleEngine.blockMeta(occ, courseById);
+          const col = meta.color;
+          const timeLbl = `${DateUtil.format12h(occ.startTime)} - ${DateUtil.format12h(occ.endTime)}`;
+          const clsExtra = meta.bType === 'free' ? 'is-free' : meta.bType === 'meal' ? 'is-meal' : '';
+          return `<button class="tt-block ${clsExtra}" data-occ="${occ.sessionId}|${occ.date}|${occ.originalDate || occ.date}" type="button" style="border-left:3.5px solid ${escHtml(col)};border-color:${escHtml(col)}">
+            <div class="tt-block-time" style="font-size:9.2px">${escHtml(timeLbl)}</div>
             <div class="tt-block-div" style="background:${escHtml(col)}"></div>
-            <div class="tt-block-title">${escHtml(c?.title || c?.code || 'Class')}</div>
-            ${subLbl ? `<div class="tt-block-sub">${escHtml(subLbl)}</div>` : ''}
+            <div class="tt-block-title">${escHtml(meta.title)}</div>
+            ${meta.sub ? `<div class="tt-block-sub">${escHtml(meta.sub)}</div>` : ''}
           </button>`;
         }).join('');
         return `<div class="tt-day-col">${blocks}</div>`;
@@ -1551,42 +1617,63 @@ const ScheduleView = {
   openSessionActionSheet(sessionId, dateIso, originalDateIso = dateIso) {
     const ses = Store.state.sessions.find(s => s.id === sessionId);
     if (!ses) return;
-    const course = Store.state.courses.find(c => c.id === ses.courseId);
+    const bType = ses.blockType || 'class';
+    const isCourse = bType === 'class';
+    const course = isCourse ? Store.state.courses.find(c => c.id === ses.courseId) : null;
     const ov = Store.state.sessionOverrides.find(o => o.sessionId === sessionId && o.originalDate === originalDateIso);
-    const att = Store.state.attendance.find(a => a.courseId === ses.courseId && a.sessionDate === dateIso);
+    const att = isCourse ? Store.state.attendance.find(a => a.courseId === ses.courseId && a.sessionDate === dateIso) : null;
+    const sheetTitle = isCourse
+      ? `${course?.code || 'Class'} · ${DateUtil.formatShort(dateIso)}`
+      : `${ses.customLabel || (bType === 'meal' ? 'Meal Break' : 'Free Time')} · ${DateUtil.formatShort(dateIso)}`;
 
-    const body = UI.openSheet(`${course?.code || 'Class'} · ${DateUtil.formatShort(dateIso)}`, `
+    const body = UI.openSheet(sheetTitle, `
       <div class="muted" style="margin-bottom:10px">
-        ${DateUtil.format12h(ov?.newStartTime || ses.startTime)} – ${DateUtil.format12h(ov?.newEndTime || ses.endTime)}${(ov?.newLocationOrUrl || ses.locationOrUrl) ? ` · ${escHtml(ov?.newLocationOrUrl || ses.locationOrUrl)}` : ` · ${escHtml(ov?.newModality || ses.modality)}`}
+        ${DateUtil.format12h(ov?.newStartTime || ses.startTime)} – ${DateUtil.format12h(ov?.newEndTime || ses.endTime)}${(ov?.newLocationOrUrl || ses.locationOrUrl) ? ` · ${escHtml(ov?.newLocationOrUrl || ses.locationOrUrl)}` : (isCourse ? ` · ${escHtml(ov?.newModality || ses.modality)}` : '')}
       </div>
+
       ${ses.masterId ? `
-        <div class="card" style="padding:9px 11px;margin-bottom:12px;background:var(--elev)">
+        <div class="card" style="padding:8px 11px;margin-bottom:10px;background:var(--elev)">
           <div class="row-between">
-            <span class="muted-xs">${ses.localLocked ? 'Unsynced & Locked (local edits kept on sync)' : 'Synced from Section (editing locks locally)'}</span>
+            <span class="muted-xs">${ses.localLocked ? 'Unsynced & Locked (local edits kept)' : 'Synced from Section (editing locks locally)'}</span>
             ${ses.localLocked ? `<button class="btn-ghost btn-sm" id="btnResyncSes" type="button" style="min-height:26px;font-size:11px">Re-Sync</button>` : ''}
           </div>
         </div>
       ` : ''}
-      <div class="field">
-        <label>Attendance (${DateUtil.formatShort(dateIso)})</label>
-        <div class="grid-2">
-          ${['present','late','excused','absent'].map(st => `<button class="btn-ghost btn-sm" data-att="${st}" type="button" style="${att?.status === st ? 'border-color:var(--teal-bright);color:var(--teal-text)' : ''}">${st.toUpperCase()}</button>`).join('')}
+
+      ${isCourse && course && !Store.isReadOnly() ? `
+        <div class="field" style="margin-bottom:10px">
+          <label>Quick Course Actions</label>
+          <div class="grid-2">
+            <button class="btn-primary btn-sm" id="btnSesNewTask" type="button" style="min-height:36px;border-radius:10px">${iconSvg('plus', 13)} New Task</button>
+            <button class="btn-ghost btn-sm" id="btnSesInputScore" type="button" style="min-height:36px;border-radius:10px;border-color:var(--teal-border);color:var(--teal-text)">${iconSvg('award', 13)} Input Score</button>
+          </div>
         </div>
-      </div>
-      <div class="field" style="margin-top:12px">
-        <label>Single-Day Override (Keeps Recurring Slot Intact)</label>
-        <div class="grid-2">
-          <button class="btn-ghost" id="btnTempResched" type="button">${iconSvg('repeat', 14)} Reschedule</button>
-          <button class="btn-danger" id="btnMarkCancel" type="button">${iconSvg('slash', 14)} Cancel Class</button>
+      ` : ''}
+
+      ${isCourse ? `
+        <div class="field" style="margin-bottom:10px">
+          <label>Attendance (${DateUtil.formatShort(dateIso)})</label>
+          <div class="sheet-action-grid-4">
+            ${[['present','Present'],['late','Late'],['excused','Excused'],['absent','Absent']].map(([st, lbl]) => `<button class="btn-ghost btn-sm" data-att="${st}" type="button" style="min-height:32px;padding:0 4px;font-size:11px;${att?.status === st ? 'border-color:var(--teal-bright);color:var(--teal-text);background:var(--teal-soft)' : ''}">${lbl}</button>`).join('')}
+          </div>
         </div>
-        ${ov ? `<button class="btn-ghost" id="btnRevertOv" style="width:100%;margin-top:8px" type="button">Revert to Regular Schedule</button>` : ''}
+      ` : ''}
+
+      <div class="field" style="margin-bottom:10px">
+        <label>Single-Day Override</label>
+        <div class="grid-2">
+          <button class="btn-ghost btn-sm" id="btnTempResched" type="button" style="min-height:35px">${iconSvg('repeat', 13)} Reschedule</button>
+          <button class="btn-danger btn-sm" id="btnMarkCancel" type="button" style="min-height:35px">${iconSvg('slash', 13)} Cancel Today</button>
+        </div>
+        ${ov ? `<button class="btn-ghost btn-sm" id="btnRevertOv" style="width:100%;margin-top:6px;min-height:33px" type="button">Revert to Regular Schedule</button>` : ''}
       </div>
-      <div class="grid-2" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
-        <button class="btn-ghost" id="btnEditRecur" type="button">${iconSvg('edit', 14)} Edit Schedule</button>
-        <button class="btn-danger" id="btnDelRecur" type="button">${iconSvg('trash', 14)} Delete Slot</button>
+
+      <div class="grid-2" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+        <button class="btn-ghost btn-sm" id="btnEditRecur" type="button" style="min-height:35px">${iconSvg('edit', 13)} Edit Schedule</button>
+        <button class="btn-danger btn-sm" id="btnDelRecur" type="button" style="min-height:35px">${iconSvg('trash', 13)} Delete Slot</button>
       </div>
-      ${ses.masterId && !RBAC.can('editCourse', ses.courseId) ? `
-        <button class="btn-ghost" id="btnSuggestSched" style="width:100%;margin-top:8px" type="button">${iconSvg('alert', 14)} Suggest Fix to Section Officers</button>
+      ${isCourse && ses.masterId && !RBAC.can('editCourse', ses.courseId) ? `
+        <button class="btn-ghost btn-sm" id="btnSuggestSched" style="width:100%;margin-top:8px;min-height:34px" type="button">${iconSvg('alert', 13)} Suggest Fix to Section Officers</button>
       ` : ''}
     `);
 
@@ -1595,6 +1682,11 @@ const ScheduleView = {
       if (typeof SectionSync !== 'undefined') SectionSync.resyncSingleItem('sessions', ses.id);
       UI.closeSheet();
     };
+
+    const btnNT = body.querySelector('#btnSesNewTask');
+    if (btnNT && course) btnNT.onclick = () => { UI.closeSheet(); Modules.openTaskForm && Modules.openTaskForm(null, course.id); };
+    const btnIS = body.querySelector('#btnSesInputScore');
+    if (btnIS && course) btnIS.onclick = () => { UI.closeSheet(); Modules.openQuickGrade && Modules.openQuickGrade(null, course.id); };
 
     body.querySelectorAll('[data-att]').forEach(b => {
       b.onclick = () => {
@@ -1609,9 +1701,9 @@ const ScheduleView = {
 
     body.querySelector('#btnTempResched').onclick = () => this.openRescheduleSheet(ses, originalDateIso, ov);
     body.querySelector('#btnMarkCancel').onclick = () => {
-      Store.mutate(`Cancelled ${course?.code || 'class'} on ${DateUtil.formatShort(originalDateIso)}`, 'schedule', (st) => {
+      Store.mutate(`Cancelled ${isCourse ? (course?.code || 'class') : (ses.customLabel || 'block')} on ${DateUtil.formatShort(originalDateIso)}`, 'schedule', (st) => {
         st.sessionOverrides = st.sessionOverrides.filter(o => !(o.sessionId === ses.id && o.originalDate === originalDateIso));
-        st.sessionOverrides.push({ id: uid('ov'), semesterId: st.activeSemesterId, sessionId: ses.id, originalDate: originalDateIso, overrideType: 'cancelled', reason: 'Class cancelled' });
+        st.sessionOverrides.push({ id: uid('ov'), semesterId: st.activeSemesterId, sessionId: ses.id, originalDate: originalDateIso, overrideType: 'cancelled', reason: 'Cancelled for this date' });
       });
       UI.closeSheet();
     };
@@ -1622,7 +1714,7 @@ const ScheduleView = {
     };
     body.querySelector('#btnEditRecur').onclick = () => this.openSessionForm(ses);
     body.querySelector('#btnDelRecur').onclick = () => {
-      Store.mutate(ses.masterId ? 'Removed slot locally (locked from sync)' : 'Deleted recurring class slot', 'schedule', (st) => {
+      Store.mutate(ses.masterId ? 'Removed slot locally (locked from sync)' : 'Deleted schedule slot', 'schedule', (st) => {
         if (ses.masterId && !st.section.deletedMasterIds.sessions.includes(ses.masterId)) {
           st.section.deletedMasterIds.sessions.push(ses.masterId);
         }
@@ -1704,99 +1796,157 @@ const ScheduleView = {
   openSessionForm(existing = null, defaultCourseId = null) {
     if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
     const courses = Store.scoped('courses');
-    if (!courses.length) {
-      UI.toast('Add a course first before scheduling classes', false);
-      return Modules.openCourseForm && Modules.openCourseForm(null);
-    }
-
-    let courseId = existing?.courseId || defaultCourseId || courses[0].id;
+    let blockType = existing?.blockType || (courses.length ? 'class' : 'meal');
+    let courseId = existing?.courseId || defaultCourseId || (courses[0]?.id || '');
+    let customLabel = existing?.customLabel || (blockType === 'meal' ? 'Lunch Break' : blockType === 'free' ? 'Free Time' : '');
     let slots = [];
 
     if (existing) {
-      const sameCourse = Store.scoped('sessions').filter(s => s.courseId === courseId);
-      slots = sameCourse.map(s => ({
-        existingId: s.id, masterId: s.masterId || null,
-        days: [Number(s.dayOfWeek)], startTime: s.startTime, endTime: s.endTime,
-        modality: s.modality || 'onsite', locationOrUrl: s.locationOrUrl || ''
-      }));
+      if (blockType === 'class') {
+        const sameCourse = Store.scoped('sessions').filter(s => (!s.blockType || s.blockType === 'class') && s.courseId === courseId);
+        slots = sameCourse.map(s => ({
+          existingId: s.id, masterId: s.masterId || null,
+          days: [Number(s.dayOfWeek)], startTime: s.startTime, endTime: s.endTime,
+          modality: s.modality || 'onsite', locationOrUrl: s.locationOrUrl || ''
+        }));
+      } else {
+        slots = [{
+          existingId: existing.id, masterId: null,
+          days: [Number(existing.dayOfWeek)], startTime: existing.startTime || '12:00', endTime: existing.endTime || '13:00',
+          modality: 'onsite', locationOrUrl: existing.locationOrUrl || ''
+        }];
+      }
     } else {
       slots = [{
         existingId: null, masterId: null,
-        days: [1], startTime: '09:00', endTime: '10:30',
+        days: [1], startTime: blockType === 'meal' ? '12:00' : '09:00', endTime: blockType === 'meal' ? '13:00' : '10:30',
         modality: 'onsite', locationOrUrl: ''
       }];
     }
 
     const dayLabels = ['Su', 'M', 'Tu', 'W', 'Th', 'F', 'Sa'];
-    const isEditCourseMode = Boolean(existing);
+    const isEditMode = Boolean(existing);
 
     const drawForm = () => {
       const curCourse = courses.find(c => c.id === courseId) || courses[0];
-      const body = UI.openSheet(isEditCourseMode ? `Edit ${curCourse.code} Schedule` : 'Add Class Schedule', `
-        <div class="field">
-          <label>Course</label>
-          <button class="cselect-trigger" id="sfCourse" type="button" ${isEditCourseMode ? 'disabled' : ''}>
-            <span class="truncate" id="sfCourseLbl">${escHtml(`${curCourse.code} · ${curCourse.title}`)}</span>
-            ${iconSvg('chevronDown', 15)}
-          </button>
-        </div>
+      const titleStr = isEditMode
+        ? (blockType === 'class' ? `Edit ${curCourse?.code || 'Class'} Schedule` : `Edit ${blockType === 'meal' ? 'Meal' : 'Free Time'}`)
+        : 'Add Schedule';
 
-        <div class="row-between" style="margin:6px 2px 8px">
-          <span class="section-title">Time Slots (${slots.length})</span>
-          <button class="btn-ghost btn-sm" id="btnAddSlot" type="button" style="color:var(--teal-text)">${iconSvg('plus', 13)} Add Time Slot</button>
-        </div>
-
-        ${slots.map((sl, si) => `
-          <div class="slot-box">
-            <div class="row-between" style="margin-bottom:7px">
-              <strong style="font-size:12px;color:var(--text-2)">Slot #${si + 1}</strong>
-              ${slots.length > 1 ? `<button class="icon-btn" data-sf-delslot="${si}" type="button" style="width:26px;height:26px;color:var(--red)" aria-label="Remove slot">${iconSvg('close', 12)}</button>` : ''}
-            </div>
-            <div class="row-gap" style="flex-wrap:wrap;gap:5px;margin-bottom:8px">
-              ${dayLabels.map((dl, dIdx) => `<button class="day-chip ${sl.days.includes(dIdx) ? 'active' : ''}" data-sf-day="${si}|${dIdx}" type="button">${dl}</button>`).join('')}
-            </div>
-            <div class="grid-2" style="margin-bottom:8px">
-              <div>
-                <label class="muted-xs">Start Time</label>
-                <button class="picker-trigger" data-sf-tp="${si}|startTime" type="button" style="min-height:36px;margin-top:3px">
-                  <span>${DateUtil.format12h(sl.startTime)}</span>${iconSvg('clock', 13)}
-                </button>
-              </div>
-              <div>
-                <label class="muted-xs">End Time</label>
-                <button class="picker-trigger" data-sf-tp="${si}|endTime" type="button" style="min-height:36px;margin-top:3px">
-                  <span>${DateUtil.format12h(sl.endTime)}</span>${iconSvg('clock', 13)}
-                </button>
-              </div>
-            </div>
-            <div class="grid-2">
-              <div>
-                <label class="muted-xs">Modality</label>
-                <button class="cselect-trigger" data-sf-mod="${si}" type="button" style="min-height:36px;margin-top:3px;padding:6px 10px;font-size:12.5px">
-                  <span>${sl.modality === 'online' ? 'Online' : 'Onsite'}</span>${iconSvg('chevronDown', 13)}
-                </button>
-              </div>
-              <div><label class="muted-xs">Room / Link (Optional)</label><input class="input" data-sf-f="${si}|locationOrUrl" value="${escHtml(sl.locationOrUrl || '')}" placeholder="Optional" style="min-height:36px;margin-top:3px" /></div>
-            </div>
+      const body = UI.openSheet(titleStr, `
+        ${!isEditMode ? `
+          <div class="seg-bar" style="margin-bottom:12px">
+            <button class="seg-btn ${blockType === 'class' ? 'active' : ''}" data-sfbtype="class" type="button">Class</button>
+            <button class="seg-btn ${blockType === 'meal' ? 'active' : ''}" data-sfbtype="meal" type="button">Meal</button>
+            <button class="seg-btn ${blockType === 'free' ? 'active' : ''}" data-sfbtype="free" type="button">Free Time</button>
           </div>
-        `).join('')}
+        ` : ''}
 
-        <button class="btn-primary" id="btnSaveMultiSes" style="width:100%;margin-top:6px" type="button">
-          ${isEditCourseMode ? 'Save Schedule Changes' : 'Add to Timetable'}
-        </button>
+        ${blockType === 'class' ? (courses.length ? `
+          <div class="field">
+            <label>Course</label>
+            <button class="cselect-trigger" id="sfCourse" type="button" ${isEditMode ? 'disabled' : ''}>
+              <span class="truncate" id="sfCourseLbl">${escHtml(`${curCourse.code} · ${curCourse.title}`)}</span>
+              ${iconSvg('chevronDown', 15)}
+            </button>
+          </div>
+        ` : `
+          <div class="card muted" style="padding:11px;margin-bottom:10px">
+            No courses added yet. Add a course first, or switch to <strong>Meal</strong> / <strong>Free Time</strong> above.
+            <button class="btn-primary btn-sm" id="sfAddCourseNow" style="width:100%;margin-top:8px" type="button">+ Add Course</button>
+          </div>
+        `) : `
+          <div class="field">
+            <label>${blockType === 'meal' ? 'Meal Label' : 'Free Time Label'}</label>
+            <input class="input" id="sfCustomLbl" value="${escHtml(customLabel)}" placeholder="${blockType === 'meal' ? 'e.g., Lunch Break, Dinner' : 'e.g., Free Time, Study Break, Rest'}" />
+          </div>
+        `}
+
+        ${(blockType !== 'class' || courses.length) ? `
+          <div class="row-between" style="margin:6px 2px 8px">
+            <span class="section-title">Time Slots (${slots.length})</span>
+            <button class="btn-ghost btn-sm" id="btnAddSlot" type="button" style="color:var(--teal-text)">${iconSvg('plus', 13)} Add Time Slot</button>
+          </div>
+
+          ${slots.map((sl, si) => `
+            <div class="slot-box">
+              <div class="row-between" style="margin-bottom:7px">
+                <strong style="font-size:12px;color:var(--text-2)">Slot #${si + 1}</strong>
+                ${slots.length > 1 ? `<button class="icon-btn" data-sf-delslot="${si}" type="button" style="width:26px;height:26px;color:var(--red)" aria-label="Remove slot">${iconSvg('close', 12)}</button>` : ''}
+              </div>
+              <div class="row-gap" style="flex-wrap:wrap;gap:5px;margin-bottom:8px">
+                ${dayLabels.map((dl, dIdx) => `<button class="day-chip ${sl.days.includes(dIdx) ? 'active' : ''}" data-sf-day="${si}|${dIdx}" type="button">${dl}</button>`).join('')}
+              </div>
+              <div class="grid-2" style="margin-bottom:8px">
+                <div>
+                  <label class="muted-xs">Start Time</label>
+                  <button class="picker-trigger" data-sf-tp="${si}|startTime" type="button" style="min-height:36px;margin-top:3px">
+                    <span>${DateUtil.format12h(sl.startTime)}</span>${iconSvg('clock', 13)}
+                  </button>
+                </div>
+                <div>
+                  <label class="muted-xs">End Time</label>
+                  <button class="picker-trigger" data-sf-tp="${si}|endTime" type="button" style="min-height:36px;margin-top:3px">
+                    <span>${DateUtil.format12h(sl.endTime)}</span>${iconSvg('clock', 13)}
+                  </button>
+                </div>
+              </div>
+              ${blockType === 'class' ? `
+                <div class="grid-2">
+                  <div>
+                    <label class="muted-xs">Modality</label>
+                    <button class="cselect-trigger" data-sf-mod="${si}" type="button" style="min-height:36px;margin-top:3px;padding:6px 10px;font-size:12.5px">
+                      <span>${sl.modality === 'online' ? 'Online' : 'Onsite'}</span>${iconSvg('chevronDown', 13)}
+                    </button>
+                  </div>
+                  <div><label class="muted-xs">Room / Link (Optional)</label><input class="input" data-sf-f="${si}|locationOrUrl" value="${escHtml(sl.locationOrUrl || '')}" placeholder="Optional" style="min-height:36px;margin-top:3px" /></div>
+                </div>
+              ` : `
+                <div><label class="muted-xs">Place / Note (Optional)</label><input class="input" data-sf-f="${si}|locationOrUrl" value="${escHtml(sl.locationOrUrl || '')}" placeholder="${blockType === 'meal' ? 'e.g., Canteen, Lagoon' : 'e.g., Library, Dorm'}" style="min-height:36px;margin-top:3px" /></div>
+              `}
+            </div>
+          `).join('')}
+
+          <button class="btn-primary" id="btnSaveMultiSes" style="width:100%;margin-top:6px" type="button">
+            ${isEditMode ? 'Save Schedule Changes' : 'Add to Timetable'}
+          </button>
+        ` : ''}
       `, 'sched_form');
 
-      if (!isEditCourseMode) {
-        body.querySelector('#sfCourse').onclick = (e) => {
+      body.querySelectorAll('[data-sfbtype]').forEach(b => {
+        b.onclick = () => {
+          blockType = b.dataset.sfbtype;
+          if (blockType === 'meal' && (!customLabel || customLabel === 'Free Time')) customLabel = 'Lunch Break';
+          if (blockType === 'free' && (!customLabel || customLabel === 'Lunch Break')) customLabel = 'Free Time';
+          if (blockType === 'meal' && slots.length === 1 && slots[0].startTime === '09:00') {
+            slots[0].startTime = '12:00'; slots[0].endTime = '13:00';
+          }
+          drawForm();
+        };
+      });
+
+      const addCNow = body.querySelector('#sfAddCourseNow');
+      if (addCNow) addCNow.onclick = () => { UI.closeSheet(); Modules.openCourseForm && Modules.openCourseForm(null); };
+
+      const clInp = body.querySelector('#sfCustomLbl');
+      if (clInp) clInp.oninput = () => { customLabel = clInp.value; };
+
+      const sfCrs = body.querySelector('#sfCourse');
+      if (sfCrs && !isEditMode) {
+        sfCrs.onclick = (e) => {
           UI.openPopover(e.currentTarget, courses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === courseId })), (p) => {
             courseId = p.id; drawForm();
           });
         };
       }
-      body.querySelector('#btnAddSlot').onclick = () => {
-        slots.push({ existingId: null, masterId: null, days: [4], startTime: '13:30', endTime: '15:30', modality: 'onsite', locationOrUrl: '' });
-        drawForm();
-      };
+
+      const addSlotBtn = body.querySelector('#btnAddSlot');
+      if (addSlotBtn) {
+        addSlotBtn.onclick = () => {
+          slots.push({ existingId: null, masterId: null, days: [4], startTime: blockType === 'meal' ? '12:00' : '13:30', endTime: blockType === 'meal' ? '13:00' : '15:30', modality: 'onsite', locationOrUrl: '' });
+          drawForm();
+        };
+      }
       body.querySelectorAll('[data-sf-delslot]').forEach(b => {
         b.onclick = () => { slots.splice(Number(b.dataset.sfDelslot), 1); drawForm(); };
       });
@@ -1833,39 +1983,58 @@ const ScheduleView = {
         };
       });
 
-      body.querySelector('#btnSaveMultiSes').onclick = () => {
-        const validSlots = slots.filter(s => s.days.length > 0);
-        if (!validSlots.length) return UI.toast('Select at least one day', false);
-        const totalCreated = validSlots.reduce((a, s) => a + s.days.length, 0);
+      const saveBtn = body.querySelector('#btnSaveMultiSes');
+      if (saveBtn) {
+        saveBtn.onclick = () => {
+          const validSlots = slots.filter(s => s.days.length > 0);
+          if (!validSlots.length) return UI.toast('Select at least one day', false);
+          const totalCreated = validSlots.reduce((a, s) => a + s.days.length, 0);
+          const finalLabel = blockType === 'class' ? '' : (customLabel.trim() || (blockType === 'meal' ? 'Meal Break' : 'Free Time'));
 
-        Store.mutate(isEditCourseMode ? `Updated ${curCourse.code} schedule` : `Added ${totalCreated} class slot${totalCreated === 1 ? '' : 's'}`, 'schedule', (st) => {
-          const semId = st.activeSemesterId;
-          if (isEditCourseMode) {
-            const prevForCourse = st.sessions.filter(s => s.semesterId === semId && s.courseId === courseId);
-            const keptMasterIds = new Set(validSlots.map(s => s.masterId).filter(Boolean));
-            prevForCourse.forEach(ps => {
-              if (ps.masterId && !keptMasterIds.has(ps.masterId) && !st.section.deletedMasterIds.sessions.includes(ps.masterId)) {
-                st.section.deletedMasterIds.sessions.push(ps.masterId);
+          Store.mutate(
+            isEditMode
+              ? `Updated ${blockType === 'class' ? (curCourse?.code || 'class') : finalLabel} schedule`
+              : `Added ${totalCreated} ${blockType === 'class' ? 'class' : blockType} slot${totalCreated === 1 ? '' : 's'}`,
+            'schedule',
+            (st) => {
+              const semId = st.activeSemesterId;
+              if (isEditMode) {
+                if (blockType === 'class') {
+                  const prevForCourse = st.sessions.filter(s => s.semesterId === semId && (!s.blockType || s.blockType === 'class') && s.courseId === courseId);
+                  const keptMasterIds = new Set(validSlots.map(s => s.masterId).filter(Boolean));
+                  prevForCourse.forEach(ps => {
+                    if (ps.masterId && !keptMasterIds.has(ps.masterId) && !st.section.deletedMasterIds.sessions.includes(ps.masterId)) {
+                      st.section.deletedMasterIds.sessions.push(ps.masterId);
+                    }
+                  });
+                  st.sessions = st.sessions.filter(s => !(s.semesterId === semId && (!s.blockType || s.blockType === 'class') && s.courseId === courseId));
+                } else {
+                  st.sessions = st.sessions.filter(s => s.id !== existing.id);
+                }
               }
-            });
-            st.sessions = st.sessions.filter(s => !(s.semesterId === semId && s.courseId === courseId));
-          }
-          for (const sl of validSlots) {
-            sl.days.forEach((d, dIdx) => {
-              const keepMaster = dIdx === 0 ? sl.masterId : null;
-              st.sessions.push({
-                id: (dIdx === 0 && sl.existingId) ? sl.existingId : uid('ses'),
-                masterId: keepMaster,
-                localLocked: Boolean(keepMaster),
-                semesterId: semId, courseId, scope: keepMaster ? 'section' : 'personal',
-                dayOfWeek: d, startTime: sl.startTime || '09:00', endTime: sl.endTime || '10:30',
-                modality: sl.modality || 'onsite', locationOrUrl: (sl.locationOrUrl || '').trim()
-              });
-            });
-          }
-        });
-        UI.closeSheet();
-      };
+              for (const sl of validSlots) {
+                sl.days.forEach((d, dIdx) => {
+                  const keepMaster = (blockType === 'class' && dIdx === 0) ? sl.masterId : null;
+                  st.sessions.push({
+                    id: (dIdx === 0 && sl.existingId) ? sl.existingId : uid('ses'),
+                    masterId: keepMaster,
+                    localLocked: Boolean(keepMaster),
+                    semesterId: semId,
+                    blockType,
+                    courseId: blockType === 'class' ? courseId : '',
+                    customLabel: finalLabel,
+                    scope: keepMaster ? 'section' : 'personal',
+                    dayOfWeek: d, startTime: sl.startTime || '09:00', endTime: sl.endTime || '10:30',
+                    modality: blockType === 'class' ? (sl.modality || 'onsite') : 'onsite',
+                    locationOrUrl: (sl.locationOrUrl || '').trim()
+                  });
+                });
+              }
+            }
+          );
+          UI.closeSheet();
+        };
+      }
     };
 
     drawForm();

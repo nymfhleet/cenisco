@@ -68,7 +68,7 @@ const FocusTimer = {
 const ChangeHistoryView = {
   filterSection: 'all',
 
-  open() {
+  open(navMode = 'auto') {
     UI.setDrawer(false);
     const list = Store.state.changeHistory || [];
     const sections = ['all', 'courses', 'schedule', 'tasks', 'section', 'semester', 'sync'];
@@ -104,7 +104,7 @@ const ChangeHistoryView = {
           `).join('')}
         `).join('') : '<div class="card muted">No recorded changes for this filter yet.</div>'}
       </div>
-    `, () => this.open(), 'change_history');
+    `, (m) => this.open(m || 'replace'), 'change_history', navMode);
 
     el.querySelector('#btnChBack').onclick = () => UI.closeSubView();
     el.querySelectorAll('[data-chf]').forEach(b => { b.onclick = () => { this.filterSection = b.dataset.chf; this.open(); }; });
@@ -118,7 +118,7 @@ const ChangeHistoryView = {
 };
 
 const SettingsHub = {
-  open() {
+  open(navMode = 'auto') {
     UI.setDrawer(false);
     const sec = Store.state.section;
     const syncHrs = Number(sec.syncIntervalHours ?? 6);
@@ -232,7 +232,7 @@ const SettingsHub = {
           <button class="btn-danger btn-sm" id="btnResetData" style="width:100%" type="button">${iconSvg('trash', 14)} Delete &amp; Reset Current Data</button>
         </div>
       </div>
-    `, () => this.open(), 'settings_hub');
+    `, (m) => this.open(m || 'replace'), 'settings_hub', navMode);
 
     el.querySelector('#btnSetBack').onclick = () => UI.closeSubView();
     el.querySelector('#setThemeTog').onclick = () => { UI.applyTheme(AppMeta.theme === 'dark' ? 'light' : 'dark'); this.open(); };
@@ -362,7 +362,7 @@ const SettingsHub = {
       };
       body.querySelector('#btnFactoryReset').onclick = () => {
         Store.resetAllData();
-        UI.closeSheet(); UI.closeSubView();
+        UI.closeSheet(); UI.closeSubView(true);
         UI.switchTab(0, true);
         UI.toast('All data deleted and reset', false);
       };
@@ -406,7 +406,7 @@ Modules.drawerRenderer = (container) => {
         <span>New Task</span>
       </button>
       <button class="drawer-tile" id="drNewSched" type="button">
-        <span class="ic" style="color:var(--orange)">${iconSvg('calendar', 22)}</span>
+        <span class="ic" style="color:var(--orange)">${iconSvg('calendarPlus', 22)}</span>
         <span>New Schedule</span>
       </button>
       <button class="drawer-tile" id="drNewGrade" type="button">
@@ -423,7 +423,7 @@ Modules.drawerRenderer = (container) => {
       <div class="drawer-indent">
         <button class="drawer-row" data-dr-tab="0" type="button"><span class="row-gap">${iconSvg('home', 18)}<span>Dashboard</span></span></button>
         <button class="drawer-row" data-dr-tab="1" type="button"><span class="row-gap">${iconSvg('calendar', 18)}<span>Schedule</span></span></button>
-        <button class="drawer-row" data-dr-tab="2" type="button"><span class="row-gap">${iconSvg('tasks', 18)}<span>Tasks</span></span><span class="badge">${pendingCount}</span></button>
+        <button class="drawer-row" data-dr-tab="2" type="button"><span class="row-gap">${iconSvg('list', 18)}<span>Tasks</span></span><span class="badge">${pendingCount}</span></button>
         <button class="drawer-row" data-dr-tab="3" type="button"><span class="row-gap">${iconSvg('courses', 18)}<span>Courses</span></span><span class="badge">${courses.length}</span></button>
         <button class="drawer-row" id="drPerf" type="button"><span class="row-gap">${iconSvg('chart', 18)}<span>Performance &amp; Grades</span></span></button>
       </div>
@@ -438,14 +438,16 @@ Modules.drawerRenderer = (container) => {
     </button>
     ${drawerGroups.section ? `
       <div class="drawer-indent">
-        <button class="drawer-row" id="drSection" type="button"><span class="row-gap">${iconSvg('users', 18)}<span>Section &amp; Roster</span></span></button>
-        <button class="drawer-row" id="drSecHist" type="button"><span class="row-gap">${iconSvg('history', 18)}<span>Section History</span></span></button>
+        <button class="drawer-row" id="drClassSec" type="button"><span class="row-gap">${iconSvg('campus', 18)}<span>Class Sections</span></span></button>
+        <button class="drawer-row" id="drSecEnv" type="button"><span class="row-gap">${iconSvg('globe', 18)}<span>Section Environment</span></span></button>
+        <button class="drawer-row" id="drSection" type="button"><span class="row-gap">${iconSvg('userCheck', 18)}<span>Section &amp; Roster</span></span></button>
+        <button class="drawer-row" id="drSecHist" type="button"><span class="row-gap">${iconSvg('scroll', 18)}<span>Section History</span></span></button>
         <button class="drawer-row" id="drGroups" type="button"><span class="row-gap">${iconSvg('shuffle', 18)}<span>Groupings</span></span><span class="badge">${Store.scoped('groupingRuns').length}</span></button>
       </div>
     ` : ''}
 
     <button class="drawer-group-btn" data-dg="tools" type="button">
-      <span class="row-gap">${iconSvg('paste', 20)}<span>Academic Tools</span></span>
+      <span class="row-gap">${iconSvg('wrench', 20)}<span>Academic Tools</span></span>
       ${iconSvg(drawerGroups.tools ? 'chevronDown' : 'chevronRight', 16)}
     </button>
     ${drawerGroups.tools ? `
@@ -459,7 +461,7 @@ Modules.drawerRenderer = (container) => {
     ` : ''}
 
     <button class="drawer-group-btn" data-dg="courses" type="button">
-      <span class="row-gap">${iconSvg('courses', 20)}<span>Courses (${courses.length})</span></span>
+      <span class="row-gap">${iconSvg('bookOpen', 20)}<span>Courses (${courses.length})</span></span>
       ${iconSvg(drawerGroups.courses ? 'chevronDown' : 'chevronRight', 16)}
     </button>
     ${drawerGroups.courses ? `
@@ -487,12 +489,12 @@ Modules.drawerRenderer = (container) => {
       <div class="drawer-indent">
         <button class="drawer-row" id="drTheme" type="button"><span class="row-gap">${iconSvg(AppMeta.theme === 'dark' ? 'moon' : 'sun', 18)}<span>${AppMeta.theme === 'dark' ? 'Dark Mode' : 'Light Mode'}</span></span><span class="badge">${AppMeta.theme === 'dark' ? 'Dark' : 'Light'}</span></button>
         <button class="drawer-row" id="drChHist" type="button"><span class="row-gap">${iconSvg('history', 18)}<span>Change History</span></span></button>
-        <button class="drawer-row" id="drSettings" type="button"><span class="row-gap">${iconSvg('sliders', 18)}<span>Settings, Sync &amp; Backup</span></span></button>
+        <button class="drawer-row" id="drSettings" type="button"><span class="row-gap">${iconSvg('settings', 18)}<span>Settings, Sync &amp; Backup</span></span></button>
       </div>
     ` : ''}
   `;
 
-  container.querySelector('#drTopCard').onclick = () => { UI.setDrawer(false); UI.switchTab(0); };
+  container.querySelector('#drTopCard').onclick = () => { UI.setDrawer(false); UI.closeSubView(true); UI.switchTab(0); };
   container.querySelector('#drNewTask').onclick = () => { UI.setDrawer(false); TasksView.openForm(null); };
   container.querySelector('#drNewSched').onclick = () => { UI.setDrawer(false); ScheduleView.openSessionForm(null); };
   container.querySelector('#drNewGrade').onclick = () => { UI.setDrawer(false); CoursesView.openQuickGrade(); };
@@ -501,23 +503,25 @@ Modules.drawerRenderer = (container) => {
     b.onclick = () => { drawerGroups[b.dataset.dg] = !drawerGroups[b.dataset.dg]; UI.syncDrawer(true); };
   });
   container.querySelectorAll('[data-dr-tab]').forEach(b => {
-    b.onclick = () => { UI.setDrawer(false); UI.switchTab(Number(b.dataset.drTab)); };
+    b.onclick = () => { UI.setDrawer(false); UI.closeSubView(true); UI.switchTab(Number(b.dataset.drTab)); };
   });
   const bind = (id, fn) => { const x = container.querySelector(id); if (x) x.onclick = fn; };
-  bind('#drPerf', () => CoursesView.openPerformanceView());
-  bind('#drSection', () => SectionHub.open());
-  bind('#drSecHist', () => SectionHub.openSectionHistory());
-  bind('#drGroups', () => GroupingsTool.open());
+  bind('#drPerf', () => { UI.closeSubView(true); CoursesView.openPerformanceView(); });
+  bind('#drClassSec', () => { UI.closeSubView(true); ClassSectionHub.open(); });
+  bind('#drSecEnv', () => { UI.closeSubView(true); SectionEnvView.open(); });
+  bind('#drSection', () => { UI.closeSubView(true); SectionHub.open(); });
+  bind('#drSecHist', () => { UI.closeSubView(true); SectionHub.openSectionHistory(); });
+  bind('#drGroups', () => { UI.closeSubView(true); GroupingsTool.open(); });
   bind('#drFocus', () => FocusTimer.open());
-  bind('#drPaste', () => SyncHub.open('paste'));
-  bind('#drImport', () => ScheduleImporter.open());
-  bind('#drSync', () => SyncHub.open('hub'));
-  bind('#drSemesters', () => SemesterManager.open());
-  bind('#drChHist', () => ChangeHistoryView.open());
+  bind('#drPaste', () => { UI.closeSubView(true); SyncHub.open('paste'); });
+  bind('#drImport', () => { UI.closeSubView(true); ScheduleImporter.open(); });
+  bind('#drSync', () => { UI.closeSubView(true); SyncHub.open('hub'); });
+  bind('#drSemesters', () => { UI.closeSubView(true); SemesterManager.open(); });
+  bind('#drChHist', () => { UI.closeSubView(true); ChangeHistoryView.open(); });
   bind('#drTheme', () => { UI.applyTheme(AppMeta.theme === 'dark' ? 'light' : 'dark'); UI.syncDrawer(true); });
-  bind('#drSettings', () => SettingsHub.open());
+  bind('#drSettings', () => { UI.closeSubView(true); SettingsHub.open(); });
   container.querySelectorAll('[data-dr-crs]').forEach(b => {
-    b.onclick = () => { UI.setDrawer(false); CoursesView.openCourseDetail(b.dataset.drCrs); };
+    b.onclick = () => { UI.setDrawer(false); UI.closeSubView(true); CoursesView.openCourseDetail(b.dataset.drCrs); };
   });
 };
 

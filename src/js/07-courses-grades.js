@@ -529,13 +529,6 @@ const CoursesView = {
         </div>
       ` : ''}
 
-      ${!Store.isReadOnly() ? `
-        <div class="grid-2" style="margin-bottom:10px">
-          <button class="btn-primary btn-sm" id="btnCrsQuickTask" type="button" style="min-height:38px;border-radius:11px">${iconSvg('plus', 14)} New Task</button>
-          <button class="btn-ghost btn-sm" id="btnCrsQuickScore" type="button" style="min-height:38px;border-radius:11px">${iconSvg('award', 14)} Input Score</button>
-        </div>
-      ` : ''}
-
       <div class="seg-bar cols-2" style="margin-bottom:12px">
         <button class="seg-btn ${activeTab === 'grades' ? 'active' : ''}" data-ctab="grades" type="button">Grades &amp; Goal</button>
         <button class="seg-btn ${activeTab === 'materials' ? 'active' : ''}" data-ctab="materials" type="button">Materials (${(c.materials || []).length})</button>
@@ -638,11 +631,6 @@ const CoursesView = {
         `).join('') : '<div class="card muted">No materials saved for this course yet.</div>'}
       `}
     `;
-
-    const qTask = body.querySelector('#btnCrsQuickTask');
-    if (qTask) qTask.onclick = () => Modules.openTaskForm && Modules.openTaskForm(null, courseId);
-    const qScore = body.querySelector('#btnCrsQuickScore');
-    if (qScore) qScore.onclick = () => this.openQuickGrade(() => this.renderCourseDetailBody(body, courseId, activeTab), courseId);
 
     const rsc = body.querySelector('#btnResyncCrs');
     if (rsc) rsc.onclick = () => {

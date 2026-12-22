@@ -170,7 +170,7 @@ svg { display: block; flex-shrink: 0; }
   padding: calc(var(--safe-t) + 10px) calc(var(--safe-r) + 14px) 8px calc(var(--safe-l) + 14px);
   flex-shrink: 0; z-index: 20;
 }
-.topbar-left { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
+.topbar-left { display: flex; align-items: center; justify-content: flex-start; gap: 7px; min-width: 0; }
 .topbar-right { display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
 .pill-btn {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
@@ -790,3 +790,93 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
 }
 .move-btn:disabled { opacity: 0.32; pointer-events: none; }
 .move-btn:active { background: var(--teal-soft); border-color: var(--teal-bright); color: var(--teal-text); }
+/* Top-Left Class Section Button & Status Dot */
+.top-sec-btn { position: relative; }
+.top-sec-dot {
+  position: absolute; top: 6px; right: 6px; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--teal-bright);
+  border: 1.5px solid var(--card);
+}
+.top-sec-dot.warn { background: var(--amber); }
+
+/* Smooth Sub-View Page Push/Pop Animation */
+.sub-content-anim {
+  display: flex; flex-direction: column; flex: 1; min-height: 0;
+  animation: subSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sub-content-anim.pop {
+  animation: subSlideBack 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes subSlideIn {
+  from { opacity: 0.35; transform: translate3d(26px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes subSlideBack {
+  from { opacity: 0.35; transform: translate3d(-26px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Neat Date-Grouped Task List */
+.task-date-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 14px 2px 6px;
+}
+.task-date-head:first-of-type { margin-top: 4px; }
+.task-date-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em;
+  background: var(--elev); border: 1px solid var(--border-strong); color: var(--text);
+}
+.task-date-pill.today { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal-text); }
+.task-date-pill.overdue { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.36); color: var(--red); }
+.task-date-pill.tomorrow { background: rgba(249, 115, 22, 0.14); border-color: rgba(249, 115, 22, 0.34); color: var(--orange); }
+.task-group-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 2px 13px; margin-bottom: 10px;
+}
+.task-item-row {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 11px 0; border-bottom: 1px solid var(--border);
+}
+.task-item-row:last-child { border-bottom: 0; }
+.task-item-main { flex: 1; min-width: 0; text-align: left; }
+.task-time-chip {
+  flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--text-2);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.task-meta-line {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin-top: 4px; font-size: 11.5px; color: var(--text-2);
+}
+.task-mini-actions {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin-top: 7px;
+}
+
+/* Visual Class Section Stat Tiles & Navigation Cards */
+.sec-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 12px; }
+.sec-stat-tile {
+  background: var(--card); border: 1px solid var(--border); border-radius: 15px;
+  padding: 12px; text-align: left; display: flex; flex-direction: column; gap: 4px;
+}
+.sec-stat-tile:active { background: var(--elev); }
+.sec-nav-card {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 15px;
+  padding: 13px; margin-bottom: 9px; text-align: left;
+}
+.sec-nav-card:active { background: var(--elev); }
+.sec-nav-ic {
+  width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* Meal / Free Time Timetable Blocks */
+.tt-block.is-free {
+  border-style: dashed !important; background: var(--card);
+}
+.tt-block.is-meal {
+  background: rgba(245, 158, 11, 0.11);
+}
+.sheet-action-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

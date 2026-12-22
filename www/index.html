@@ -180,7 +180,7 @@ svg { display: block; flex-shrink: 0; }
   padding: calc(var(--safe-t) + 10px) calc(var(--safe-r) + 14px) 8px calc(var(--safe-l) + 14px);
   flex-shrink: 0; z-index: 20;
 }
-.topbar-left { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
+.topbar-left { display: flex; align-items: center; justify-content: flex-start; gap: 7px; min-width: 0; }
 .topbar-right { display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
 .pill-btn {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
@@ -800,6 +800,96 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
 }
 .move-btn:disabled { opacity: 0.32; pointer-events: none; }
 .move-btn:active { background: var(--teal-soft); border-color: var(--teal-bright); color: var(--teal-text); }
+/* Top-Left Class Section Button & Status Dot */
+.top-sec-btn { position: relative; }
+.top-sec-dot {
+  position: absolute; top: 6px; right: 6px; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--teal-bright);
+  border: 1.5px solid var(--card);
+}
+.top-sec-dot.warn { background: var(--amber); }
+
+/* Smooth Sub-View Page Push/Pop Animation */
+.sub-content-anim {
+  display: flex; flex-direction: column; flex: 1; min-height: 0;
+  animation: subSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.sub-content-anim.pop {
+  animation: subSlideBack 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes subSlideIn {
+  from { opacity: 0.35; transform: translate3d(26px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes subSlideBack {
+  from { opacity: 0.35; transform: translate3d(-26px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Neat Date-Grouped Task List */
+.task-date-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 14px 2px 6px;
+}
+.task-date-head:first-of-type { margin-top: 4px; }
+.task-date-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em;
+  background: var(--elev); border: 1px solid var(--border-strong); color: var(--text);
+}
+.task-date-pill.today { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal-text); }
+.task-date-pill.overdue { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.36); color: var(--red); }
+.task-date-pill.tomorrow { background: rgba(249, 115, 22, 0.14); border-color: rgba(249, 115, 22, 0.34); color: var(--orange); }
+.task-group-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 2px 13px; margin-bottom: 10px;
+}
+.task-item-row {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 11px 0; border-bottom: 1px solid var(--border);
+}
+.task-item-row:last-child { border-bottom: 0; }
+.task-item-main { flex: 1; min-width: 0; text-align: left; }
+.task-time-chip {
+  flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--text-2);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.task-meta-line {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin-top: 4px; font-size: 11.5px; color: var(--text-2);
+}
+.task-mini-actions {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin-top: 7px;
+}
+
+/* Visual Class Section Stat Tiles & Navigation Cards */
+.sec-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 12px; }
+.sec-stat-tile {
+  background: var(--card); border: 1px solid var(--border); border-radius: 15px;
+  padding: 12px; text-align: left; display: flex; flex-direction: column; gap: 4px;
+}
+.sec-stat-tile:active { background: var(--elev); }
+.sec-nav-card {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 15px;
+  padding: 13px; margin-bottom: 9px; text-align: left;
+}
+.sec-nav-card:active { background: var(--elev); }
+.sec-nav-ic {
+  width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* Meal / Free Time Timetable Blocks */
+.tt-block.is-free {
+  border-style: dashed !important; background: var(--card);
+}
+.tt-block.is-meal {
+  background: rgba(245, 158, 11, 0.11);
+}
+.sheet-action-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 
   </style>
 </head>
@@ -814,9 +904,12 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
 
       <header class="topbar">
         <div class="topbar-left">
-          <button class="pill-btn" id="btnMenu" type="button" aria-label="Open menu">
+          <button class="icon-btn top-icon-btn" id="btnMenu" type="button" aria-label="Open menu" title="Quick Access">
             <span class="ic" data-icon="menu"></span>
-            <span>Menu</span>
+          </button>
+          <button class="icon-btn top-icon-btn top-sec-btn" id="btnTopSection" type="button" aria-label="Class Sections" title="Class Sections">
+            <span class="ic" data-icon="campus"></span>
+            <span class="top-sec-dot" id="topSecDot" hidden></span>
           </button>
         </div>
 
@@ -901,8 +994,8 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
 /* === 00-config.js === */
 const APP_NAME = 'Cenisco';
 const APP_SLUG = 'cenisco';
-const APP_VERSION = '1.3.2';
-const APP_VERSION_CODE = 10302;
+const APP_VERSION = '1.3.3';
+const APP_VERSION_CODE = 10303;
 const SCHEMA_VERSION = 5;
 const DEFAULT_OTA_REPO = 'nymfhleet/cenisco';
 const BRAND_ICON_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -983,7 +1076,17 @@ const SVG_PATHS = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
   arrowUp: '<polyline points="18 15 12 9 6 15"/>',
-  arrowDown: '<polyline points="6 9 12 15 18 9"/>'
+  arrowDown: '<polyline points="6 9 12 15 18 9"/>',
+  campus: '<path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>',
+  calendarPlus: '<rect x="3" y="4" width="18" height="17" rx="2"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="13" x2="12" y2="19"/><line x1="9" y1="16" x2="15" y2="16"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>',
+  userCheck: '<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/>',
+  scroll: '<path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><line x1="10" y1="8" x2="16" y2="8"/><line x1="10" y1="12" x2="16" y2="12"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  bookOpen: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3v7"/>',
+  coffee: '<path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>'
 };
 
 const ICONS_ACTIVE = {
@@ -1554,6 +1657,8 @@ const Modules = {
   openCourseDetail: null,
   openPerformanceView: null,
   openQuickGrade: null,
+  openClassSectionHub: null,
+  openSectionEnvironment: null,
   openSectionHub: null,
   openSectionHistory: null,
   openChangeHistory: null,
@@ -1575,6 +1680,7 @@ const UI = {
   subOpen: false,
   activeSubRefresh: null,
   activeSubKey: null,
+  subStack: [],
   entryOpen: false,
   sheetOpen: false,
   activeSheetKey: null,
@@ -1650,6 +1756,14 @@ const UI = {
     const sem = Store.activeSemester();
     document.getElementById('termLabel').textContent = sem ? sem.name : 'Term';
     document.getElementById('archiveBanner').hidden = !Store.isReadOnly();
+    const dot = document.getElementById('topSecDot');
+    if (dot) {
+      const sec = Store.state.section;
+      const pendingFixes = Store.scoped('suggestions').filter(s => s.status === 'pending').length;
+      const hasUpdates = Number(sec?.recentSyncChangeCount || 0) > 0 && !sec?.recentChangesDismissed;
+      dot.hidden = !sec?.joined;
+      dot.classList.toggle('warn', Boolean(pendingFixes > 0 || hasUpdates));
+    }
     this.syncDrawer(false);
   },
 
@@ -2078,24 +2192,50 @@ const UI = {
     this.activeSheetKey = null;
   },
 
-  openSubView(html, refreshFn = null, viewKey = null) {
+  openSubView(html, refreshFn = null, viewKey = null, navMode = 'auto') {
     this.closePopover();
     const el = document.getElementById('subView');
     const oldBody = el.querySelector('.sub-body');
-    const prevScroll = (this.subOpen && viewKey && this.activeSubKey === viewKey && oldBody) ? oldBody.scrollTop : 0;
-    el.innerHTML = html;
+    const sameView = Boolean(this.subOpen && viewKey && this.activeSubKey === viewKey);
+    const prevScroll = (sameView && oldBody) ? oldBody.scrollTop : 0;
+
+    // Push current view onto subStack when navigating deeper to a different sub-view
+    if (this.subOpen && !sameView && navMode !== 'replace' && navMode !== 'pop' && this.activeSubRefresh) {
+      const curScroll = oldBody ? oldBody.scrollTop : 0;
+      this.subStack.push({ key: this.activeSubKey, refresh: this.activeSubRefresh, scroll: curScroll });
+      if (this.subStack.length > 8) this.subStack.shift();
+    } else if (!this.subOpen) {
+      this.subStack = [];
+    }
+
+    const animateClass = (!sameView && this.subOpen)
+      ? (navMode === 'pop' ? 'sub-content-anim pop' : 'sub-content-anim')
+      : '';
+    el.innerHTML = animateClass ? `<div class="${animateClass}">${html}</div>` : html;
     el.classList.add('open');
     this.subOpen = true;
     this.activeSubRefresh = refreshFn;
     this.activeSubKey = viewKey;
-    if (prevScroll > 0) {
+
+    const targetScroll = navMode === 'pop' ? (this._pendingPopScroll || 0) : prevScroll;
+    this._pendingPopScroll = 0;
+    if (targetScroll > 0) {
       const newBody = el.querySelector('.sub-body');
-      if (newBody) newBody.scrollTop = prevScroll;
+      if (newBody) newBody.scrollTop = targetScroll;
     }
     return el;
   },
-  closeSubView() {
+  closeSubView(forceCloseAll = false) {
     this.closePopover();
+    if (!forceCloseAll && this.subStack.length > 0) {
+      const prev = this.subStack.pop();
+      this._pendingPopScroll = prev.scroll || 0;
+      if (typeof prev.refresh === 'function') {
+        prev.refresh('pop');
+        return;
+      }
+    }
+    this.subStack = [];
     document.getElementById('subView').classList.remove('open');
     this.subOpen = false;
     this.activeSubRefresh = null;
@@ -2229,6 +2369,8 @@ const UI = {
 
   bindNavigation() {
     document.getElementById('btnMenu').onclick = () => this.setDrawer(!this.drawerOpen);
+    const secBtn = document.getElementById('btnTopSection');
+    if (secBtn) secBtn.onclick = () => Modules.openClassSectionHub && Modules.openClassSectionHub();
     document.getElementById('drawerScrim').onclick = () => this.setDrawer(false);
     document.getElementById('btnFab').onclick = () => Modules.onQuickAdd && Modules.onQuickAdd();
 
@@ -2780,7 +2922,7 @@ const Dashboard = {
     const courseById = Object.fromEntries(courses.map(c => [c.id, c]));
     const tasks = Store.scoped('tasks');
     const todayClasses = ScheduleEngine.getDaySchedule(todayIso, semId);
-    const activeToday = todayClasses.filter(s => s.status !== 'cancelled');
+    const activeToday = todayClasses.filter(s => s.status !== 'cancelled' && (!s.blockType || s.blockType === 'class'));
     const heroClass = activeToday.find(s => DateUtil.toMinutes(s.endTime) > nowMin) || null;
 
     let heroStatus = 'No more classes today';
@@ -2895,15 +3037,18 @@ const Dashboard = {
         ${stripClasses.length ? `
           <div class="h-scroll" data-hscroll="1" style="margin-bottom:4px">
             ${stripClasses.map(s => {
-              const c = courseById[s.courseId];
+              const bType = s.blockType || 'class';
+              const c = bType === 'class' ? courseById[s.courseId] : null;
               const isCan = s.status === 'cancelled';
+              const dotCol = bType === 'meal' ? '#f59e0b' : bType === 'free' ? '#71717a' : (c?.accentColor || 'var(--teal-bright)');
+              const lbl = bType === 'meal' ? (s.customLabel || 'Meal Break') : bType === 'free' ? (s.customLabel || 'Free Time') : (c?.code || 'Class');
               return `<button class="mini-class-card ${isCan ? 'is-cancelled' : ''}" data-open-occ="${s.sessionId}|${stripIso}|${s.originalDate || stripIso}" type="button">
                 <div class="row-between">
-                  <span class="row-gap"><span class="dot" style="background:${escHtml(c?.accentColor || 'var(--teal-bright)')}"></span><strong style="font-size:12.5px">${escHtml(c?.code || 'Class')}</strong></span>
+                  <span class="row-gap" style="min-width:0"><span class="dot" style="background:${escHtml(dotCol)}"></span><strong style="font-size:12.5px" class="truncate">${escHtml(lbl)}</strong></span>
                   ${s.status === 'rescheduled' ? '<span class="badge amber">Moved</span>' : isCan ? '<span class="badge red">Cancelled</span>' : ''}
                 </div>
                 <div class="muted-xs ${isCan ? 'strike' : ''}" style="margin-top:5px">${DateUtil.format12h(s.startTime)} – ${DateUtil.format12h(s.endTime)}</div>
-                <div class="muted-xs truncate" style="margin-top:2px">${escHtml(s.locationOrUrl || s.modality)}</div>
+                <div class="muted-xs truncate" style="margin-top:2px">${escHtml(s.locationOrUrl || (bType === 'meal' ? 'Meal' : bType === 'free' ? 'Break' : s.modality))}</div>
               </button>`;
             }).join('')}
           </div>
@@ -3113,7 +3258,7 @@ const Dashboard = {
     const onbC = pane.querySelector('#btnOnbCourse');
     if (onbC) onbC.onclick = () => Modules.openCourseForm && Modules.openCourseForm(null);
     const onbS = pane.querySelector('#btnOnbSection');
-    if (onbS) onbS.onclick = () => Modules.openSectionHub && Modules.openSectionHub();
+    if (onbS) onbS.onclick = () => Modules.openClassSectionHub && Modules.openClassSectionHub();
 
     const btnAttend = pane.querySelector('#btnHeroAttend');
     if (btnAttend && heroClass) btnAttend.onclick = () => ScheduleView.openSessionActionSheet(heroClass.sessionId, todayIso, heroClass.originalDate || todayIso);
@@ -3214,6 +3359,64 @@ const ScheduleEngine = {
     }
 
     return results.sort((a, b) => DateUtil.toMinutes(a.startTime) - DateUtil.toMinutes(b.startTime));
+  },
+
+  // Merge contiguous back-to-back sessions of the same course (or identical meal/free block) where endTime === next.startTime
+  mergeAdjacent(list) {
+    const sorted = [...(list || [])].sort((a, b) => DateUtil.toMinutes(a.startTime) - DateUtil.toMinutes(b.startTime));
+    const merged = [];
+    for (const item of sorted) {
+      const prev = merged[merged.length - 1];
+      const bPrev = prev ? (prev.blockType || 'class') : null;
+      const bCur = item.blockType || 'class';
+      const sameIdentity = prev && bPrev === bCur && (
+        bCur === 'class'
+          ? (prev.courseId && prev.courseId === item.courseId)
+          : ((prev.customLabel || '').trim().toLowerCase() === (item.customLabel || '').trim().toLowerCase())
+      );
+      const isBackToBack = prev && DateUtil.toMinutes(prev.endTime) === DateUtil.toMinutes(item.startTime);
+      const compatibleStatus = prev && (prev.status || 'regular') !== 'cancelled' && (item.status || 'regular') !== 'cancelled';
+
+      if (sameIdentity && isBackToBack && compatibleStatus) {
+        prev.endTime = item.endTime;
+        if (!prev.locationOrUrl && item.locationOrUrl) prev.locationOrUrl = item.locationOrUrl;
+        if (!prev.mergedIds) prev.mergedIds = [prev.sessionId || prev.id];
+        prev.mergedIds.push(item.sessionId || item.id);
+      } else {
+        merged.push({ ...item });
+      }
+    }
+    return merged;
+  },
+
+  blockMeta(occ, courseById) {
+    const bType = occ.blockType || 'class';
+    if (bType === 'meal') {
+      return {
+        bType: 'meal',
+        title: occ.customLabel || 'Meal Break',
+        code: 'Meal',
+        color: '#f59e0b',
+        sub: occ.locationOrUrl || 'Meal'
+      };
+    }
+    if (bType === 'free') {
+      return {
+        bType: 'free',
+        title: occ.customLabel || 'Free Time',
+        code: 'Free Time',
+        color: '#71717a',
+        sub: occ.locationOrUrl || 'Break'
+      };
+    }
+    const c = courseById[occ.courseId];
+    return {
+      bType: 'class',
+      title: c?.title || c?.code || 'Class',
+      code: c?.code || 'Class',
+      color: c?.accentColor || '#14b8a6',
+      sub: [c?.code, occ.locationOrUrl || (occ.modality === 'online' ? 'Online' : '')].filter(Boolean).join(' · ')
+    };
   }
 };
 
@@ -3303,11 +3506,9 @@ const TimetableExporter = {
       : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
     const labelsForOrder = dayOrder.map(d => dayLabels[d === 0 ? 6 : d - 1]);
 
-    // Group & sort sessions chronologically per day column
+    // Group, sort chronologically & merge contiguous same-course blocks per day column
     const byDay = dayOrder.map(dow =>
-      sessions
-        .filter(s => Number(s.dayOfWeek) === dow)
-        .sort((a, b) => DateUtil.toMinutes(a.startTime) - DateUtil.toMinutes(b.startTime))
+      ScheduleEngine.mergeAdjacent(sessions.filter(s => Number(s.dayOfWeek) === dow))
     );
     const maxStack = Math.max(2, ...byDay.map(arr => arr.length));
 
@@ -3406,39 +3607,42 @@ const TimetableExporter = {
       }
 
       daySessions.forEach((s, slotIdx) => {
-        const course = cMap[s.courseId];
+        const meta = ScheduleEngine.blockMeta(s, cMap);
         const top = bodyY + colPadY + slotIdx * (cardH + cardGap);
         const bx = cx + (isLand ? 10 : 6);
         const bw = colW - (isLand ? 20 : 12);
-        const col = course?.accentColor || pal.accent;
+        const col = meta.color || pal.accent;
 
+        ctx.save();
         this.roundRectPath(ctx, bx, top, bw, cardH, 14);
         ctx.fillStyle = pal.cardBg;
         ctx.fill();
+        if (meta.bType === 'free') ctx.setLineDash([7, 5]);
         ctx.strokeStyle = col;
         ctx.lineWidth = 2.2;
         ctx.stroke();
+        ctx.restore();
 
         // Subtle tint + left accent bar
         ctx.save();
         this.roundRectPath(ctx, bx, top, bw, cardH, 14);
         ctx.clip();
         ctx.fillStyle = col;
-        ctx.globalAlpha = isDark ? 0.14 : 0.10;
+        ctx.globalAlpha = meta.bType === 'free' ? (isDark ? 0.08 : 0.06) : (isDark ? 0.14 : 0.10);
         ctx.fillRect(bx, top, bw, cardH);
         ctx.globalAlpha = 1;
         ctx.fillRect(bx, top, 6, cardH);
         ctx.restore();
 
-        const innerW = bw - 20;
+        const innerW = bw - 18;
         const midX = bx + bw / 2 + 2;
-        const timeStr = `${this.formatCompact12h(s.startTime)} - ${this.formatCompact12h(s.endTime)}`;
-        const titleStr = course?.title || course?.code || 'Class';
-        const subStr = [course?.code, s.locationOrUrl || (s.modality === 'online' ? 'Online' : '')].filter(Boolean).join(' · ');
+        const timeStr = `${DateUtil.format12h(s.startTime)} - ${DateUtil.format12h(s.endTime)}`;
+        const titleStr = meta.title;
+        const subStr = meta.sub;
 
-        const timeFontSz = isLand ? 20 : 15.5;
-        const titleFontSz = isLand ? 16 : 13.5;
-        const subFontSz = isLand ? 13.5 : 11.5;
+        const timeFontSz = isLand ? 16.5 : 12;
+        const titleFontSz = isLand ? 15.5 : 13;
+        const subFontSz = isLand ? 13 : 11;
 
         ctx.font = `600 ${titleFontSz}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
         const titleLines = this.wrapLines(ctx, titleStr, innerW, 2);
@@ -4542,19 +4746,24 @@ const ScheduleView = {
   },
 
   renderSessionCard(occ, courseById) {
-    const c = courseById[occ.courseId];
+    const meta = ScheduleEngine.blockMeta(occ, courseById);
     const isCan = occ.status === 'cancelled';
-    const att = Store.scoped('attendance').find(a => a.courseId === occ.courseId && a.sessionDate === occ.date);
+    const att = meta.bType === 'class' ? Store.scoped('attendance').find(a => a.courseId === occ.courseId && a.sessionDate === occ.date) : null;
+    const headTxt = meta.bType === 'class' ? `${meta.code} · ${meta.title}` : meta.title;
+    const typeBadge = occ.status === 'rescheduled' ? '<span class="badge amber">Rescheduled</span>'
+      : isCan ? '<span class="badge red">Cancelled</span>'
+      : meta.bType === 'meal' ? `<span class="badge amber">${iconSvg('utensils', 10)} Meal</span>`
+      : meta.bType === 'free' ? `<span class="badge">${iconSvg('coffee', 10)} Free</span>`
+      : `<span class="badge">${occ.modality === 'online' ? 'Online' : 'Onsite'}</span>`;
+
     return `<button class="sched-card ${isCan ? 'is-cancelled' : ''}" data-occ="${occ.sessionId}|${occ.date}|${occ.originalDate || occ.date}" type="button">
-      <div class="sched-bar" style="background:${escHtml(c?.accentColor || 'var(--teal-bright)')}"></div>
+      <div class="sched-bar" style="background:${escHtml(meta.color)}"></div>
       <div style="flex:1;min-width:0">
         <div class="row-between">
-          <strong class="truncate ${isCan ? 'strike' : ''}">${escHtml(c?.code || 'Class')} · ${escHtml(c?.title || '')}</strong>
+          <strong class="truncate ${isCan ? 'strike' : ''}">${escHtml(headTxt)}</strong>
           <div class="row-gap" style="flex-shrink:0">
             ${occ.localLocked ? `<span class="badge amber" title="Local Override Locked">${iconSvg('lock', 10)}</span>` : ''}
-            ${occ.status === 'rescheduled' ? '<span class="badge amber">Rescheduled</span>'
-              : isCan ? '<span class="badge red">Cancelled</span>'
-              : `<span class="badge">${occ.modality === 'online' ? 'Online' : 'Onsite'}</span>`}
+            ${typeBadge}
           </div>
         </div>
         <div class="muted-xs ${isCan ? 'strike' : ''}" style="margin-top:4px">
@@ -4567,7 +4776,7 @@ const ScheduleView = {
   },
 
   renderDay(el, courseById, semId) {
-    const list = ScheduleEngine.getDaySchedule(this.selectedIso, semId);
+    const list = ScheduleEngine.mergeAdjacent(ScheduleEngine.getDaySchedule(this.selectedIso, semId));
     el.innerHTML = `
       <div class="card row-between" style="padding:8px 10px;margin-bottom:10px">
         <button class="icon-btn" id="btnPrevDay" type="button" aria-label="Previous day">${iconSvg('chevronLeft', 16)}</button>
@@ -4595,29 +4804,31 @@ const ScheduleView = {
       contentHtml = '<div class="card muted">No weekly classes configured yet. Tap + Class to add your schedule.</div>';
     } else if (this.weekStyle === 'list') {
       contentHtml = days.map(iso => {
-        const occs = ScheduleEngine.getDaySchedule(iso, semId);
+        const occs = ScheduleEngine.mergeAdjacent(ScheduleEngine.getDaySchedule(iso, semId));
         if (!occs.length) return '';
         return `<div class="section-head"><span class="section-title">${DateUtil.shortDay(iso)} · ${DateUtil.formatShort(iso)}</span></div>` +
           occs.map(o => this.renderSessionCard(o, courseById)).join('');
       }).join('') || '<div class="card muted">No classes this week.</div>';
     } else {
-      // Visual Timetable Grid — Stacked Uniform Box Frames (Auto-Sized, Zero Overlap)
+      // Visual Timetable Grid — Stacked Uniform Box Frames + AM/PM + Contiguous Auto-Merge
       const dayHeaders = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
       const colHtml = days.map((iso) => {
-        const occs = ScheduleEngine.getDaySchedule(iso, semId).filter(o => o.status !== 'cancelled');
+        const occs = ScheduleEngine.mergeAdjacent(
+          ScheduleEngine.getDaySchedule(iso, semId).filter(o => o.status !== 'cancelled')
+        );
         if (!occs.length) {
           return `<div class="tt-day-col"><div class="tt-no-class"><span>NO CLASSES</span></div></div>`;
         }
         const blocks = occs.map(occ => {
-          const c = courseById[occ.courseId];
-          const col = c?.accentColor || 'var(--teal-bright)';
-          const timeLbl = `${TimetableExporter.formatCompact12h(occ.startTime)} - ${TimetableExporter.formatCompact12h(occ.endTime)}`;
-          const subLbl = [c?.code, occ.locationOrUrl || (occ.modality === 'online' ? 'Online' : '')].filter(Boolean).join(' · ');
-          return `<button class="tt-block" data-occ="${occ.sessionId}|${occ.date}|${occ.originalDate || occ.date}" type="button" style="border-left:3.5px solid ${escHtml(col)};border-color:${escHtml(col)}">
-            <div class="tt-block-time">${escHtml(timeLbl)}</div>
+          const meta = ScheduleEngine.blockMeta(occ, courseById);
+          const col = meta.color;
+          const timeLbl = `${DateUtil.format12h(occ.startTime)} - ${DateUtil.format12h(occ.endTime)}`;
+          const clsExtra = meta.bType === 'free' ? 'is-free' : meta.bType === 'meal' ? 'is-meal' : '';
+          return `<button class="tt-block ${clsExtra}" data-occ="${occ.sessionId}|${occ.date}|${occ.originalDate || occ.date}" type="button" style="border-left:3.5px solid ${escHtml(col)};border-color:${escHtml(col)}">
+            <div class="tt-block-time" style="font-size:9.2px">${escHtml(timeLbl)}</div>
             <div class="tt-block-div" style="background:${escHtml(col)}"></div>
-            <div class="tt-block-title">${escHtml(c?.title || c?.code || 'Class')}</div>
-            ${subLbl ? `<div class="tt-block-sub">${escHtml(subLbl)}</div>` : ''}
+            <div class="tt-block-title">${escHtml(meta.title)}</div>
+            ${meta.sub ? `<div class="tt-block-sub">${escHtml(meta.sub)}</div>` : ''}
           </button>`;
         }).join('');
         return `<div class="tt-day-col">${blocks}</div>`;
@@ -4729,42 +4940,63 @@ const ScheduleView = {
   openSessionActionSheet(sessionId, dateIso, originalDateIso = dateIso) {
     const ses = Store.state.sessions.find(s => s.id === sessionId);
     if (!ses) return;
-    const course = Store.state.courses.find(c => c.id === ses.courseId);
+    const bType = ses.blockType || 'class';
+    const isCourse = bType === 'class';
+    const course = isCourse ? Store.state.courses.find(c => c.id === ses.courseId) : null;
     const ov = Store.state.sessionOverrides.find(o => o.sessionId === sessionId && o.originalDate === originalDateIso);
-    const att = Store.state.attendance.find(a => a.courseId === ses.courseId && a.sessionDate === dateIso);
+    const att = isCourse ? Store.state.attendance.find(a => a.courseId === ses.courseId && a.sessionDate === dateIso) : null;
+    const sheetTitle = isCourse
+      ? `${course?.code || 'Class'} · ${DateUtil.formatShort(dateIso)}`
+      : `${ses.customLabel || (bType === 'meal' ? 'Meal Break' : 'Free Time')} · ${DateUtil.formatShort(dateIso)}`;
 
-    const body = UI.openSheet(`${course?.code || 'Class'} · ${DateUtil.formatShort(dateIso)}`, `
+    const body = UI.openSheet(sheetTitle, `
       <div class="muted" style="margin-bottom:10px">
-        ${DateUtil.format12h(ov?.newStartTime || ses.startTime)} – ${DateUtil.format12h(ov?.newEndTime || ses.endTime)}${(ov?.newLocationOrUrl || ses.locationOrUrl) ? ` · ${escHtml(ov?.newLocationOrUrl || ses.locationOrUrl)}` : ` · ${escHtml(ov?.newModality || ses.modality)}`}
+        ${DateUtil.format12h(ov?.newStartTime || ses.startTime)} – ${DateUtil.format12h(ov?.newEndTime || ses.endTime)}${(ov?.newLocationOrUrl || ses.locationOrUrl) ? ` · ${escHtml(ov?.newLocationOrUrl || ses.locationOrUrl)}` : (isCourse ? ` · ${escHtml(ov?.newModality || ses.modality)}` : '')}
       </div>
+
       ${ses.masterId ? `
-        <div class="card" style="padding:9px 11px;margin-bottom:12px;background:var(--elev)">
+        <div class="card" style="padding:8px 11px;margin-bottom:10px;background:var(--elev)">
           <div class="row-between">
-            <span class="muted-xs">${ses.localLocked ? 'Unsynced & Locked (local edits kept on sync)' : 'Synced from Section (editing locks locally)'}</span>
+            <span class="muted-xs">${ses.localLocked ? 'Unsynced & Locked (local edits kept)' : 'Synced from Section (editing locks locally)'}</span>
             ${ses.localLocked ? `<button class="btn-ghost btn-sm" id="btnResyncSes" type="button" style="min-height:26px;font-size:11px">Re-Sync</button>` : ''}
           </div>
         </div>
       ` : ''}
-      <div class="field">
-        <label>Attendance (${DateUtil.formatShort(dateIso)})</label>
-        <div class="grid-2">
-          ${['present','late','excused','absent'].map(st => `<button class="btn-ghost btn-sm" data-att="${st}" type="button" style="${att?.status === st ? 'border-color:var(--teal-bright);color:var(--teal-text)' : ''}">${st.toUpperCase()}</button>`).join('')}
+
+      ${isCourse && course && !Store.isReadOnly() ? `
+        <div class="field" style="margin-bottom:10px">
+          <label>Quick Course Actions</label>
+          <div class="grid-2">
+            <button class="btn-primary btn-sm" id="btnSesNewTask" type="button" style="min-height:36px;border-radius:10px">${iconSvg('plus', 13)} New Task</button>
+            <button class="btn-ghost btn-sm" id="btnSesInputScore" type="button" style="min-height:36px;border-radius:10px;border-color:var(--teal-border);color:var(--teal-text)">${iconSvg('award', 13)} Input Score</button>
+          </div>
         </div>
-      </div>
-      <div class="field" style="margin-top:12px">
-        <label>Single-Day Override (Keeps Recurring Slot Intact)</label>
-        <div class="grid-2">
-          <button class="btn-ghost" id="btnTempResched" type="button">${iconSvg('repeat', 14)} Reschedule</button>
-          <button class="btn-danger" id="btnMarkCancel" type="button">${iconSvg('slash', 14)} Cancel Class</button>
+      ` : ''}
+
+      ${isCourse ? `
+        <div class="field" style="margin-bottom:10px">
+          <label>Attendance (${DateUtil.formatShort(dateIso)})</label>
+          <div class="sheet-action-grid-4">
+            ${[['present','Present'],['late','Late'],['excused','Excused'],['absent','Absent']].map(([st, lbl]) => `<button class="btn-ghost btn-sm" data-att="${st}" type="button" style="min-height:32px;padding:0 4px;font-size:11px;${att?.status === st ? 'border-color:var(--teal-bright);color:var(--teal-text);background:var(--teal-soft)' : ''}">${lbl}</button>`).join('')}
+          </div>
         </div>
-        ${ov ? `<button class="btn-ghost" id="btnRevertOv" style="width:100%;margin-top:8px" type="button">Revert to Regular Schedule</button>` : ''}
+      ` : ''}
+
+      <div class="field" style="margin-bottom:10px">
+        <label>Single-Day Override</label>
+        <div class="grid-2">
+          <button class="btn-ghost btn-sm" id="btnTempResched" type="button" style="min-height:35px">${iconSvg('repeat', 13)} Reschedule</button>
+          <button class="btn-danger btn-sm" id="btnMarkCancel" type="button" style="min-height:35px">${iconSvg('slash', 13)} Cancel Today</button>
+        </div>
+        ${ov ? `<button class="btn-ghost btn-sm" id="btnRevertOv" style="width:100%;margin-top:6px;min-height:33px" type="button">Revert to Regular Schedule</button>` : ''}
       </div>
-      <div class="grid-2" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
-        <button class="btn-ghost" id="btnEditRecur" type="button">${iconSvg('edit', 14)} Edit Schedule</button>
-        <button class="btn-danger" id="btnDelRecur" type="button">${iconSvg('trash', 14)} Delete Slot</button>
+
+      <div class="grid-2" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+        <button class="btn-ghost btn-sm" id="btnEditRecur" type="button" style="min-height:35px">${iconSvg('edit', 13)} Edit Schedule</button>
+        <button class="btn-danger btn-sm" id="btnDelRecur" type="button" style="min-height:35px">${iconSvg('trash', 13)} Delete Slot</button>
       </div>
-      ${ses.masterId && !RBAC.can('editCourse', ses.courseId) ? `
-        <button class="btn-ghost" id="btnSuggestSched" style="width:100%;margin-top:8px" type="button">${iconSvg('alert', 14)} Suggest Fix to Section Officers</button>
+      ${isCourse && ses.masterId && !RBAC.can('editCourse', ses.courseId) ? `
+        <button class="btn-ghost btn-sm" id="btnSuggestSched" style="width:100%;margin-top:8px;min-height:34px" type="button">${iconSvg('alert', 13)} Suggest Fix to Section Officers</button>
       ` : ''}
     `);
 
@@ -4773,6 +5005,11 @@ const ScheduleView = {
       if (typeof SectionSync !== 'undefined') SectionSync.resyncSingleItem('sessions', ses.id);
       UI.closeSheet();
     };
+
+    const btnNT = body.querySelector('#btnSesNewTask');
+    if (btnNT && course) btnNT.onclick = () => { UI.closeSheet(); Modules.openTaskForm && Modules.openTaskForm(null, course.id); };
+    const btnIS = body.querySelector('#btnSesInputScore');
+    if (btnIS && course) btnIS.onclick = () => { UI.closeSheet(); Modules.openQuickGrade && Modules.openQuickGrade(null, course.id); };
 
     body.querySelectorAll('[data-att]').forEach(b => {
       b.onclick = () => {
@@ -4787,9 +5024,9 @@ const ScheduleView = {
 
     body.querySelector('#btnTempResched').onclick = () => this.openRescheduleSheet(ses, originalDateIso, ov);
     body.querySelector('#btnMarkCancel').onclick = () => {
-      Store.mutate(`Cancelled ${course?.code || 'class'} on ${DateUtil.formatShort(originalDateIso)}`, 'schedule', (st) => {
+      Store.mutate(`Cancelled ${isCourse ? (course?.code || 'class') : (ses.customLabel || 'block')} on ${DateUtil.formatShort(originalDateIso)}`, 'schedule', (st) => {
         st.sessionOverrides = st.sessionOverrides.filter(o => !(o.sessionId === ses.id && o.originalDate === originalDateIso));
-        st.sessionOverrides.push({ id: uid('ov'), semesterId: st.activeSemesterId, sessionId: ses.id, originalDate: originalDateIso, overrideType: 'cancelled', reason: 'Class cancelled' });
+        st.sessionOverrides.push({ id: uid('ov'), semesterId: st.activeSemesterId, sessionId: ses.id, originalDate: originalDateIso, overrideType: 'cancelled', reason: 'Cancelled for this date' });
       });
       UI.closeSheet();
     };
@@ -4800,7 +5037,7 @@ const ScheduleView = {
     };
     body.querySelector('#btnEditRecur').onclick = () => this.openSessionForm(ses);
     body.querySelector('#btnDelRecur').onclick = () => {
-      Store.mutate(ses.masterId ? 'Removed slot locally (locked from sync)' : 'Deleted recurring class slot', 'schedule', (st) => {
+      Store.mutate(ses.masterId ? 'Removed slot locally (locked from sync)' : 'Deleted schedule slot', 'schedule', (st) => {
         if (ses.masterId && !st.section.deletedMasterIds.sessions.includes(ses.masterId)) {
           st.section.deletedMasterIds.sessions.push(ses.masterId);
         }
@@ -4882,99 +5119,157 @@ const ScheduleView = {
   openSessionForm(existing = null, defaultCourseId = null) {
     if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
     const courses = Store.scoped('courses');
-    if (!courses.length) {
-      UI.toast('Add a course first before scheduling classes', false);
-      return Modules.openCourseForm && Modules.openCourseForm(null);
-    }
-
-    let courseId = existing?.courseId || defaultCourseId || courses[0].id;
+    let blockType = existing?.blockType || (courses.length ? 'class' : 'meal');
+    let courseId = existing?.courseId || defaultCourseId || (courses[0]?.id || '');
+    let customLabel = existing?.customLabel || (blockType === 'meal' ? 'Lunch Break' : blockType === 'free' ? 'Free Time' : '');
     let slots = [];
 
     if (existing) {
-      const sameCourse = Store.scoped('sessions').filter(s => s.courseId === courseId);
-      slots = sameCourse.map(s => ({
-        existingId: s.id, masterId: s.masterId || null,
-        days: [Number(s.dayOfWeek)], startTime: s.startTime, endTime: s.endTime,
-        modality: s.modality || 'onsite', locationOrUrl: s.locationOrUrl || ''
-      }));
+      if (blockType === 'class') {
+        const sameCourse = Store.scoped('sessions').filter(s => (!s.blockType || s.blockType === 'class') && s.courseId === courseId);
+        slots = sameCourse.map(s => ({
+          existingId: s.id, masterId: s.masterId || null,
+          days: [Number(s.dayOfWeek)], startTime: s.startTime, endTime: s.endTime,
+          modality: s.modality || 'onsite', locationOrUrl: s.locationOrUrl || ''
+        }));
+      } else {
+        slots = [{
+          existingId: existing.id, masterId: null,
+          days: [Number(existing.dayOfWeek)], startTime: existing.startTime || '12:00', endTime: existing.endTime || '13:00',
+          modality: 'onsite', locationOrUrl: existing.locationOrUrl || ''
+        }];
+      }
     } else {
       slots = [{
         existingId: null, masterId: null,
-        days: [1], startTime: '09:00', endTime: '10:30',
+        days: [1], startTime: blockType === 'meal' ? '12:00' : '09:00', endTime: blockType === 'meal' ? '13:00' : '10:30',
         modality: 'onsite', locationOrUrl: ''
       }];
     }
 
     const dayLabels = ['Su', 'M', 'Tu', 'W', 'Th', 'F', 'Sa'];
-    const isEditCourseMode = Boolean(existing);
+    const isEditMode = Boolean(existing);
 
     const drawForm = () => {
       const curCourse = courses.find(c => c.id === courseId) || courses[0];
-      const body = UI.openSheet(isEditCourseMode ? `Edit ${curCourse.code} Schedule` : 'Add Class Schedule', `
-        <div class="field">
-          <label>Course</label>
-          <button class="cselect-trigger" id="sfCourse" type="button" ${isEditCourseMode ? 'disabled' : ''}>
-            <span class="truncate" id="sfCourseLbl">${escHtml(`${curCourse.code} · ${curCourse.title}`)}</span>
-            ${iconSvg('chevronDown', 15)}
-          </button>
-        </div>
+      const titleStr = isEditMode
+        ? (blockType === 'class' ? `Edit ${curCourse?.code || 'Class'} Schedule` : `Edit ${blockType === 'meal' ? 'Meal' : 'Free Time'}`)
+        : 'Add Schedule';
 
-        <div class="row-between" style="margin:6px 2px 8px">
-          <span class="section-title">Time Slots (${slots.length})</span>
-          <button class="btn-ghost btn-sm" id="btnAddSlot" type="button" style="color:var(--teal-text)">${iconSvg('plus', 13)} Add Time Slot</button>
-        </div>
-
-        ${slots.map((sl, si) => `
-          <div class="slot-box">
-            <div class="row-between" style="margin-bottom:7px">
-              <strong style="font-size:12px;color:var(--text-2)">Slot #${si + 1}</strong>
-              ${slots.length > 1 ? `<button class="icon-btn" data-sf-delslot="${si}" type="button" style="width:26px;height:26px;color:var(--red)" aria-label="Remove slot">${iconSvg('close', 12)}</button>` : ''}
-            </div>
-            <div class="row-gap" style="flex-wrap:wrap;gap:5px;margin-bottom:8px">
-              ${dayLabels.map((dl, dIdx) => `<button class="day-chip ${sl.days.includes(dIdx) ? 'active' : ''}" data-sf-day="${si}|${dIdx}" type="button">${dl}</button>`).join('')}
-            </div>
-            <div class="grid-2" style="margin-bottom:8px">
-              <div>
-                <label class="muted-xs">Start Time</label>
-                <button class="picker-trigger" data-sf-tp="${si}|startTime" type="button" style="min-height:36px;margin-top:3px">
-                  <span>${DateUtil.format12h(sl.startTime)}</span>${iconSvg('clock', 13)}
-                </button>
-              </div>
-              <div>
-                <label class="muted-xs">End Time</label>
-                <button class="picker-trigger" data-sf-tp="${si}|endTime" type="button" style="min-height:36px;margin-top:3px">
-                  <span>${DateUtil.format12h(sl.endTime)}</span>${iconSvg('clock', 13)}
-                </button>
-              </div>
-            </div>
-            <div class="grid-2">
-              <div>
-                <label class="muted-xs">Modality</label>
-                <button class="cselect-trigger" data-sf-mod="${si}" type="button" style="min-height:36px;margin-top:3px;padding:6px 10px;font-size:12.5px">
-                  <span>${sl.modality === 'online' ? 'Online' : 'Onsite'}</span>${iconSvg('chevronDown', 13)}
-                </button>
-              </div>
-              <div><label class="muted-xs">Room / Link (Optional)</label><input class="input" data-sf-f="${si}|locationOrUrl" value="${escHtml(sl.locationOrUrl || '')}" placeholder="Optional" style="min-height:36px;margin-top:3px" /></div>
-            </div>
+      const body = UI.openSheet(titleStr, `
+        ${!isEditMode ? `
+          <div class="seg-bar" style="margin-bottom:12px">
+            <button class="seg-btn ${blockType === 'class' ? 'active' : ''}" data-sfbtype="class" type="button">Class</button>
+            <button class="seg-btn ${blockType === 'meal' ? 'active' : ''}" data-sfbtype="meal" type="button">Meal</button>
+            <button class="seg-btn ${blockType === 'free' ? 'active' : ''}" data-sfbtype="free" type="button">Free Time</button>
           </div>
-        `).join('')}
+        ` : ''}
 
-        <button class="btn-primary" id="btnSaveMultiSes" style="width:100%;margin-top:6px" type="button">
-          ${isEditCourseMode ? 'Save Schedule Changes' : 'Add to Timetable'}
-        </button>
+        ${blockType === 'class' ? (courses.length ? `
+          <div class="field">
+            <label>Course</label>
+            <button class="cselect-trigger" id="sfCourse" type="button" ${isEditMode ? 'disabled' : ''}>
+              <span class="truncate" id="sfCourseLbl">${escHtml(`${curCourse.code} · ${curCourse.title}`)}</span>
+              ${iconSvg('chevronDown', 15)}
+            </button>
+          </div>
+        ` : `
+          <div class="card muted" style="padding:11px;margin-bottom:10px">
+            No courses added yet. Add a course first, or switch to <strong>Meal</strong> / <strong>Free Time</strong> above.
+            <button class="btn-primary btn-sm" id="sfAddCourseNow" style="width:100%;margin-top:8px" type="button">+ Add Course</button>
+          </div>
+        `) : `
+          <div class="field">
+            <label>${blockType === 'meal' ? 'Meal Label' : 'Free Time Label'}</label>
+            <input class="input" id="sfCustomLbl" value="${escHtml(customLabel)}" placeholder="${blockType === 'meal' ? 'e.g., Lunch Break, Dinner' : 'e.g., Free Time, Study Break, Rest'}" />
+          </div>
+        `}
+
+        ${(blockType !== 'class' || courses.length) ? `
+          <div class="row-between" style="margin:6px 2px 8px">
+            <span class="section-title">Time Slots (${slots.length})</span>
+            <button class="btn-ghost btn-sm" id="btnAddSlot" type="button" style="color:var(--teal-text)">${iconSvg('plus', 13)} Add Time Slot</button>
+          </div>
+
+          ${slots.map((sl, si) => `
+            <div class="slot-box">
+              <div class="row-between" style="margin-bottom:7px">
+                <strong style="font-size:12px;color:var(--text-2)">Slot #${si + 1}</strong>
+                ${slots.length > 1 ? `<button class="icon-btn" data-sf-delslot="${si}" type="button" style="width:26px;height:26px;color:var(--red)" aria-label="Remove slot">${iconSvg('close', 12)}</button>` : ''}
+              </div>
+              <div class="row-gap" style="flex-wrap:wrap;gap:5px;margin-bottom:8px">
+                ${dayLabels.map((dl, dIdx) => `<button class="day-chip ${sl.days.includes(dIdx) ? 'active' : ''}" data-sf-day="${si}|${dIdx}" type="button">${dl}</button>`).join('')}
+              </div>
+              <div class="grid-2" style="margin-bottom:8px">
+                <div>
+                  <label class="muted-xs">Start Time</label>
+                  <button class="picker-trigger" data-sf-tp="${si}|startTime" type="button" style="min-height:36px;margin-top:3px">
+                    <span>${DateUtil.format12h(sl.startTime)}</span>${iconSvg('clock', 13)}
+                  </button>
+                </div>
+                <div>
+                  <label class="muted-xs">End Time</label>
+                  <button class="picker-trigger" data-sf-tp="${si}|endTime" type="button" style="min-height:36px;margin-top:3px">
+                    <span>${DateUtil.format12h(sl.endTime)}</span>${iconSvg('clock', 13)}
+                  </button>
+                </div>
+              </div>
+              ${blockType === 'class' ? `
+                <div class="grid-2">
+                  <div>
+                    <label class="muted-xs">Modality</label>
+                    <button class="cselect-trigger" data-sf-mod="${si}" type="button" style="min-height:36px;margin-top:3px;padding:6px 10px;font-size:12.5px">
+                      <span>${sl.modality === 'online' ? 'Online' : 'Onsite'}</span>${iconSvg('chevronDown', 13)}
+                    </button>
+                  </div>
+                  <div><label class="muted-xs">Room / Link (Optional)</label><input class="input" data-sf-f="${si}|locationOrUrl" value="${escHtml(sl.locationOrUrl || '')}" placeholder="Optional" style="min-height:36px;margin-top:3px" /></div>
+                </div>
+              ` : `
+                <div><label class="muted-xs">Place / Note (Optional)</label><input class="input" data-sf-f="${si}|locationOrUrl" value="${escHtml(sl.locationOrUrl || '')}" placeholder="${blockType === 'meal' ? 'e.g., Canteen, Lagoon' : 'e.g., Library, Dorm'}" style="min-height:36px;margin-top:3px" /></div>
+              `}
+            </div>
+          `).join('')}
+
+          <button class="btn-primary" id="btnSaveMultiSes" style="width:100%;margin-top:6px" type="button">
+            ${isEditMode ? 'Save Schedule Changes' : 'Add to Timetable'}
+          </button>
+        ` : ''}
       `, 'sched_form');
 
-      if (!isEditCourseMode) {
-        body.querySelector('#sfCourse').onclick = (e) => {
+      body.querySelectorAll('[data-sfbtype]').forEach(b => {
+        b.onclick = () => {
+          blockType = b.dataset.sfbtype;
+          if (blockType === 'meal' && (!customLabel || customLabel === 'Free Time')) customLabel = 'Lunch Break';
+          if (blockType === 'free' && (!customLabel || customLabel === 'Lunch Break')) customLabel = 'Free Time';
+          if (blockType === 'meal' && slots.length === 1 && slots[0].startTime === '09:00') {
+            slots[0].startTime = '12:00'; slots[0].endTime = '13:00';
+          }
+          drawForm();
+        };
+      });
+
+      const addCNow = body.querySelector('#sfAddCourseNow');
+      if (addCNow) addCNow.onclick = () => { UI.closeSheet(); Modules.openCourseForm && Modules.openCourseForm(null); };
+
+      const clInp = body.querySelector('#sfCustomLbl');
+      if (clInp) clInp.oninput = () => { customLabel = clInp.value; };
+
+      const sfCrs = body.querySelector('#sfCourse');
+      if (sfCrs && !isEditMode) {
+        sfCrs.onclick = (e) => {
           UI.openPopover(e.currentTarget, courses.map(c => ({ id: c.id, label: `${c.code} · ${c.title}`, active: c.id === courseId })), (p) => {
             courseId = p.id; drawForm();
           });
         };
       }
-      body.querySelector('#btnAddSlot').onclick = () => {
-        slots.push({ existingId: null, masterId: null, days: [4], startTime: '13:30', endTime: '15:30', modality: 'onsite', locationOrUrl: '' });
-        drawForm();
-      };
+
+      const addSlotBtn = body.querySelector('#btnAddSlot');
+      if (addSlotBtn) {
+        addSlotBtn.onclick = () => {
+          slots.push({ existingId: null, masterId: null, days: [4], startTime: blockType === 'meal' ? '12:00' : '13:30', endTime: blockType === 'meal' ? '13:00' : '15:30', modality: 'onsite', locationOrUrl: '' });
+          drawForm();
+        };
+      }
       body.querySelectorAll('[data-sf-delslot]').forEach(b => {
         b.onclick = () => { slots.splice(Number(b.dataset.sfDelslot), 1); drawForm(); };
       });
@@ -5011,39 +5306,58 @@ const ScheduleView = {
         };
       });
 
-      body.querySelector('#btnSaveMultiSes').onclick = () => {
-        const validSlots = slots.filter(s => s.days.length > 0);
-        if (!validSlots.length) return UI.toast('Select at least one day', false);
-        const totalCreated = validSlots.reduce((a, s) => a + s.days.length, 0);
+      const saveBtn = body.querySelector('#btnSaveMultiSes');
+      if (saveBtn) {
+        saveBtn.onclick = () => {
+          const validSlots = slots.filter(s => s.days.length > 0);
+          if (!validSlots.length) return UI.toast('Select at least one day', false);
+          const totalCreated = validSlots.reduce((a, s) => a + s.days.length, 0);
+          const finalLabel = blockType === 'class' ? '' : (customLabel.trim() || (blockType === 'meal' ? 'Meal Break' : 'Free Time'));
 
-        Store.mutate(isEditCourseMode ? `Updated ${curCourse.code} schedule` : `Added ${totalCreated} class slot${totalCreated === 1 ? '' : 's'}`, 'schedule', (st) => {
-          const semId = st.activeSemesterId;
-          if (isEditCourseMode) {
-            const prevForCourse = st.sessions.filter(s => s.semesterId === semId && s.courseId === courseId);
-            const keptMasterIds = new Set(validSlots.map(s => s.masterId).filter(Boolean));
-            prevForCourse.forEach(ps => {
-              if (ps.masterId && !keptMasterIds.has(ps.masterId) && !st.section.deletedMasterIds.sessions.includes(ps.masterId)) {
-                st.section.deletedMasterIds.sessions.push(ps.masterId);
+          Store.mutate(
+            isEditMode
+              ? `Updated ${blockType === 'class' ? (curCourse?.code || 'class') : finalLabel} schedule`
+              : `Added ${totalCreated} ${blockType === 'class' ? 'class' : blockType} slot${totalCreated === 1 ? '' : 's'}`,
+            'schedule',
+            (st) => {
+              const semId = st.activeSemesterId;
+              if (isEditMode) {
+                if (blockType === 'class') {
+                  const prevForCourse = st.sessions.filter(s => s.semesterId === semId && (!s.blockType || s.blockType === 'class') && s.courseId === courseId);
+                  const keptMasterIds = new Set(validSlots.map(s => s.masterId).filter(Boolean));
+                  prevForCourse.forEach(ps => {
+                    if (ps.masterId && !keptMasterIds.has(ps.masterId) && !st.section.deletedMasterIds.sessions.includes(ps.masterId)) {
+                      st.section.deletedMasterIds.sessions.push(ps.masterId);
+                    }
+                  });
+                  st.sessions = st.sessions.filter(s => !(s.semesterId === semId && (!s.blockType || s.blockType === 'class') && s.courseId === courseId));
+                } else {
+                  st.sessions = st.sessions.filter(s => s.id !== existing.id);
+                }
               }
-            });
-            st.sessions = st.sessions.filter(s => !(s.semesterId === semId && s.courseId === courseId));
-          }
-          for (const sl of validSlots) {
-            sl.days.forEach((d, dIdx) => {
-              const keepMaster = dIdx === 0 ? sl.masterId : null;
-              st.sessions.push({
-                id: (dIdx === 0 && sl.existingId) ? sl.existingId : uid('ses'),
-                masterId: keepMaster,
-                localLocked: Boolean(keepMaster),
-                semesterId: semId, courseId, scope: keepMaster ? 'section' : 'personal',
-                dayOfWeek: d, startTime: sl.startTime || '09:00', endTime: sl.endTime || '10:30',
-                modality: sl.modality || 'onsite', locationOrUrl: (sl.locationOrUrl || '').trim()
-              });
-            });
-          }
-        });
-        UI.closeSheet();
-      };
+              for (const sl of validSlots) {
+                sl.days.forEach((d, dIdx) => {
+                  const keepMaster = (blockType === 'class' && dIdx === 0) ? sl.masterId : null;
+                  st.sessions.push({
+                    id: (dIdx === 0 && sl.existingId) ? sl.existingId : uid('ses'),
+                    masterId: keepMaster,
+                    localLocked: Boolean(keepMaster),
+                    semesterId: semId,
+                    blockType,
+                    courseId: blockType === 'class' ? courseId : '',
+                    customLabel: finalLabel,
+                    scope: keepMaster ? 'section' : 'personal',
+                    dayOfWeek: d, startTime: sl.startTime || '09:00', endTime: sl.endTime || '10:30',
+                    modality: blockType === 'class' ? (sl.modality || 'onsite') : 'onsite',
+                    locationOrUrl: (sl.locationOrUrl || '').trim()
+                  });
+                });
+              }
+            }
+          );
+          UI.closeSheet();
+        };
+      }
     };
 
     drawForm();
@@ -5059,10 +5373,18 @@ Modules.openImportSchedule = () => ScheduleImporter.open();
 const TasksView = {
   filterStatus: 'pending',
   filterCourse: 'all',
-  sortBy: 'priority',
+  sortBy: 'due', // 'due' (chronological) | 'priority' (urgency within date)
   query: '',
 
+  dayDiff(isoA, isoB) {
+    const [y1, m1, d1] = isoA.split('-').map(Number);
+    const [y2, m2, d2] = isoB.split('-').map(Number);
+    return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+  },
+
   render(pane) {
+    const todayIso = getPhtParts().isoDate;
+    const tomorrowIso = DateUtil.addDays(todayIso, 1);
     const courses = Store.scoped('courses');
     const courseById = Object.fromEntries(courses.map(c => [c.id, c]));
     const audits = Store.scoped('auditLogs');
@@ -5081,20 +5403,66 @@ const TasksView = {
       );
     }
 
-    tasks = [...tasks].sort((a, b) => {
-      if (this.sortBy === 'due') {
-        const da = a.dueAt ? new Date(a.dueAt).getTime() : 9e15;
-        const db = b.dueAt ? new Date(b.dueAt).getTime() : 9e15;
-        return da - db;
+    // Group tasks by due date into one clean chronological list (Overdue -> Today -> Tomorrow -> Specific Dates -> No Due Date)
+    const groupsMap = new Map();
+    const pushGroup = (key, meta, item) => {
+      if (!groupsMap.has(key)) groupsMap.set(key, { key, ...meta, items: [] });
+      groupsMap.get(key).items.push(item);
+    };
+
+    for (const t of tasks) {
+      const dateIso = (t.dueAt && t.dueAt.length >= 10) ? t.dueAt.slice(0, 10) : '';
+      if (!dateIso) {
+        pushGroup('__none__', { sortRank: 9e15, label: 'No Due Date', sub: '', tone: '' }, t);
+      } else if (!t.completed && dateIso < todayIso) {
+        const daysLate = this.dayDiff(dateIso, todayIso);
+        pushGroup(`ov_${dateIso}`, {
+          sortRank: -1e12 + new Date(`${dateIso}T00:00:00Z`).getTime(),
+          label: `Overdue · ${DateUtil.shortDay(dateIso)}, ${DateUtil.formatShort(dateIso)}`,
+          sub: `${daysLate}d overdue`,
+          tone: 'overdue'
+        }, t);
+      } else if (dateIso === todayIso) {
+        pushGroup(dateIso, {
+          sortRank: new Date(`${dateIso}T00:00:00Z`).getTime(),
+          label: `Today · ${DateUtil.shortDay(dateIso)}, ${DateUtil.formatShort(dateIso)}`,
+          sub: 'Due today',
+          tone: 'today'
+        }, t);
+      } else if (dateIso === tomorrowIso) {
+        pushGroup(dateIso, {
+          sortRank: new Date(`${dateIso}T00:00:00Z`).getTime(),
+          label: `Tomorrow · ${DateUtil.shortDay(dateIso)}, ${DateUtil.formatShort(dateIso)}`,
+          sub: 'In 1 day',
+          tone: 'tomorrow'
+        }, t);
+      } else {
+        const diff = this.dayDiff(todayIso, dateIso);
+        pushGroup(dateIso, {
+          sortRank: new Date(`${dateIso}T00:00:00Z`).getTime(),
+          label: `${DateUtil.shortDay(dateIso)}, ${DateUtil.formatShort(dateIso)}`,
+          sub: diff > 1 ? `In ${diff} days` : (diff < 0 ? `${Math.abs(diff)}d ago` : ''),
+          tone: ''
+        }, t);
       }
-      return AcademicMath.computeTaskUrgency(b) - AcademicMath.computeTaskUrgency(a);
+    }
+
+    const sortedGroups = Array.from(groupsMap.values()).sort((a, b) => a.sortRank - b.sortRank);
+    sortedGroups.forEach(g => {
+      g.items.sort((a, b) => {
+        if (this.sortBy === 'priority') return AcademicMath.computeTaskUrgency(b) - AcademicMath.computeTaskUrgency(a);
+        const ta = a.dueAt ? a.dueAt.slice(11, 16) : '23:59';
+        const tb = b.dueAt ? b.dueAt.slice(11, 16) : '23:59';
+        if (ta !== tb) return ta.localeCompare(tb);
+        return AcademicMath.computeTaskUrgency(b) - AcademicMath.computeTaskUrgency(a);
+      });
     });
 
     const curCourseLbl = this.filterCourse === 'all' ? 'All Courses' : (courseById[this.filterCourse]?.code || 'Course');
 
     pane.innerHTML = `
       <div class="row-gap" style="margin-bottom:8px">
-        <input class="input" id="taskSearch" value="${escHtml(this.query)}" placeholder="Search tasks, tags, courses..." style="min-height:38px" />
+        <input class="input" id="taskSearch" value="${escHtml(this.query)}" placeholder="Search tasks, courses..." style="min-height:38px" />
         ${!Store.isReadOnly() ? `<button class="btn-primary btn-sm" id="btnNewTaskTop" type="button" style="min-height:38px">${iconSvg('plus', 15)} Task</button>` : ''}
       </div>
 
@@ -5102,8 +5470,8 @@ const TasksView = {
         <button class="cselect-trigger" id="btnTaskCourseFilter" type="button" style="min-height:34px;padding:4px 10px;font-size:12px">
           <span class="truncate">${escHtml(curCourseLbl)}</span>${iconSvg('chevronDown', 14)}
         </button>
-        <button class="cselect-trigger" id="btnTaskSort" type="button" style="min-height:34px;padding:4px 10px;font-size:12px;max-width:130px">
-          <span>${this.sortBy === 'priority' ? 'Priority' : 'Due Date'}</span>${iconSvg('chevronDown', 14)}
+        <button class="cselect-trigger" id="btnTaskSort" type="button" style="min-height:34px;padding:4px 10px;font-size:12px;max-width:136px">
+          <span>${this.sortBy === 'priority' ? 'Priority' : 'By Time'}</span>${iconSvg('chevronDown', 14)}
         </button>
       </div>
 
@@ -5113,46 +5481,59 @@ const TasksView = {
         `).join('')}
       </div>
 
-      ${tasks.length ? tasks.map(t => {
-        const c = courseById[t.courseId];
-        const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
-        const doneSubs = subs.filter(s => s.done).length;
-        const hasIm = Boolean(t.imTitle || t.imUrl || t.imNotes);
-        const auditCount = audits.filter(a => a.entityType === 'task' && a.entityId === t.id).length;
+      ${sortedGroups.length ? sortedGroups.map(g => `
+        <div class="task-date-head">
+          <span class="task-date-pill ${g.tone}">${iconSvg('calendar', 12)} ${escHtml(g.label)}</span>
+          <span class="muted-xs">${g.sub ? `${escHtml(g.sub)} · ` : ''}${g.items.length}</span>
+        </div>
+        <div class="task-group-card">
+          ${g.items.map(t => {
+            const c = courseById[t.courseId];
+            const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
+            const doneSubs = subs.filter(s => s.done).length;
+            const hasIm = Boolean(t.imTitle || t.imUrl || t.imNotes);
+            const auditCount = audits.filter(a => a.entityType === 'task' && a.entityId === t.id).length;
+            const timeTxt = (t.dueAt && t.dueAt.length >= 16) ? DateUtil.format12h(t.dueAt.slice(11, 16)) : '';
+            const hasActions = hasIm || auditCount > 0 || (t.masterId && t.localLocked) || (t.masterId && !RBAC.can('editCourse', t.courseId)) || (t.activityType === 'Project' && RBAC.can('groupings', t.courseId));
 
-        return `<div class="card" style="padding:12px;margin-bottom:9px">
-          <div class="row-gap" style="align-items:flex-start">
-            <button class="chk-btn ${t.completed ? 'done' : ''}" data-tchk="${t.id}" type="button" aria-label="Toggle complete">${t.completed ? iconSvg('check', 13) : ''}</button>
-            <div style="flex:1;min-width:0">
-              <div class="row-between">
-                <button class="truncate ${t.completed ? 'strike' : ''}" data-tedit="${t.id}" type="button" style="font-weight:700;font-size:13.5px;text-align:left">${escHtml(t.title)}</button>
-                ${t.localLocked ? `<span class="badge amber" title="Unsynced local override">${iconSvg('lock', 10)} Local</span>` : (t.lockedByProf ? `<span class="ic" style="color:var(--amber)" title="Official Prof Task">${iconSvg('shield', 13)}</span>` : '')}
-              </div>
-              <div class="row-gap" style="margin-top:5px;flex-wrap:wrap">
-                ${c ? `<span class="row-gap muted-xs"><span class="dot" style="background:${escHtml(c.accentColor)}"></span>${escHtml(c.code)}</span>` : '<span class="muted-xs">General</span>'}
-                <span class="badge">${escHtml(t.activityType || 'Assignment')}</span>
-                ${t.masterId ? `<span class="badge ${t.localLocked ? 'amber' : 'teal'}">${t.localLocked ? 'Unsynced' : 'Section'}</span>` : (t.source && t.source !== 'manual' ? `<span class="badge purple">${escHtml(t.source.toUpperCase())}</span>` : '')}
-                ${t.dueAt ? `<span class="muted-xs">Due ${DateUtil.formatShort(t.dueAt.slice(0, 10))}</span>` : ''}
-              </div>
+            return `<div class="task-item-row">
+              <button class="chk-btn ${t.completed ? 'done' : ''}" data-tchk="${t.id}" type="button" aria-label="Toggle complete">${t.completed ? iconSvg('check', 13) : ''}</button>
+              <div style="flex:1;min-width:0">
+                <button class="task-item-main" data-tedit="${t.id}" type="button" style="width:100%">
+                  <div class="row-between" style="align-items:flex-start;gap:8px">
+                    <strong class="truncate ${t.completed ? 'strike' : ''}" style="font-size:13.5px;color:var(--text)">${escHtml(t.title)}</strong>
+                    <div class="row-gap" style="flex-shrink:0;gap:5px">
+                      ${t.localLocked ? `<span class="ic" style="color:var(--amber)" title="Local Override">${iconSvg('lock', 12)}</span>` : (t.lockedByProf ? `<span class="ic" style="color:var(--amber)" title="Official Prof Task">${iconSvg('shield', 12)}</span>` : '')}
+                      ${timeTxt ? `<span class="task-time-chip">${escHtml(timeTxt)}</span>` : ''}
+                    </div>
+                  </div>
+                  <div class="task-meta-line">
+                    ${c ? `<span class="row-gap" style="gap:5px"><span class="dot" style="background:${escHtml(c.accentColor)}"></span><strong style="color:var(--text-2);font-weight:600">${escHtml(c.code)}</strong></span>` : '<span>General</span>'}
+                    <span>·</span>
+                    <span>${escHtml(t.activityType || 'Assignment')}</span>
+                    ${t.masterId ? `<span>·</span><span style="color:${t.localLocked ? 'var(--amber)' : 'var(--teal-text)'};font-weight:600">${t.localLocked ? 'Local' : 'Section'}</span>` : ''}
+                  </div>
+                </button>
 
-              ${subs.length > 0 ? `
-                <div class="prog-track"><div class="prog-fill" style="width:${Math.round((doneSubs / subs.length) * 100)}%"></div></div>
-                <div class="muted-xs" style="margin-top:3px">${doneSubs}/${subs.length} personal subtasks done</div>
-              ` : ''}
+                ${subs.length > 0 ? `
+                  <div class="prog-track" style="margin-top:6px"><div class="prog-fill" style="width:${Math.round((doneSubs / subs.length) * 100)}%"></div></div>
+                  <div class="muted-xs" style="margin-top:3px">${doneSubs}/${subs.length} subtasks</div>
+                ` : ''}
 
-              <div class="row-gap" style="margin-top:8px;flex-wrap:wrap">
-                ${hasIm ? `<button class="badge cyan" data-tim="${t.id}" type="button">${iconSvg('file', 11)} IM</button>` : ''}
-                ${auditCount > 0 ? `<button class="badge amber" data-taudit="${t.id}" type="button">${iconSvg('history', 11)} Updated (${auditCount})</button>` : ''}
-                <button class="badge" data-tedit="${t.id}" type="button">${iconSvg('edit', 11)} Edit</button>
-                ${t.masterId && t.localLocked ? `<button class="badge teal" data-tresync="${t.id}" type="button">${iconSvg('sync', 11)} Re-Sync</button>` : ''}
-                ${t.masterId && !RBAC.can('editCourse', t.courseId) ? `<button class="badge" data-tsuggest="${t.id}" type="button">${iconSvg('alert', 11)} Suggest Fix</button>` : ''}
-                ${t.activityType === 'Project' && RBAC.can('groupings', t.courseId)
-                  ? `<button class="badge" data-tgroup="${t.id}" type="button">${iconSvg('shuffle', 11)} Groupings</button>` : ''}
+                ${hasActions ? `
+                  <div class="task-mini-actions">
+                    ${hasIm ? `<button class="badge cyan" data-tim="${t.id}" type="button">${iconSvg('file', 11)} IM</button>` : ''}
+                    ${auditCount > 0 ? `<button class="badge amber" data-taudit="${t.id}" type="button">${iconSvg('history', 11)} ${auditCount}</button>` : ''}
+                    ${t.masterId && t.localLocked ? `<button class="badge teal" data-tresync="${t.id}" type="button">${iconSvg('sync', 11)} Re-Sync</button>` : ''}
+                    ${t.masterId && !RBAC.can('editCourse', t.courseId) ? `<button class="badge" data-tsuggest="${t.id}" type="button">${iconSvg('alert', 11)} Suggest Fix</button>` : ''}
+                    ${t.activityType === 'Project' && RBAC.can('groupings', t.courseId) ? `<button class="badge" data-tgroup="${t.id}" type="button">${iconSvg('shuffle', 11)} Groupings</button>` : ''}
+                  </div>
+                ` : ''}
               </div>
-            </div>
-          </div>
-        </div>`;
-      }).join('') : `<div class="card muted">No ${this.filterStatus === 'all' ? '' : this.filterStatus + ' '}tasks found for this semester.</div>`}
+            </div>`;
+          }).join('')}
+        </div>
+      `).join('') : `<div class="card muted">No ${this.filterStatus === 'all' ? '' : this.filterStatus + ' '}tasks found for this semester.</div>`}
     `;
 
     pane.querySelector('#taskSearch').oninput = (e) => { this.query = e.target.value; this.render(pane); };
@@ -5166,8 +5547,8 @@ const TasksView = {
     };
     pane.querySelector('#btnTaskSort').onclick = (e) => {
       UI.openPopover(e.currentTarget, [
-        { id: 'priority', label: 'Priority (Auto)', active: this.sortBy === 'priority' },
-        { id: 'due', label: 'Due Date', active: this.sortBy === 'due' }
+        { id: 'due', label: 'By Time (Default)', active: this.sortBy === 'due' },
+        { id: 'priority', label: 'Priority Inside Date', active: this.sortBy === 'priority' }
       ], (p) => { this.sortBy = p.id; this.render(pane); });
     };
     pane.querySelectorAll('[data-tstat]').forEach(b => { b.onclick = () => { this.filterStatus = b.dataset.tstat; this.render(pane); }; });
@@ -5215,7 +5596,6 @@ const TasksView = {
     `);
   },
 
-  // Zero visible priority weight indicator & zero manual progress slider
   openForm(existing, defaultCourseId = null) {
     if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
     const isEdit = Boolean(existing);
@@ -5921,13 +6301,6 @@ const CoursesView = {
         </div>
       ` : ''}
 
-      ${!Store.isReadOnly() ? `
-        <div class="grid-2" style="margin-bottom:10px">
-          <button class="btn-primary btn-sm" id="btnCrsQuickTask" type="button" style="min-height:38px;border-radius:11px">${iconSvg('plus', 14)} New Task</button>
-          <button class="btn-ghost btn-sm" id="btnCrsQuickScore" type="button" style="min-height:38px;border-radius:11px">${iconSvg('award', 14)} Input Score</button>
-        </div>
-      ` : ''}
-
       <div class="seg-bar cols-2" style="margin-bottom:12px">
         <button class="seg-btn ${activeTab === 'grades' ? 'active' : ''}" data-ctab="grades" type="button">Grades &amp; Goal</button>
         <button class="seg-btn ${activeTab === 'materials' ? 'active' : ''}" data-ctab="materials" type="button">Materials (${(c.materials || []).length})</button>
@@ -6030,11 +6403,6 @@ const CoursesView = {
         `).join('') : '<div class="card muted">No materials saved for this course yet.</div>'}
       `}
     `;
-
-    const qTask = body.querySelector('#btnCrsQuickTask');
-    if (qTask) qTask.onclick = () => Modules.openTaskForm && Modules.openTaskForm(null, courseId);
-    const qScore = body.querySelector('#btnCrsQuickScore');
-    if (qScore) qScore.onclick = () => this.openQuickGrade(() => this.renderCourseDetailBody(body, courseId, activeTab), courseId);
 
     const rsc = body.querySelector('#btnResyncCrs');
     if (rsc) rsc.onclick = () => {
@@ -6455,17 +6823,393 @@ const SectionSync = {
   }
 };
 
-const SectionHub = {
-  subTab: 'env', // 'env' | 'roster' | 'queue'
+
+// 1. Class Section Hub (Top-Left Section Icon — Catered Visual Overview of the User's Class Section(s))
+const ClassSectionHub = {
+  open(navMode = 'auto') {
+    UI.setDrawer(false);
+    this.render(navMode);
+  },
+
+  render(navMode = 'auto') {
+    const sec = Store.state.section;
+    const semId = Store.state.activeSemesterId;
+    const master = Store.state.sectionMaster || createBlankSectionMaster();
+    const mCourses = (master.courses || []).filter(c => c.semesterId === semId);
+    const mSessions = (master.sessions || []).filter(s => s.semesterId === semId);
+    const mTasks = (master.tasks || []).filter(t => t.semesterId === semId);
+    const mAnns = (master.announcements || []).filter(a => a.semesterId === semId);
+    const mHist = (master.history || []).filter(h => h.semesterId === semId);
+    const pendingSug = Store.scoped('suggestions').filter(s => s.status === 'pending');
+    const activeMembers = Store.state.roster.filter(r => r.status !== 'dropped').length;
+    const canAnnounce = RBAC.can('postAnnouncement');
+    const latestAnn = mAnns[0] || null;
+
+    const lockedCount =
+      Store.scoped('courses').filter(c => c.localLocked).length +
+      Store.scoped('sessions').filter(s => s.localLocked).length +
+      Store.scoped('tasks').filter(t => t.localLocked).length +
+      (sec.deletedMasterIds?.courses?.length || 0) +
+      (sec.deletedMasterIds?.sessions?.length || 0) +
+      (sec.deletedMasterIds?.tasks?.length || 0);
+
+    const lastSyncLabel = sec.lastSectionSyncAt
+      ? `Synced ${DateUtil.formatShort(sec.lastSectionSyncAt.slice(0, 10))}`
+      : 'Not synced yet';
+
+    const el = UI.openSubView(`
+      <div class="sub-header">
+        <button class="icon-btn" id="btnCSHBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
+        <strong style="font-size:15px">Class Sections</strong>
+        ${sec.joined
+          ? `<button class="btn-ghost btn-sm" id="btnCSHAddCode" type="button">${iconSvg('plus', 13)} Code</button>`
+          : `<button class="btn-primary btn-sm" id="btnCSHHostTop" type="button">${iconSvg('plus', 13)} Host</button>`}
+      </div>
+      <div class="sub-body">
+        ${sec.joined ? `
+          <div class="welcome-teal-card" style="padding:16px">
+            <div class="hero-card-bg-art"></div>
+            <div style="position:relative;z-index:1">
+              <div class="row-between" style="align-items:flex-start;margin-bottom:8px">
+                <div style="min-width:0">
+                  <span class="badge" style="background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.3);color:#fff;margin-bottom:5px">${iconSvg('campus', 11)} Home Section</span>
+                  <strong style="font-size:20px;color:#fff;display:block" class="truncate">${escHtml(sec.name)}</strong>
+                  <div class="welcome-teal-sub">${sec.program ? `${escHtml(sec.program)} · ` : ''}${activeMembers} members · ${escHtml(RBAC.currentRoleLabel())}</div>
+                </div>
+                <button class="welcome-btn-glass" id="btnCSHCopyCode" type="button" style="min-height:30px;padding:0 10px;font-size:11.5px">${iconSvg('copy', 11)} ${escHtml(sec.joinCode)}</button>
+              </div>
+
+              <div class="row-between" style="padding:8px 10px;border-radius:12px;background:rgba(0,0,0,0.2);margin-bottom:10px">
+                <div>
+                  <div style="font-size:12px;font-weight:700;color:#fff">${sec.syncEnabled ? 'Auto-Sync Active' : 'Auto-Sync Paused'}</div>
+                  <div class="welcome-teal-sub" style="font-size:11px">${SectionSync.formatCycleLabel(sec.syncIntervalHours)} · ${lastSyncLabel}${lockedCount ? ` · ${lockedCount} locked` : ''}</div>
+                </div>
+                <button class="toggle ${sec.syncEnabled ? 'on' : ''}" id="togCSHSync" type="button"></button>
+              </div>
+
+              <div class="row-gap" style="flex-wrap:wrap">
+                ${canAnnounce ? `<button class="welcome-btn-solid" id="btnCSHAnnounce" type="button" style="flex:1">${iconSvg('bell', 14)} Post Announcement</button>` : ''}
+                ${sec.syncEnabled ? `<button class="welcome-btn-glass" id="btnCSHSyncNow" type="button" style="${canAnnounce ? '' : 'flex:1'}">${iconSvg('sync', 14)} Sync Now</button>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="sec-stat-grid">
+            <button class="sec-stat-tile" data-csh-env="courses" type="button">
+              <span class="muted-xs">Shared Courses</span>
+              <strong style="font-size:20px;color:var(--teal-text)">${mCourses.length}</strong>
+              <div class="row-gap" style="gap:4px;margin-top:2px">
+                ${mCourses.slice(0, 6).map(c => `<span class="dot" style="background:${escHtml(c.accentColor)}"></span>`).join('') || '<span class="muted-xs">None yet</span>'}
+              </div>
+            </button>
+            <button class="sec-stat-tile" data-csh-env="schedule" type="button">
+              <span class="muted-xs">Shared Schedule</span>
+              <strong style="font-size:20px;color:var(--orange)">${mSessions.length}</strong>
+              <span class="muted-xs">weekly class slots</span>
+            </button>
+            <button class="sec-stat-tile" data-csh-env="tasks" type="button">
+              <span class="muted-xs">Shared Tasks</span>
+              <strong style="font-size:20px;color:var(--cyan)">${mTasks.length}</strong>
+              <span class="muted-xs">section activities</span>
+            </button>
+            <button class="sec-stat-tile" id="btnCSHStatHist" type="button">
+              <span class="muted-xs">Announcements &amp; Log</span>
+              <strong style="font-size:20px;color:var(--purple)">${mHist.length}</strong>
+              <span class="muted-xs">${mAnns.length} announcement${mAnns.length === 1 ? '' : 's'}</span>
+            </button>
+          </div>
+
+          ${latestAnn ? `
+            <div class="announce-banner" style="margin-bottom:12px">
+              <div class="row-between" style="margin-bottom:4px">
+                <span class="badge teal">${iconSvg('bell', 11)} Latest Announcement</span>
+                <span class="muted-xs">${DateUtil.formatShort(latestAnn.dateIso)}</span>
+              </div>
+              <strong style="display:block;font-size:13.5px">${escHtml(latestAnn.title)}</strong>
+              ${latestAnn.body ? `<div class="muted" style="margin-top:2px">${escHtml(latestAnn.body)}</div>` : ''}
+            </div>
+          ` : ''}
+
+          <div class="section-head"><span class="section-title">Section Workspace</span></div>
+
+          <button class="sec-nav-card" id="btnCSHOpenEnv" type="button">
+            <div class="row-gap" style="min-width:0">
+              <span class="sec-nav-ic" style="background:var(--teal-soft);color:var(--teal-text)">${iconSvg('globe', 19)}</span>
+              <div style="min-width:0">
+                <strong style="display:block;font-size:14px">Section Environment</strong>
+                <span class="muted-xs">Manage or view shared tasks, courses &amp; schedule</span>
+              </div>
+            </div>
+            ${iconSvg('chevronRight', 16)}
+          </button>
+
+          <button class="sec-nav-card" id="btnCSHOpenRoster" type="button">
+            <div class="row-gap" style="min-width:0">
+              <span class="sec-nav-ic" style="background:rgba(6,182,212,0.14);color:var(--cyan)">${iconSvg('userCheck', 19)}</span>
+              <div style="min-width:0">
+                <strong style="display:block;font-size:14px">Section &amp; Roster</strong>
+                <span class="muted-xs">${activeMembers} members · Roles, invites &amp; ${pendingSug.length} pending fix${pendingSug.length === 1 ? '' : 'es'}</span>
+              </div>
+            </div>
+            <div class="row-gap" style="flex-shrink:0">
+              ${pendingSug.length ? `<span class="badge amber">${pendingSug.length}</span>` : ''}
+              ${iconSvg('chevronRight', 16)}
+            </div>
+          </button>
+
+          <button class="sec-nav-card" id="btnCSHOpenHist" type="button">
+            <div class="row-gap" style="min-width:0">
+              <span class="sec-nav-ic" style="background:rgba(168,85,247,0.14);color:var(--purple)">${iconSvg('scroll', 19)}</span>
+              <div style="min-width:0">
+                <strong style="display:block;font-size:14px">Section History</strong>
+                <span class="muted-xs">Timeline &amp; calendar of announcements and changes</span>
+              </div>
+            </div>
+            ${iconSvg('chevronRight', 16)}
+          </button>
+
+          <button class="sec-nav-card" id="btnCSHOpenGroupings" type="button">
+            <div class="row-gap" style="min-width:0">
+              <span class="sec-nav-ic" style="background:rgba(249,115,22,0.14);color:var(--orange)">${iconSvg('shuffle', 19)}</span>
+              <div style="min-width:0">
+                <strong style="display:block;font-size:14px">Groupings Randomizer</strong>
+                <span class="muted-xs">${Store.scoped('groupingRuns').length} saved grouping run${Store.scoped('groupingRuns').length === 1 ? '' : 's'}</span>
+              </div>
+            </div>
+            ${iconSvg('chevronRight', 16)}
+          </button>
+
+          ${(sec.crossSubjectCodes || []).length ? `
+            <div class="section-head"><span class="section-title">Cross-Enrolled Subject Sections</span></div>
+            ${sec.crossSubjectCodes.map(x => `
+              <div class="card row-between" style="padding:11px 12px;margin-bottom:8px">
+                <div><strong style="font-size:13px">${escHtml(x.code)}</strong><div class="muted-xs">From ${escHtml(x.fromSection)}</div></div>
+                <span class="badge cyan">Irregular Load</span>
+              </div>
+            `).join('')}
+          ` : ''}
+        ` : `
+          <div class="welcome-teal-card">
+            <div class="hero-card-bg-art"></div>
+            <div style="position:relative;z-index:1">
+              <div class="row-gap" style="margin-bottom:8px">
+                <span class="ic" style="color:#fff">${iconSvg('campus', 22)}</span>
+                <strong style="font-size:17px;color:#fff">Your Class Sections</strong>
+              </div>
+              <div class="welcome-teal-body">You haven't joined or hosted a class section yet. Anyone can create a section (as Section Admin) or join with a section/subject code to sync schedules, courses, tasks, and announcements.</div>
+              <div class="grid-2">
+                <button class="welcome-btn-solid" id="btnCSHHostEmpty" type="button">${iconSvg('plus', 14)} Create Section</button>
+                <button class="welcome-btn-glass" id="btnCSHJoinEmpty" type="button">${iconSvg('users', 14)} Join Code</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="padding:13px">
+            <strong style="font-size:13.5px;display:block;margin-bottom:6px">Class Section Benefits</strong>
+            <div class="muted" style="line-height:1.55">
+              • Dedicated <strong>Section Environment</strong> managed by Section Admin, Professors, &amp; Subject Beadles.<br/>
+              • Auto-sync every <strong>6 hours</strong> (instant bypass when Announcements are posted).<br/>
+              • Personal edits stay <strong>unsynced &amp; locked locally</strong> without changing classmates' schedules.
+            </div>
+          </div>
+        `}
+      </div>
+    `, (m) => this.render(m || 'replace'), 'class_section_hub', navMode);
+
+    el.querySelector('#btnCSHBack').onclick = () => UI.closeSubView();
+    const hTop = el.querySelector('#btnCSHHostTop');
+    if (hTop) hTop.onclick = () => SectionHub.openCreateSectionSheet(() => this.render('replace'));
+    const hEmp = el.querySelector('#btnCSHHostEmpty');
+    if (hEmp) hEmp.onclick = () => SectionHub.openCreateSectionSheet(() => this.render('replace'));
+    const jEmp = el.querySelector('#btnCSHJoinEmpty');
+    if (jEmp) jEmp.onclick = () => SectionHub.openJoinCodeSheet('section', () => this.render('replace'));
+
+    if (sec.joined) {
+      el.querySelector('#btnCSHAddCode').onclick = () => SectionHub.openJoinCodeSheet('subject', () => this.render('replace'));
+      el.querySelector('#btnCSHCopyCode').onclick = () => { navigator.clipboard?.writeText(sec.joinCode).catch(() => {}); UI.toast(`Copied ${sec.joinCode}`, false); };
+      el.querySelector('#togCSHSync').onclick = () => {
+        Store.mutate(sec.syncEnabled ? 'Disabled section auto-sync' : 'Enabled section auto-sync', 'section', (st) => {
+          st.section.syncEnabled = !st.section.syncEnabled;
+        });
+        if (Store.state.section.syncEnabled) SectionSync.syncNow({ force: true, silent: true });
+        this.render('replace');
+      };
+      const annBtn = el.querySelector('#btnCSHAnnounce');
+      if (annBtn) annBtn.onclick = () => SectionHub.openPostAnnouncementSheet(() => this.render('replace'));
+      const syncBtn = el.querySelector('#btnCSHSyncNow');
+      if (syncBtn) syncBtn.onclick = () => { SectionSync.syncNow({ force: true, silent: false }); this.render('replace'); };
+
+      el.querySelectorAll('[data-csh-env]').forEach(b => {
+        b.onclick = () => SectionEnvView.open(b.dataset.cshEnv);
+      });
+      el.querySelector('#btnCSHStatHist').onclick = () => SectionHub.openSectionHistory();
+      el.querySelector('#btnCSHOpenEnv').onclick = () => SectionEnvView.open('tasks');
+      el.querySelector('#btnCSHOpenRoster').onclick = () => SectionHub.open();
+      el.querySelector('#btnCSHOpenHist').onclick = () => SectionHub.openSectionHistory();
+      el.querySelector('#btnCSHOpenGroupings').onclick = () => Modules.openGroupings && Modules.openGroupings();
+    }
+  }
+};
+
+// 2. Separate Dedicated Section Environment View (accessible from Top-Left Section Hub, Section & Roster, and Sidebar)
+const SectionEnvView = {
   envFilter: 'tasks', // 'tasks' | 'courses' | 'schedule'
-  histView: 'list', // 'list' | 'calendar'
+
+  open(defaultTab = null, navMode = 'auto') {
+    UI.setDrawer(false);
+    if (defaultTab) this.envFilter = defaultTab;
+    this.render(navMode);
+  },
+
+  render(navMode = 'auto') {
+    const sec = Store.state.section;
+    const semId = Store.state.activeSemesterId;
+    const canManage = RBAC.can('manageMasterEnv');
+    const canAnnounce = RBAC.can('postAnnouncement');
+    const m = Store.state.sectionMaster || createBlankSectionMaster();
+    const mCourses = (m.courses || []).filter(c => c.semesterId === semId);
+    const mSessions = (m.sessions || []).filter(s => s.semesterId === semId);
+    const mTasks = (m.tasks || []).filter(t => t.semesterId === semId);
+    const cMap = Object.fromEntries(mCourses.map(c => [c.id, c]));
+    const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+    const el = UI.openSubView(`
+      <div class="sub-header">
+        <button class="icon-btn" id="btnEnvBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
+        <div style="text-align:center;flex:1;min-width:0">
+          <strong style="display:block;font-size:14.5px">Section Environment</strong>
+          <span class="muted-xs truncate" style="display:block">${escHtml(sec.joined ? `${sec.name} · ${RBAC.currentRoleLabel()}` : 'Not Joined')}</span>
+        </div>
+        ${sec.joined && canManage ? `<button class="btn-primary btn-sm" id="btnAddMasterItem" type="button">${iconSvg('plus', 13)} Add</button>` : '<div style="width:36px"></div>'}
+      </div>
+      <div class="sub-body">
+        ${sec.joined ? `
+          <div class="card" style="padding:12px;margin-bottom:12px">
+            <div class="row-between" style="margin-bottom:8px">
+              <div>
+                <strong style="font-size:13px">${canManage ? 'Officer Master Controls' : 'Shared Section Feed'}</strong>
+                <div class="muted-xs">${SectionSync.formatCycleLabel(sec.syncIntervalHours)} · ${sec.syncEnabled ? 'Syncing enabled' : 'Sync paused'}</div>
+              </div>
+              <div class="row-gap">
+                ${canAnnounce ? `<button class="btn-primary btn-sm" id="btnEnvAnn" type="button" style="min-height:30px">${iconSvg('bell', 12)} Announce</button>` : ''}
+                ${sec.syncEnabled ? `<button class="btn-ghost btn-sm" id="btnEnvSync" type="button" style="min-height:30px">${iconSvg('sync', 12)} Sync</button>` : ''}
+              </div>
+            </div>
+            <div class="seg-bar">
+              <button class="seg-btn ${this.envFilter === 'tasks' ? 'active' : ''}" data-ef="tasks" type="button">Tasks (${mTasks.length})</button>
+              <button class="seg-btn ${this.envFilter === 'courses' ? 'active' : ''}" data-ef="courses" type="button">Courses (${mCourses.length})</button>
+              <button class="seg-btn ${this.envFilter === 'schedule' ? 'active' : ''}" data-ef="schedule" type="button">Schedule (${mSessions.length})</button>
+            </div>
+          </div>
+
+          ${!canManage ? '<div class="card muted" style="padding:9px 12px;margin-bottom:10px">Read-only preview of your section\'s shared environment. Edit items in your personal tabs to lock local overrides.</div>' : ''}
+
+          ${this.envFilter === 'tasks' ? (mTasks.length ? mTasks.map(t => {
+            const c = cMap[t.masterCourseId];
+            const canEditThis = canManage && (RBAC.role() !== 'subject_beadle' || t.masterCourseId === Store.state.section.beadleCourseId);
+            return `<div class="card" style="padding:11px;margin-bottom:8px">
+              <div class="row-between">
+                <strong class="truncate" style="font-size:13.5px">${escHtml(t.title)}</strong>
+                ${canEditThis ? `<button class="icon-btn" data-edit-mt="${t.id}" type="button" style="width:28px;height:28px">${iconSvg('edit', 13)}</button>` : ''}
+              </div>
+              <div class="row-gap" style="margin-top:5px;flex-wrap:wrap">
+                ${c ? `<span class="row-gap muted-xs"><span class="dot" style="background:${escHtml(c.accentColor)}"></span>${escHtml(c.code)}</span>` : '<span class="muted-xs">General</span>'}
+                <span class="badge">${escHtml(t.activityType || 'Assignment')}</span>
+                ${t.dueAt ? `<span class="muted-xs">Due ${DateUtil.formatShort(t.dueAt.slice(0, 10))} · ${DateUtil.format12h(t.dueAt.slice(11, 16) || '23:59')}</span>` : ''}
+              </div>
+              <div class="muted-xs" style="margin-top:5px">No shared progress tracker — students manage personal subtasks locally.</div>
+            </div>`;
+          }).join('') : '<div class="card muted">No shared section tasks published yet.</div>')
+
+          : this.envFilter === 'courses' ? (mCourses.length ? mCourses.map(c => {
+            const canEditThis = canManage && (RBAC.role() !== 'subject_beadle' || c.id === Store.state.section.beadleCourseId);
+            return `<div class="card row-between" style="padding:11px;margin-bottom:8px">
+              <div style="min-width:0">
+                <div class="row-gap"><span class="dot" style="background:${escHtml(c.accentColor)}"></span><strong>${escHtml(c.code)}</strong><span class="muted-xs">${c.units || 3}u</span></div>
+                <div class="muted truncate" style="margin-top:2px">${escHtml(c.title)}</div>
+                ${c.professor ? `<div class="muted-xs">${escHtml(c.professor)}</div>` : ''}
+              </div>
+              ${canEditThis ? `<button class="icon-btn" data-edit-mc="${c.id}" type="button" style="width:30px;height:30px">${iconSvg('edit', 13)}</button>` : ''}
+            </div>`;
+          }).join('') : '<div class="card muted">No master courses added to this section yet.</div>')
+
+          : (mSessions.length ? mSessions.map(s => {
+            const c = cMap[s.masterCourseId];
+            const canEditThis = canManage && (RBAC.role() !== 'subject_beadle' || s.masterCourseId === Store.state.section.beadleCourseId);
+            return `<div class="card row-between" style="padding:11px;margin-bottom:8px">
+              <div style="min-width:0">
+                <div class="row-gap"><span class="dot" style="background:${escHtml(c?.accentColor || 'var(--teal-bright)')}"></span><strong>${escHtml(c?.code || 'Class')} · ${dayNames[s.dayOfWeek]}</strong></div>
+                <div class="muted-xs" style="margin-top:3px">${DateUtil.format12h(s.startTime)} – ${DateUtil.format12h(s.endTime)}${s.locationOrUrl ? ` · ${escHtml(s.locationOrUrl)}` : ` · ${escHtml(s.modality)}`}</div>
+              </div>
+              ${canEditThis ? `<button class="icon-btn" data-del-ms="${s.id}" type="button" style="width:28px;height:28px;color:var(--red)">${iconSvg('trash', 13)}</button>` : ''}
+            </div>`;
+          }).join('') : '<div class="card muted">No master class schedule slots configured yet.</div>')}
+        ` : `
+          <div class="card muted" style="padding:14px">
+            Join or create a section first to access the shared Section Environment.
+            <button class="btn-primary btn-sm" id="btnEnvGoHub" style="width:100%;margin-top:10px" type="button">Open Class Sections</button>
+          </div>
+        `}
+      </div>
+    `, (mode) => this.render(mode || 'replace'), 'section_env', navMode);
+
+    el.querySelector('#btnEnvBack').onclick = () => UI.closeSubView();
+    const goHub = el.querySelector('#btnEnvGoHub');
+    if (goHub) goHub.onclick = () => ClassSectionHub.open('replace');
+    if (!sec.joined) return;
+
+    el.querySelectorAll('[data-ef]').forEach(b => { b.onclick = () => { this.envFilter = b.dataset.ef; this.render('replace'); }; });
+    const annBtn = el.querySelector('#btnEnvAnn');
+    if (annBtn) annBtn.onclick = () => SectionHub.openPostAnnouncementSheet(() => this.render('replace'));
+    const syncBtn = el.querySelector('#btnEnvSync');
+    if (syncBtn) syncBtn.onclick = () => { SectionSync.syncNow({ force: true, silent: false }); this.render('replace'); };
+
+    const addBtn = el.querySelector('#btnAddMasterItem');
+    if (addBtn && canManage) {
+      addBtn.onclick = () => {
+        if (this.envFilter === 'tasks') SectionHub.openMasterTaskSheet(null, () => this.render('replace'));
+        else if (this.envFilter === 'courses') SectionHub.openMasterCourseSheet(null, () => this.render('replace'));
+        else SectionHub.openMasterSessionSheet(() => this.render('replace'));
+      };
+    }
+    el.querySelectorAll('[data-edit-mt]').forEach(b => {
+      b.onclick = () => {
+        const t = Store.state.sectionMaster.tasks.find(x => x.id === b.dataset.editMt);
+        if (t) SectionHub.openMasterTaskSheet(t, () => this.render('replace'));
+      };
+    });
+    el.querySelectorAll('[data-edit-mc]').forEach(b => {
+      b.onclick = () => {
+        const c = Store.state.sectionMaster.courses.find(x => x.id === b.dataset.editMc);
+        if (c) SectionHub.openMasterCourseSheet(c, () => this.render('replace'));
+      };
+    });
+    el.querySelectorAll('[data-del-ms]').forEach(b => {
+      b.onclick = () => {
+        const ms = Store.state.sectionMaster.sessions.find(x => x.id === b.dataset.delMs);
+        if (!ms) return;
+        const mc = Store.state.sectionMaster.courses.find(c => c.id === ms.masterCourseId);
+        Store.mutate('Removed slot from Section Master', 'section', (st) => {
+          st.sectionMaster.sessions = st.sectionMaster.sessions.filter(x => x.id !== ms.id);
+          SectionSync.recordMasterHistory(st, 'schedule', `${mc?.code || 'Class'} Schedule`, `Removed ${dayNames[ms.dayOfWeek]} ${DateUtil.format12h(ms.startTime)} slot.`);
+        });
+        this.render('replace');
+      };
+    });
+  }
+};
+
+// 3. Section & Roster Interface (Roster, Role Appointment, Pending Fixes + Direct Access to Separate Section Environment)
+const SectionHub = {
+  subTab: 'roster', // 'roster' | 'queue'
+  histView: 'list',
   histCalYear: null,
   histCalMonth: null,
   histSelectedDate: null,
 
-  open() {
+  open(navMode = 'auto') {
     UI.setDrawer(false);
-    this.render();
+    this.render(navMode);
   },
 
   generateCode(prefix, label) {
@@ -6474,14 +7218,16 @@ const SectionHub = {
     return `${prefix}-${clean}-${rand}`;
   },
 
-  render() {
+  render(navMode = 'auto') {
     const sec = Store.state.section;
     const semId = Store.state.activeSemesterId;
-    const courses = Store.scoped('courses');
     const pendingSug = Store.scoped('suggestions').filter(s => s.status === 'pending');
-    const canManageEnv = RBAC.can('manageMasterEnv');
     const canAssign = RBAC.can('assignRoles');
-    const canAnnounce = RBAC.can('postAnnouncement');
+    const master = Store.state.sectionMaster || createBlankSectionMaster();
+    const envCount =
+      (master.courses || []).filter(c => c.semesterId === semId).length +
+      (master.sessions || []).filter(s => s.semesterId === semId).length +
+      (master.tasks || []).filter(t => t.semesterId === semId).length;
 
     const lockedCount =
       Store.scoped('courses').filter(c => c.localLocked).length +
@@ -6495,9 +7241,9 @@ const SectionHub = {
       <div class="sub-header">
         <button class="icon-btn" id="btnSecBack" type="button" aria-label="Back">${iconSvg('back', 18)}</button>
         <strong style="font-size:15px">Section &amp; Roster</strong>
-        <div class="row-gap">
-          ${sec.joined ? `<button class="btn-ghost btn-sm" id="btnSecHistory" type="button">${iconSvg('history', 13)} History</button>` : `<button class="btn-primary btn-sm" id="btnHostTop" type="button">${iconSvg('plus', 14)} Host</button>`}
-        </div>
+        ${sec.joined
+          ? `<button class="btn-ghost btn-sm" id="btnSecHistory" type="button">${iconSvg('scroll', 13)} History</button>`
+          : `<button class="btn-primary btn-sm" id="btnHostTop" type="button">${iconSvg('plus', 14)} Host</button>`}
       </div>
       <div class="sub-body" id="secHubBody">
         ${sec.joined ? `
@@ -6512,66 +7258,55 @@ const SectionHub = {
                 <button class="badge teal" id="btnCopyJoin" type="button">${iconSvg('copy', 11)} ${escHtml(sec.joinCode)}</button>
               </div>
 
-              <div class="switch-row" style="margin-top:8px;padding:8px 0;border-top:1px solid var(--border)">
-                <div>
-                  <strong style="font-size:12.5px">Sync with Section Environment</strong>
-                  <div class="muted-xs">${SectionSync.formatCycleLabel(sec.syncIntervalHours)} · ${lockedCount ? `${lockedCount} local lock${lockedCount === 1 ? '' : 's'}` : 'All synced items live'}</div>
-                </div>
-                <button class="toggle ${sec.syncEnabled ? 'on' : ''}" id="togSecSync" type="button"></button>
-              </div>
-
-              <div class="row-gap" style="margin-top:10px;flex-wrap:wrap">
-                ${canAnnounce ? `<button class="btn-primary btn-sm" id="btnPostAnn" type="button">${iconSvg('bell', 13)} Announce</button>` : ''}
-                ${sec.syncEnabled ? `<button class="btn-ghost btn-sm" id="btnSecSyncNow" type="button">${iconSvg('sync', 13)} Sync Now</button>` : ''}
-                <button class="btn-ghost btn-sm" id="btnCopyInvite" type="button">${iconSvg('copy', 12)} Invite</button>
-                <button class="btn-ghost btn-sm" id="btnAddIrreg" type="button">${iconSvg('plus', 12)} Code</button>
+              <div class="row-gap" style="margin-top:11px;flex-wrap:wrap">
+                <button class="btn-ghost btn-sm" id="btnCopyInvite" type="button">${iconSvg('copy', 12)} Share Invite</button>
+                <button class="btn-ghost btn-sm" id="btnAddIrreg" type="button">${iconSvg('plus', 12)} Subject Code</button>
                 <button class="btn-danger btn-sm" id="btnLeaveSec" type="button">Leave</button>
               </div>
               ${lockedCount > 0 ? `<button class="muted-xs" id="btnResetLocks" type="button" style="margin-top:8px;color:var(--teal-text);text-decoration:underline">Reset ${lockedCount} local override lock${lockedCount === 1 ? '' : 's'} &amp; re-sync all</button>` : ''}
             </div>
           </div>
 
-          <div class="seg-bar" style="margin-bottom:12px">
-            <button class="seg-btn ${this.subTab === 'env' ? 'active' : ''}" data-stab="env" type="button">Environment</button>
+          <button class="sec-nav-card" id="btnOpenSecEnvFromRoster" type="button" style="border-color:var(--teal-border)">
+            <div class="row-gap" style="min-width:0">
+              <span class="sec-nav-ic" style="background:var(--teal-soft);color:var(--teal-text)">${iconSvg('globe', 19)}</span>
+              <div style="min-width:0">
+                <strong style="display:block;font-size:14px">Section Environment</strong>
+                <span class="muted-xs">${envCount} shared items · Manage courses, schedule &amp; tasks</span>
+              </div>
+            </div>
+            ${iconSvg('chevronRight', 16)}
+          </button>
+
+          <div class="seg-bar cols-2" style="margin-bottom:12px">
             <button class="seg-btn ${this.subTab === 'roster' ? 'active' : ''}" data-stab="roster" type="button">Roster (${Store.state.roster.length})</button>
             <button class="seg-btn ${this.subTab === 'queue' ? 'active' : ''}" data-stab="queue" type="button">Fixes (${pendingSug.length})</button>
           </div>
 
-          ${this.subTab === 'env' ? this.renderMasterEnvHtml(semId, canManageEnv)
-            : this.subTab === 'roster' ? `
-              ${canAssign ? `
-                <div class="row-between" style="margin-bottom:10px">
-                  <span class="muted-xs">Tap any member to appoint role or tags</span>
-                  <button class="btn-primary btn-sm" id="btnAddMember" type="button">${iconSvg('userPlus', 13)} Add / Appoint</button>
-                </div>
-              ` : ''}
-              ${this.renderRosterHtml(courses)}
-            `
-            : this.renderSuggestionsHtml(pendingSug)}
+          ${this.subTab === 'roster' ? `
+            ${canAssign ? `
+              <div class="row-between" style="margin-bottom:10px">
+                <span class="muted-xs">Tap any member to appoint role or tags</span>
+                <button class="btn-primary btn-sm" id="btnAddMember" type="button">${iconSvg('userPlus', 13)} Add / Appoint</button>
+              </div>
+            ` : ''}
+            ${this.renderRosterHtml()}
+          ` : this.renderSuggestionsHtml(pendingSug)}
         ` : `
           <div class="welcome-teal-card">
             <div class="hero-card-bg-art"></div>
             <div style="position:relative;z-index:1">
               <strong style="font-size:16px;display:block;margin-bottom:4px">Host or Join a Section</strong>
-              <div class="welcome-teal-body">Anyone can create and host a section (as Section Admin) to manage shared courses, schedules, tasks, and announcements, or join an existing section and sync on a 6-hour cycle.</div>
+              <div class="welcome-teal-body">Anyone can create and host a section (as Section Admin) to manage shared courses, schedules, tasks, and announcements, or join an existing section with a code.</div>
               <div class="grid-2">
                 <button class="welcome-btn-solid" id="btnHostEmpty" type="button">${iconSvg('plus', 14)} Create Section</button>
                 <button class="welcome-btn-glass" id="btnJoinEmpty" type="button">${iconSvg('users', 14)} Join Code</button>
               </div>
             </div>
           </div>
-
-          <div class="card" style="padding:13px">
-            <strong style="font-size:13.5px;display:block;margin-bottom:6px">How Syncing &amp; Local Overrides Work</strong>
-            <div class="muted" style="line-height:1.55">
-              • Higher roles (<strong>Section Admin, Professor, Subject Beadle</strong>) manage the shared section environment.<br/>
-              • Synced students automatically pull updates every <strong>6 hours</strong> (adjustable in Settings), or immediately when an <strong>Announcement</strong> is posted.<br/>
-              • Any local edits or deletions you make on your device become <strong>unsynced &amp; locked</strong> so your personal changes are never overwritten.
-            </div>
-          </div>
         `}
       </div>
-    `, () => this.render(), 'section_hub');
+    `, (mode) => this.render(mode || 'replace'), 'section_hub', navMode);
 
     el.querySelector('#btnSecBack').onclick = () => UI.closeSubView();
     const ht = el.querySelector('#btnHostTop');
@@ -6583,18 +7318,8 @@ const SectionHub = {
 
     if (sec.joined) {
       el.querySelector('#btnSecHistory').onclick = () => this.openSectionHistory();
+      el.querySelector('#btnOpenSecEnvFromRoster').onclick = () => SectionEnvView.open();
       el.querySelector('#btnCopyJoin').onclick = () => { navigator.clipboard?.writeText(sec.joinCode).catch(() => {}); UI.toast(`Copied ${sec.joinCode}`, false); };
-      el.querySelector('#togSecSync').onclick = () => {
-        Store.mutate(sec.syncEnabled ? 'Disabled section auto-sync' : 'Enabled section auto-sync', 'section', (st) => {
-          st.section.syncEnabled = !st.section.syncEnabled;
-        });
-        if (Store.state.section.syncEnabled) SectionSync.syncNow({ force: true, silent: true });
-        this.render();
-      };
-      const syncNowBtn = el.querySelector('#btnSecSyncNow');
-      if (syncNowBtn) syncNowBtn.onclick = () => { SectionSync.syncNow({ force: true, silent: false }); this.render(); };
-      const postAnnBtn = el.querySelector('#btnPostAnn');
-      if (postAnnBtn) postAnnBtn.onclick = () => this.openPostAnnouncementSheet();
       const rstLocks = el.querySelector('#btnResetLocks');
       if (rstLocks) rstLocks.onclick = () => {
         Store.mutate('Cleared local override locks', 'section', (st) => {
@@ -6604,7 +7329,7 @@ const SectionHub = {
           st.section.deletedMasterIds = { courses: [], sessions: [], tasks: [] };
         }, { silentToast: true });
         SectionSync.syncNow({ force: true, silent: false });
-        this.render();
+        this.render('replace');
       };
       el.querySelector('#btnCopyInvite').onclick = () => {
         const msg = `Join ${sec.name} on Cenisco!\nSection Code: ${sec.joinCode}`;
@@ -6613,9 +7338,8 @@ const SectionHub = {
       };
       el.querySelector('#btnAddIrreg').onclick = () => this.openJoinCodeSheet('subject');
       el.querySelector('#btnLeaveSec').onclick = () => this.openDetachGuard();
-      el.querySelectorAll('[data-stab]').forEach(b => { b.onclick = () => { this.subTab = b.dataset.stab; this.render(); }; });
+      el.querySelectorAll('[data-stab]').forEach(b => { b.onclick = () => { this.subTab = b.dataset.stab; this.render('replace'); }; });
 
-      if (this.subTab === 'env') this.bindMasterEnvEvents(el, semId, canManageEnv);
       const addMem = el.querySelector('#btnAddMember');
       if (addMem) addMem.onclick = () => this.openAddMemberSheet();
       el.querySelectorAll('[data-roster-id]').forEach(b => { b.onclick = () => this.openMemberSheet(b.dataset.rosterId); });
@@ -6624,107 +7348,7 @@ const SectionHub = {
     }
   },
 
-  renderMasterEnvHtml(semId, canManage) {
-    const m = Store.state.sectionMaster || createBlankSectionMaster();
-    const mCourses = (m.courses || []).filter(c => c.semesterId === semId);
-    const mSessions = (m.sessions || []).filter(s => s.semesterId === semId);
-    const mTasks = (m.tasks || []).filter(t => t.semesterId === semId);
-    const cMap = Object.fromEntries(mCourses.map(c => [c.id, c]));
-    const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-
-    return `
-      <div class="row-between" style="margin-bottom:10px">
-        <div class="chip-row" style="margin:0" data-hscroll="1">
-          <button class="chip ${this.envFilter === 'tasks' ? 'active' : ''}" data-ef="tasks" type="button">Tasks (${mTasks.length})</button>
-          <button class="chip ${this.envFilter === 'courses' ? 'active' : ''}" data-ef="courses" type="button">Courses (${mCourses.length})</button>
-          <button class="chip ${this.envFilter === 'schedule' ? 'active' : ''}" data-ef="schedule" type="button">Schedule (${mSessions.length})</button>
-        </div>
-        ${canManage ? `<button class="btn-primary btn-sm" id="btnAddMasterItem" type="button">${iconSvg('plus', 13)} Add</button>` : ''}
-      </div>
-
-      ${!canManage ? '<div class="card muted" style="padding:9px 12px;margin-bottom:10px">Read-only view of the Section Environment. Toggle Sync above to pull updates into your personal workspace.</div>' : ''}
-
-      ${this.envFilter === 'tasks' ? (mTasks.length ? mTasks.map(t => {
-        const c = cMap[t.masterCourseId];
-        const canEditThis = canManage && (RBAC.role() !== 'subject_beadle' || t.masterCourseId === Store.state.section.beadleCourseId);
-        return `<div class="card" style="padding:11px;margin-bottom:8px">
-          <div class="row-between">
-            <strong class="truncate" style="font-size:13.5px">${escHtml(t.title)}</strong>
-            ${canEditThis ? `<button class="icon-btn" data-edit-mt="${t.id}" type="button" style="width:28px;height:28px">${iconSvg('edit', 13)}</button>` : ''}
-          </div>
-          <div class="row-gap" style="margin-top:5px;flex-wrap:wrap">
-            ${c ? `<span class="row-gap muted-xs"><span class="dot" style="background:${escHtml(c.accentColor)}"></span>${escHtml(c.code)}</span>` : '<span class="muted-xs">General</span>'}
-            <span class="badge">${escHtml(t.activityType || 'Assignment')}</span>
-            ${t.dueAt ? `<span class="muted-xs">Due ${DateUtil.formatShort(t.dueAt.slice(0, 10))}</span>` : ''}
-          </div>
-          <div class="muted-xs" style="margin-top:5px">No shared progress tracker — students track personal subtasks locally.</div>
-        </div>`;
-      }).join('') : '<div class="card muted">No shared section tasks yet.</div>')
-
-      : this.envFilter === 'courses' ? (mCourses.length ? mCourses.map(c => {
-        const canEditThis = canManage && (RBAC.role() !== 'subject_beadle' || c.id === Store.state.section.beadleCourseId);
-        return `<div class="card row-between" style="padding:11px;margin-bottom:8px">
-          <div style="min-width:0">
-            <div class="row-gap"><span class="dot" style="background:${escHtml(c.accentColor)}"></span><strong>${escHtml(c.code)}</strong><span class="muted-xs">${c.units || 3}u</span></div>
-            <div class="muted truncate" style="margin-top:2px">${escHtml(c.title)}</div>
-            ${c.professor ? `<div class="muted-xs">${escHtml(c.professor)}</div>` : ''}
-          </div>
-          ${canEditThis ? `<button class="icon-btn" data-edit-mc="${c.id}" type="button" style="width:30px;height:30px">${iconSvg('edit', 13)}</button>` : ''}
-        </div>`;
-      }).join('') : '<div class="card muted">No master courses added to this section yet.</div>')
-
-      : (mSessions.length ? mSessions.map(s => {
-        const c = cMap[s.masterCourseId];
-        const canEditThis = canManage && (RBAC.role() !== 'subject_beadle' || s.masterCourseId === Store.state.section.beadleCourseId);
-        return `<div class="card row-between" style="padding:11px;margin-bottom:8px">
-          <div style="min-width:0">
-            <div class="row-gap"><span class="dot" style="background:${escHtml(c?.accentColor || 'var(--teal-bright)')}"></span><strong>${escHtml(c?.code || 'Class')} · ${dayNames[s.dayOfWeek]}</strong></div>
-            <div class="muted-xs" style="margin-top:3px">${DateUtil.format12h(s.startTime)} – ${DateUtil.format12h(s.endTime)}${s.locationOrUrl ? ` · ${escHtml(s.locationOrUrl)}` : ` · ${escHtml(s.modality)}`}</div>
-          </div>
-          ${canEditThis ? `<button class="icon-btn" data-del-ms="${s.id}" type="button" style="width:28px;height:28px;color:var(--red)">${iconSvg('trash', 13)}</button>` : ''}
-        </div>`;
-      }).join('') : '<div class="card muted">No master class schedule slots configured yet.</div>')}
-    `;
-  },
-
-  bindMasterEnvEvents(el, semId, canManage) {
-    el.querySelectorAll('[data-ef]').forEach(b => { b.onclick = () => { this.envFilter = b.dataset.ef; this.render(); }; });
-    const addBtn = el.querySelector('#btnAddMasterItem');
-    if (addBtn && canManage) {
-      addBtn.onclick = () => {
-        if (this.envFilter === 'tasks') this.openMasterTaskSheet(null);
-        else if (this.envFilter === 'courses') this.openMasterCourseSheet(null);
-        else this.openMasterSessionSheet();
-      };
-    }
-    el.querySelectorAll('[data-edit-mt]').forEach(b => {
-      b.onclick = () => {
-        const t = Store.state.sectionMaster.tasks.find(x => x.id === b.dataset.editMt);
-        if (t) this.openMasterTaskSheet(t);
-      };
-    });
-    el.querySelectorAll('[data-edit-mc]').forEach(b => {
-      b.onclick = () => {
-        const c = Store.state.sectionMaster.courses.find(x => x.id === b.dataset.editMc);
-        if (c) this.openMasterCourseSheet(c);
-      };
-    });
-    el.querySelectorAll('[data-del-ms]').forEach(b => {
-      b.onclick = () => {
-        const ms = Store.state.sectionMaster.sessions.find(x => x.id === b.dataset.delMs);
-        if (!ms) return;
-        const mc = Store.state.sectionMaster.courses.find(c => c.id === ms.masterCourseId);
-        Store.mutate('Removed slot from Section Master', 'section', (st) => {
-          st.sectionMaster.sessions = st.sectionMaster.sessions.filter(x => x.id !== ms.id);
-          SectionSync.recordMasterHistory(st, 'schedule', `${mc?.code || 'Class'} Schedule`, `Removed ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][ms.dayOfWeek]} ${DateUtil.format12h(ms.startTime)} slot.`);
-        });
-        this.render();
-      };
-    });
-  },
-
-  // Master Task Sheet — STRICTLY NO subtasks / progress tracker
-  openMasterTaskSheet(existing) {
+  openMasterTaskSheet(existing, onDone = null) {
     const isEdit = Boolean(existing);
     const semId = Store.state.activeSemesterId;
     const mCourses = (Store.state.sectionMaster.courses || []).filter(c => c.semesterId === semId);
@@ -6734,7 +7358,7 @@ const SectionHub = {
     const fmtDue = (iso) => iso ? `${DateUtil.shortDay(iso.slice(0, 10))}, ${DateUtil.formatShort(iso.slice(0, 10))} · ${DateUtil.format12h(iso.slice(11, 16) || '23:59')}` : 'No due date (tap to set)';
 
     const body = UI.openSheet(isEdit ? 'Edit Section Task' : 'New Section Task', `
-      <div class="muted-xs" style="margin-bottom:10px">Changes publish to the Section Master environment (synced students pull on the next cycle unless locked locally). No shared progress tracker is attached.</div>
+      <div class="muted-xs" style="margin-bottom:10px">Publishes to the Section Environment (synced students pull on the next cycle unless locked locally). No shared progress tracker is attached.</div>
       <div class="field"><label>Title</label><input class="input" id="mtTitle" value="${escHtml(existing?.title || '')}" placeholder="e.g., Lab 5 Graph Traversal" /></div>
       <div class="grid-2">
         <div class="field"><label>Section Course</label><button class="cselect-trigger" id="mtCourse" type="button"><span class="truncate" id="mtCourseLbl">${escHtml(mCourses.find(c => c.id === courseId)?.code || 'General')}</span>${iconSvg('chevronDown', 14)}</button></div>
@@ -6761,19 +7385,20 @@ const SectionHub = {
     body.querySelector('#mtType').onclick = (e) => {
       UI.openPopover(e.currentTarget, ACTIVITY_TYPES.map(t => ({ id: t, label: t, active: t === actType })), (p) => { actType = p.id; body.querySelector('#mtTypeLbl').textContent = p.label; });
     };
+    body.querySelector('#mtDueBtn').onclick = () => {
+      UI.openDateTimePicker(dueAt, (val) => {
+        dueAt = val || '';
+        body.querySelector('#mtDueLbl').textContent = fmtDue(dueAt);
+      }, { title: 'Section Task Due Date', defaultTime: '23:59' });
+    };
     const del = body.querySelector('#btnDelMt');
     if (del) del.onclick = () => {
       Store.mutate(`Removed section task: ${existing.title}`, 'section', (st) => {
         st.sectionMaster.tasks = st.sectionMaster.tasks.filter(x => x.id !== existing.id);
         SectionSync.recordMasterHistory(st, 'task', existing.title, 'Removed task from Section Master.');
       });
-      UI.closeSheet(); this.render();
-    };
-    body.querySelector('#mtDueBtn').onclick = () => {
-      UI.openDateTimePicker(dueAt, (val) => {
-        dueAt = val || '';
-        body.querySelector('#mtDueLbl').textContent = fmtDue(dueAt);
-      }, { title: 'Section Task Due Date', defaultTime: '23:59' });
+      UI.closeSheet();
+      if (onDone) onDone(); else this.render('replace');
     };
     body.querySelector('#btnSaveMt').onclick = () => {
       const title = body.querySelector('#mtTitle').value.trim();
@@ -6794,11 +7419,12 @@ const SectionHub = {
           SectionSync.recordMasterHistory(st, 'task', title, dueAt ? `Published ${actType} · Due ${DateUtil.formatShort(dueAt.slice(0, 10))}` : `Published new ${actType}.`);
         }
       });
-      UI.closeSheet(); this.render();
+      UI.closeSheet();
+      if (onDone) onDone(); else this.render('replace');
     };
   },
 
-  openMasterCourseSheet(existing) {
+  openMasterCourseSheet(existing, onDone = null) {
     const isEdit = Boolean(existing);
     let accent = existing?.accentColor || COURSE_COLORS[(Store.state.sectionMaster.courses || []).length % COURSE_COLORS.length];
     const body = UI.openSheet(isEdit ? 'Edit Section Course' : 'Add Section Course', `
@@ -6827,7 +7453,8 @@ const SectionHub = {
         st.sectionMaster.sessions = st.sectionMaster.sessions.filter(s => s.masterCourseId !== existing.id);
         SectionSync.recordMasterHistory(st, 'course', existing.code, 'Removed course from Section Master.');
       });
-      UI.closeSheet(); this.render();
+      UI.closeSheet();
+      if (onDone) onDone(); else this.render('replace');
     };
     body.querySelector('#btnSaveMc').onclick = () => {
       const code = body.querySelector('#mcCode').value.trim();
@@ -6845,11 +7472,12 @@ const SectionHub = {
           SectionSync.recordMasterHistory(st, 'course', code, `Added ${title} (${units}u) to Section Master.`);
         }
       });
-      UI.closeSheet(); this.render();
+      UI.closeSheet();
+      if (onDone) onDone(); else this.render('replace');
     };
   },
 
-  openMasterSessionSheet() {
+  openMasterSessionSheet(onDone = null) {
     const semId = Store.state.activeSemesterId;
     const mCourses = (Store.state.sectionMaster.courses || []).filter(c => c.semesterId === semId);
     if (!mCourses.length) return UI.toast('Add a Section Course first', false);
@@ -6938,14 +7566,14 @@ const SectionHub = {
           }
           SectionSync.recordMasterHistory(st, 'schedule', `${curC.code} Schedule`, `Added ${count} recurring class slot${count === 1 ? '' : 's'}.`);
         });
-        UI.closeSheet(); this.render();
+        UI.closeSheet();
+        if (onDone) onDone(); else this.render('replace');
       };
     };
     draw();
   },
 
-  // Post Announcement -> IMMEDIATELY bypasses 6h sync cycle, refreshes synced environment, and displays top Dashboard banner
-  openPostAnnouncementSheet() {
+  openPostAnnouncementSheet(onDone = null) {
     const body = UI.openSheet('Post Section Announcement', `
       <div class="muted-xs" style="margin-bottom:10px">Broadcasting an announcement immediately refreshes synced student environments (bypassing the ${SectionSync.formatCycleLabel(Store.state.section.syncIntervalHours)} cycle) and pins it at the top of the Dashboard.</div>
       <div class="field"><label>Headline</label><input class="input" id="annTitle" placeholder="e.g., Room Transfer or Exam Schedule Update" /></div>
@@ -6966,15 +7594,14 @@ const SectionHub = {
         st.sectionMaster.announcements.unshift(ann);
         SectionSync.recordMasterHistory(st, 'announcement', title, text || 'Broadcasted announcement & triggered auto-sync.');
       }, { silentToast: true });
-      // Bypass 6-hour sync interval immediately!
       SectionSync.syncNow({ force: true, silent: false, fromAnnouncement: true });
       UI.toast('Announcement broadcasted & section synced', false);
-      UI.closeSheet(); this.render();
+      UI.closeSheet();
+      if (onDone) onDone(); else this.render('replace');
     };
   },
 
-  // Section History Interface (Date-grouped list by default + Calendar picker to inspect specific dates)
-  openSectionHistory() {
+  openSectionHistory(navMode = 'auto') {
     UI.setDrawer(false);
     const today = getPhtParts().isoDate;
     if (this.histCalYear === null) {
@@ -7075,18 +7702,18 @@ const SectionHub = {
         </div>
         ${bodyHtml}
       </div>
-    `, () => this.openSectionHistory(), 'sec_history');
+    `, (mode) => this.openSectionHistory(mode || 'replace'), 'sec_history', navMode);
 
     el.querySelector('#btnSHBack').onclick = () => UI.closeSubView();
-    el.querySelectorAll('[data-hview]').forEach(b => { b.onclick = () => { this.histView = b.dataset.hview; this.openSectionHistory(); }; });
+    el.querySelectorAll('[data-hview]').forEach(b => { b.onclick = () => { this.histView = b.dataset.hview; this.openSectionHistory('replace'); }; });
     const prevMo = el.querySelector('#btnHPrevMo');
-    if (prevMo) prevMo.onclick = () => { if (this.histCalMonth === 0) { this.histCalMonth = 11; this.histCalYear--; } else this.histCalMonth--; this.openSectionHistory(); };
+    if (prevMo) prevMo.onclick = () => { if (this.histCalMonth === 0) { this.histCalMonth = 11; this.histCalYear--; } else this.histCalMonth--; this.openSectionHistory('replace'); };
     const nextMo = el.querySelector('#btnHNextMo');
-    if (nextMo) nextMo.onclick = () => { if (this.histCalMonth === 11) { this.histCalMonth = 0; this.histCalYear++; } else this.histCalMonth++; this.openSectionHistory(); };
-    el.querySelectorAll('[data-hcal]').forEach(b => { b.onclick = () => { this.histSelectedDate = b.dataset.hcal; this.openSectionHistory(); }; });
+    if (nextMo) nextMo.onclick = () => { if (this.histCalMonth === 11) { this.histCalMonth = 0; this.histCalYear++; } else this.histCalMonth++; this.openSectionHistory('replace'); };
+    el.querySelectorAll('[data-hcal]').forEach(b => { b.onclick = () => { this.histSelectedDate = b.dataset.hcal; this.openSectionHistory('replace'); }; });
   },
 
-  openCreateSectionSheet() {
+  openCreateSectionSheet(onDone = null) {
     const body = UI.openSheet('Create & Host Section', `
       <div class="field"><label>Section Name</label><input class="input" id="csName" placeholder="e.g., BSIT 2-2" /></div>
       <div class="field"><label>Program / School (Optional)</label><input class="input" id="csProg" placeholder="e.g., PUP Sta. Mesa · CCIS" /></div>
@@ -7124,7 +7751,7 @@ const SectionHub = {
             c.masterId = mcid; c.scope = 'section'; c.localLocked = false;
             st.sectionMaster.courses.push({ id: mcid, semesterId: semId, code: c.code, title: c.title, units: c.units, professor: c.professor || '', accentColor: c.accentColor, maxAbsences: c.maxAbsences || 3 });
           });
-          st.sessions.filter(s => s.semesterId === semId).forEach(s => {
+          st.sessions.filter(s => s.semesterId === semId && (!s.blockType || s.blockType === 'class')).forEach(s => {
             if (!mapC[s.courseId]) return;
             const msid = uid('ms');
             s.masterId = msid; s.scope = 'section'; s.localLocked = false;
@@ -7133,7 +7760,8 @@ const SectionHub = {
         }
         SectionSync.recordMasterHistory(st, 'course', `Created ${name}`, `${host} hosted section ${name} (${joinCode}).`);
       });
-      UI.closeSheet(); this.render();
+      UI.closeSheet();
+      if (onDone) onDone(); else this.render('replace');
     };
   },
 
@@ -7178,7 +7806,7 @@ const SectionHub = {
           status: 'active', skills: role === 'group_leader' ? ['Leader'] : []
         });
       });
-      UI.closeSheet(); this.render();
+      UI.closeSheet(); this.render('replace');
     };
   },
 
@@ -7239,7 +7867,7 @@ const SectionHub = {
         }
       }
     });
-    this.render();
+    this.render('replace');
   },
 
   openMemberSheet(memberId) {
@@ -7307,7 +7935,7 @@ const SectionHub = {
     const delBtn = body.querySelector('#btnDelMem');
     if (delBtn) delBtn.onclick = () => {
       Store.mutate(`Removed ${m.name} from roster`, 'section', (st) => { st.roster = st.roster.filter(x => x.id !== memberId); });
-      UI.closeSheet(); this.render();
+      UI.closeSheet(); this.render('replace');
     };
     body.querySelector('#btnSaveMem').onclick = () => {
       Store.mutate(`Updated ${m.name}`, 'section', (st) => {
@@ -7315,11 +7943,11 @@ const SectionHub = {
         if (t) Object.assign(t, { role, beadleCourseId: (role === 'subject_beadle' || role === 'professor') ? beadleCourseId : null, status, skills: Array.from(skills) });
         if (isSelf) st.section.activeRole = role;
       });
-      UI.closeSheet(); this.render();
+      UI.closeSheet(); this.render('replace');
     };
   },
 
-  openJoinCodeSheet(defaultMode = 'section') {
+  openJoinCodeSheet(defaultMode = 'section', onDone = null) {
     let mode = defaultMode;
     const body = UI.openSheet('Join with Code', `
       <div class="seg-bar cols-2" style="margin-bottom:12px">
@@ -7370,7 +7998,8 @@ const SectionHub = {
           st.section.crossSubjectCodes.push({ code, courseId: cid, fromSection: name });
         }
       });
-      UI.closeSheet(); this.render();
+      UI.closeSheet();
+      if (onDone) onDone(); else this.render('replace');
     };
   },
 
@@ -7387,7 +8016,7 @@ const SectionHub = {
         st.sessions.forEach(s => { if (s.scope === 'section') { s.scope = 'personal'; s.masterId = null; s.localLocked = false; } });
         st.tasks.forEach(t => { if (t.scope === 'section') { t.scope = 'personal'; t.masterId = null; t.localLocked = false; } });
       });
-      UI.closeSheet(); this.render();
+      UI.closeSheet(); this.render('replace');
     };
     body.querySelector('#btnWipeSynced').onclick = () => {
       Store.mutate('Left section & removed synced items', 'section', (st) => {
@@ -7396,7 +8025,7 @@ const SectionHub = {
         st.sessions = st.sessions.filter(s => s.scope !== 'section');
         st.tasks = st.tasks.filter(t => t.scope !== 'section');
       });
-      UI.closeSheet(); this.render();
+      UI.closeSheet(); this.render('replace');
     };
   },
 
@@ -7447,6 +8076,8 @@ const SectionHub = {
   }
 };
 
+Modules.openClassSectionHub = () => ClassSectionHub.open();
+Modules.openSectionEnvironment = (tab) => SectionEnvView.open(tab);
 Modules.openSectionHub = () => SectionHub.open();
 Modules.openSectionHistory = () => SectionHub.openSectionHistory();
 Modules.openAuditForEntity = (t, id) => SectionHub.openAuditForEntity(t, id);
@@ -8556,7 +9187,7 @@ const FocusTimer = {
 const ChangeHistoryView = {
   filterSection: 'all',
 
-  open() {
+  open(navMode = 'auto') {
     UI.setDrawer(false);
     const list = Store.state.changeHistory || [];
     const sections = ['all', 'courses', 'schedule', 'tasks', 'section', 'semester', 'sync'];
@@ -8592,7 +9223,7 @@ const ChangeHistoryView = {
           `).join('')}
         `).join('') : '<div class="card muted">No recorded changes for this filter yet.</div>'}
       </div>
-    `, () => this.open(), 'change_history');
+    `, (m) => this.open(m || 'replace'), 'change_history', navMode);
 
     el.querySelector('#btnChBack').onclick = () => UI.closeSubView();
     el.querySelectorAll('[data-chf]').forEach(b => { b.onclick = () => { this.filterSection = b.dataset.chf; this.open(); }; });
@@ -8606,7 +9237,7 @@ const ChangeHistoryView = {
 };
 
 const SettingsHub = {
-  open() {
+  open(navMode = 'auto') {
     UI.setDrawer(false);
     const sec = Store.state.section;
     const syncHrs = Number(sec.syncIntervalHours ?? 6);
@@ -8720,7 +9351,7 @@ const SettingsHub = {
           <button class="btn-danger btn-sm" id="btnResetData" style="width:100%" type="button">${iconSvg('trash', 14)} Delete &amp; Reset Current Data</button>
         </div>
       </div>
-    `, () => this.open(), 'settings_hub');
+    `, (m) => this.open(m || 'replace'), 'settings_hub', navMode);
 
     el.querySelector('#btnSetBack').onclick = () => UI.closeSubView();
     el.querySelector('#setThemeTog').onclick = () => { UI.applyTheme(AppMeta.theme === 'dark' ? 'light' : 'dark'); this.open(); };
@@ -8850,7 +9481,7 @@ const SettingsHub = {
       };
       body.querySelector('#btnFactoryReset').onclick = () => {
         Store.resetAllData();
-        UI.closeSheet(); UI.closeSubView();
+        UI.closeSheet(); UI.closeSubView(true);
         UI.switchTab(0, true);
         UI.toast('All data deleted and reset', false);
       };
@@ -8894,7 +9525,7 @@ Modules.drawerRenderer = (container) => {
         <span>New Task</span>
       </button>
       <button class="drawer-tile" id="drNewSched" type="button">
-        <span class="ic" style="color:var(--orange)">${iconSvg('calendar', 22)}</span>
+        <span class="ic" style="color:var(--orange)">${iconSvg('calendarPlus', 22)}</span>
         <span>New Schedule</span>
       </button>
       <button class="drawer-tile" id="drNewGrade" type="button">
@@ -8911,7 +9542,7 @@ Modules.drawerRenderer = (container) => {
       <div class="drawer-indent">
         <button class="drawer-row" data-dr-tab="0" type="button"><span class="row-gap">${iconSvg('home', 18)}<span>Dashboard</span></span></button>
         <button class="drawer-row" data-dr-tab="1" type="button"><span class="row-gap">${iconSvg('calendar', 18)}<span>Schedule</span></span></button>
-        <button class="drawer-row" data-dr-tab="2" type="button"><span class="row-gap">${iconSvg('tasks', 18)}<span>Tasks</span></span><span class="badge">${pendingCount}</span></button>
+        <button class="drawer-row" data-dr-tab="2" type="button"><span class="row-gap">${iconSvg('list', 18)}<span>Tasks</span></span><span class="badge">${pendingCount}</span></button>
         <button class="drawer-row" data-dr-tab="3" type="button"><span class="row-gap">${iconSvg('courses', 18)}<span>Courses</span></span><span class="badge">${courses.length}</span></button>
         <button class="drawer-row" id="drPerf" type="button"><span class="row-gap">${iconSvg('chart', 18)}<span>Performance &amp; Grades</span></span></button>
       </div>
@@ -8926,14 +9557,16 @@ Modules.drawerRenderer = (container) => {
     </button>
     ${drawerGroups.section ? `
       <div class="drawer-indent">
-        <button class="drawer-row" id="drSection" type="button"><span class="row-gap">${iconSvg('users', 18)}<span>Section &amp; Roster</span></span></button>
-        <button class="drawer-row" id="drSecHist" type="button"><span class="row-gap">${iconSvg('history', 18)}<span>Section History</span></span></button>
+        <button class="drawer-row" id="drClassSec" type="button"><span class="row-gap">${iconSvg('campus', 18)}<span>Class Sections</span></span></button>
+        <button class="drawer-row" id="drSecEnv" type="button"><span class="row-gap">${iconSvg('globe', 18)}<span>Section Environment</span></span></button>
+        <button class="drawer-row" id="drSection" type="button"><span class="row-gap">${iconSvg('userCheck', 18)}<span>Section &amp; Roster</span></span></button>
+        <button class="drawer-row" id="drSecHist" type="button"><span class="row-gap">${iconSvg('scroll', 18)}<span>Section History</span></span></button>
         <button class="drawer-row" id="drGroups" type="button"><span class="row-gap">${iconSvg('shuffle', 18)}<span>Groupings</span></span><span class="badge">${Store.scoped('groupingRuns').length}</span></button>
       </div>
     ` : ''}
 
     <button class="drawer-group-btn" data-dg="tools" type="button">
-      <span class="row-gap">${iconSvg('paste', 20)}<span>Academic Tools</span></span>
+      <span class="row-gap">${iconSvg('wrench', 20)}<span>Academic Tools</span></span>
       ${iconSvg(drawerGroups.tools ? 'chevronDown' : 'chevronRight', 16)}
     </button>
     ${drawerGroups.tools ? `
@@ -8947,7 +9580,7 @@ Modules.drawerRenderer = (container) => {
     ` : ''}
 
     <button class="drawer-group-btn" data-dg="courses" type="button">
-      <span class="row-gap">${iconSvg('courses', 20)}<span>Courses (${courses.length})</span></span>
+      <span class="row-gap">${iconSvg('bookOpen', 20)}<span>Courses (${courses.length})</span></span>
       ${iconSvg(drawerGroups.courses ? 'chevronDown' : 'chevronRight', 16)}
     </button>
     ${drawerGroups.courses ? `
@@ -8975,12 +9608,12 @@ Modules.drawerRenderer = (container) => {
       <div class="drawer-indent">
         <button class="drawer-row" id="drTheme" type="button"><span class="row-gap">${iconSvg(AppMeta.theme === 'dark' ? 'moon' : 'sun', 18)}<span>${AppMeta.theme === 'dark' ? 'Dark Mode' : 'Light Mode'}</span></span><span class="badge">${AppMeta.theme === 'dark' ? 'Dark' : 'Light'}</span></button>
         <button class="drawer-row" id="drChHist" type="button"><span class="row-gap">${iconSvg('history', 18)}<span>Change History</span></span></button>
-        <button class="drawer-row" id="drSettings" type="button"><span class="row-gap">${iconSvg('sliders', 18)}<span>Settings, Sync &amp; Backup</span></span></button>
+        <button class="drawer-row" id="drSettings" type="button"><span class="row-gap">${iconSvg('settings', 18)}<span>Settings, Sync &amp; Backup</span></span></button>
       </div>
     ` : ''}
   `;
 
-  container.querySelector('#drTopCard').onclick = () => { UI.setDrawer(false); UI.switchTab(0); };
+  container.querySelector('#drTopCard').onclick = () => { UI.setDrawer(false); UI.closeSubView(true); UI.switchTab(0); };
   container.querySelector('#drNewTask').onclick = () => { UI.setDrawer(false); TasksView.openForm(null); };
   container.querySelector('#drNewSched').onclick = () => { UI.setDrawer(false); ScheduleView.openSessionForm(null); };
   container.querySelector('#drNewGrade').onclick = () => { UI.setDrawer(false); CoursesView.openQuickGrade(); };
@@ -8989,23 +9622,25 @@ Modules.drawerRenderer = (container) => {
     b.onclick = () => { drawerGroups[b.dataset.dg] = !drawerGroups[b.dataset.dg]; UI.syncDrawer(true); };
   });
   container.querySelectorAll('[data-dr-tab]').forEach(b => {
-    b.onclick = () => { UI.setDrawer(false); UI.switchTab(Number(b.dataset.drTab)); };
+    b.onclick = () => { UI.setDrawer(false); UI.closeSubView(true); UI.switchTab(Number(b.dataset.drTab)); };
   });
   const bind = (id, fn) => { const x = container.querySelector(id); if (x) x.onclick = fn; };
-  bind('#drPerf', () => CoursesView.openPerformanceView());
-  bind('#drSection', () => SectionHub.open());
-  bind('#drSecHist', () => SectionHub.openSectionHistory());
-  bind('#drGroups', () => GroupingsTool.open());
+  bind('#drPerf', () => { UI.closeSubView(true); CoursesView.openPerformanceView(); });
+  bind('#drClassSec', () => { UI.closeSubView(true); ClassSectionHub.open(); });
+  bind('#drSecEnv', () => { UI.closeSubView(true); SectionEnvView.open(); });
+  bind('#drSection', () => { UI.closeSubView(true); SectionHub.open(); });
+  bind('#drSecHist', () => { UI.closeSubView(true); SectionHub.openSectionHistory(); });
+  bind('#drGroups', () => { UI.closeSubView(true); GroupingsTool.open(); });
   bind('#drFocus', () => FocusTimer.open());
-  bind('#drPaste', () => SyncHub.open('paste'));
-  bind('#drImport', () => ScheduleImporter.open());
-  bind('#drSync', () => SyncHub.open('hub'));
-  bind('#drSemesters', () => SemesterManager.open());
-  bind('#drChHist', () => ChangeHistoryView.open());
+  bind('#drPaste', () => { UI.closeSubView(true); SyncHub.open('paste'); });
+  bind('#drImport', () => { UI.closeSubView(true); ScheduleImporter.open(); });
+  bind('#drSync', () => { UI.closeSubView(true); SyncHub.open('hub'); });
+  bind('#drSemesters', () => { UI.closeSubView(true); SemesterManager.open(); });
+  bind('#drChHist', () => { UI.closeSubView(true); ChangeHistoryView.open(); });
   bind('#drTheme', () => { UI.applyTheme(AppMeta.theme === 'dark' ? 'light' : 'dark'); UI.syncDrawer(true); });
-  bind('#drSettings', () => SettingsHub.open());
+  bind('#drSettings', () => { UI.closeSubView(true); SettingsHub.open(); });
   container.querySelectorAll('[data-dr-crs]').forEach(b => {
-    b.onclick = () => { UI.setDrawer(false); CoursesView.openCourseDetail(b.dataset.drCrs); };
+    b.onclick = () => { UI.setDrawer(false); UI.closeSubView(true); CoursesView.openCourseDetail(b.dataset.drCrs); };
   });
 };
 

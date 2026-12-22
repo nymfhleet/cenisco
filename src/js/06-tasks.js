@@ -1,10 +1,18 @@
 const TasksView = {
   filterStatus: 'pending',
   filterCourse: 'all',
-  sortBy: 'priority',
+  sortBy: 'due', // 'due' (chronological) | 'priority' (urgency within date)
   query: '',
 
+  dayDiff(isoA, isoB) {
+    const [y1, m1, d1] = isoA.split('-').map(Number);
+    const [y2, m2, d2] = isoB.split('-').map(Number);
+    return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+  },
+
   render(pane) {
+    const todayIso = getPhtParts().isoDate;
+    const tomorrowIso = DateUtil.addDays(todayIso, 1);
     const courses = Store.scoped('courses');
     const courseById = Object.fromEntries(courses.map(c => [c.id, c]));
     const audits = Store.scoped('auditLogs');
@@ -23,20 +31,66 @@ const TasksView = {
       );
     }
 
-    tasks = [...tasks].sort((a, b) => {
-      if (this.sortBy === 'due') {
-        const da = a.dueAt ? new Date(a.dueAt).getTime() : 9e15;
-        const db = b.dueAt ? new Date(b.dueAt).getTime() : 9e15;
-        return da - db;
+    // Group tasks by due date into one clean chronological list (Overdue -> Today -> Tomorrow -> Specific Dates -> No Due Date)
+    const groupsMap = new Map();
+    const pushGroup = (key, meta, item) => {
+      if (!groupsMap.has(key)) groupsMap.set(key, { key, ...meta, items: [] });
+      groupsMap.get(key).items.push(item);
+    };
+
+    for (const t of tasks) {
+      const dateIso = (t.dueAt && t.dueAt.length >= 10) ? t.dueAt.slice(0, 10) : '';
+      if (!dateIso) {
+        pushGroup('__none__', { sortRank: 9e15, label: 'No Due Date', sub: '', tone: '' }, t);
+      } else if (!t.completed && dateIso < todayIso) {
+        const daysLate = this.dayDiff(dateIso, todayIso);
+        pushGroup(`ov_${dateIso}`, {
+          sortRank: -1e12 + new Date(`${dateIso}T00:00:00Z`).getTime(),
+          label: `Overdue · ${DateUtil.shortDay(dateIso)}, ${DateUtil.formatShort(dateIso)}`,
+          sub: `${daysLate}d overdue`,
+          tone: 'overdue'
+        }, t);
+      } else if (dateIso === todayIso) {
+        pushGroup(dateIso, {
+          sortRank: new Date(`${dateIso}T00:00:00Z`).getTime(),
+          label: `Today · ${DateUtil.shortDay(dateIso)}, ${DateUtil.formatShort(dateIso)}`,
+          sub: 'Due today',
+          tone: 'today'
+        }, t);
+      } else if (dateIso === tomorrowIso) {
+        pushGroup(dateIso, {
+          sortRank: new Date(`${dateIso}T00:00:00Z`).getTime(),
+          label: `Tomorrow · ${DateUtil.shortDay(dateIso)}, ${DateUtil.formatShort(dateIso)}`,
+          sub: 'In 1 day',
+          tone: 'tomorrow'
+        }, t);
+      } else {
+        const diff = this.dayDiff(todayIso, dateIso);
+        pushGroup(dateIso, {
+          sortRank: new Date(`${dateIso}T00:00:00Z`).getTime(),
+          label: `${DateUtil.shortDay(dateIso)}, ${DateUtil.formatShort(dateIso)}`,
+          sub: diff > 1 ? `In ${diff} days` : (diff < 0 ? `${Math.abs(diff)}d ago` : ''),
+          tone: ''
+        }, t);
       }
-      return AcademicMath.computeTaskUrgency(b) - AcademicMath.computeTaskUrgency(a);
+    }
+
+    const sortedGroups = Array.from(groupsMap.values()).sort((a, b) => a.sortRank - b.sortRank);
+    sortedGroups.forEach(g => {
+      g.items.sort((a, b) => {
+        if (this.sortBy === 'priority') return AcademicMath.computeTaskUrgency(b) - AcademicMath.computeTaskUrgency(a);
+        const ta = a.dueAt ? a.dueAt.slice(11, 16) : '23:59';
+        const tb = b.dueAt ? b.dueAt.slice(11, 16) : '23:59';
+        if (ta !== tb) return ta.localeCompare(tb);
+        return AcademicMath.computeTaskUrgency(b) - AcademicMath.computeTaskUrgency(a);
+      });
     });
 
     const curCourseLbl = this.filterCourse === 'all' ? 'All Courses' : (courseById[this.filterCourse]?.code || 'Course');
 
     pane.innerHTML = `
       <div class="row-gap" style="margin-bottom:8px">
-        <input class="input" id="taskSearch" value="${escHtml(this.query)}" placeholder="Search tasks, tags, courses..." style="min-height:38px" />
+        <input class="input" id="taskSearch" value="${escHtml(this.query)}" placeholder="Search tasks, courses..." style="min-height:38px" />
         ${!Store.isReadOnly() ? `<button class="btn-primary btn-sm" id="btnNewTaskTop" type="button" style="min-height:38px">${iconSvg('plus', 15)} Task</button>` : ''}
       </div>
 
@@ -44,8 +98,8 @@ const TasksView = {
         <button class="cselect-trigger" id="btnTaskCourseFilter" type="button" style="min-height:34px;padding:4px 10px;font-size:12px">
           <span class="truncate">${escHtml(curCourseLbl)}</span>${iconSvg('chevronDown', 14)}
         </button>
-        <button class="cselect-trigger" id="btnTaskSort" type="button" style="min-height:34px;padding:4px 10px;font-size:12px;max-width:130px">
-          <span>${this.sortBy === 'priority' ? 'Priority' : 'Due Date'}</span>${iconSvg('chevronDown', 14)}
+        <button class="cselect-trigger" id="btnTaskSort" type="button" style="min-height:34px;padding:4px 10px;font-size:12px;max-width:136px">
+          <span>${this.sortBy === 'priority' ? 'Priority' : 'By Time'}</span>${iconSvg('chevronDown', 14)}
         </button>
       </div>
 
@@ -55,46 +109,59 @@ const TasksView = {
         `).join('')}
       </div>
 
-      ${tasks.length ? tasks.map(t => {
-        const c = courseById[t.courseId];
-        const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
-        const doneSubs = subs.filter(s => s.done).length;
-        const hasIm = Boolean(t.imTitle || t.imUrl || t.imNotes);
-        const auditCount = audits.filter(a => a.entityType === 'task' && a.entityId === t.id).length;
+      ${sortedGroups.length ? sortedGroups.map(g => `
+        <div class="task-date-head">
+          <span class="task-date-pill ${g.tone}">${iconSvg('calendar', 12)} ${escHtml(g.label)}</span>
+          <span class="muted-xs">${g.sub ? `${escHtml(g.sub)} · ` : ''}${g.items.length}</span>
+        </div>
+        <div class="task-group-card">
+          ${g.items.map(t => {
+            const c = courseById[t.courseId];
+            const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
+            const doneSubs = subs.filter(s => s.done).length;
+            const hasIm = Boolean(t.imTitle || t.imUrl || t.imNotes);
+            const auditCount = audits.filter(a => a.entityType === 'task' && a.entityId === t.id).length;
+            const timeTxt = (t.dueAt && t.dueAt.length >= 16) ? DateUtil.format12h(t.dueAt.slice(11, 16)) : '';
+            const hasActions = hasIm || auditCount > 0 || (t.masterId && t.localLocked) || (t.masterId && !RBAC.can('editCourse', t.courseId)) || (t.activityType === 'Project' && RBAC.can('groupings', t.courseId));
 
-        return `<div class="card" style="padding:12px;margin-bottom:9px">
-          <div class="row-gap" style="align-items:flex-start">
-            <button class="chk-btn ${t.completed ? 'done' : ''}" data-tchk="${t.id}" type="button" aria-label="Toggle complete">${t.completed ? iconSvg('check', 13) : ''}</button>
-            <div style="flex:1;min-width:0">
-              <div class="row-between">
-                <button class="truncate ${t.completed ? 'strike' : ''}" data-tedit="${t.id}" type="button" style="font-weight:700;font-size:13.5px;text-align:left">${escHtml(t.title)}</button>
-                ${t.localLocked ? `<span class="badge amber" title="Unsynced local override">${iconSvg('lock', 10)} Local</span>` : (t.lockedByProf ? `<span class="ic" style="color:var(--amber)" title="Official Prof Task">${iconSvg('shield', 13)}</span>` : '')}
-              </div>
-              <div class="row-gap" style="margin-top:5px;flex-wrap:wrap">
-                ${c ? `<span class="row-gap muted-xs"><span class="dot" style="background:${escHtml(c.accentColor)}"></span>${escHtml(c.code)}</span>` : '<span class="muted-xs">General</span>'}
-                <span class="badge">${escHtml(t.activityType || 'Assignment')}</span>
-                ${t.masterId ? `<span class="badge ${t.localLocked ? 'amber' : 'teal'}">${t.localLocked ? 'Unsynced' : 'Section'}</span>` : (t.source && t.source !== 'manual' ? `<span class="badge purple">${escHtml(t.source.toUpperCase())}</span>` : '')}
-                ${t.dueAt ? `<span class="muted-xs">Due ${DateUtil.formatShort(t.dueAt.slice(0, 10))}</span>` : ''}
-              </div>
+            return `<div class="task-item-row">
+              <button class="chk-btn ${t.completed ? 'done' : ''}" data-tchk="${t.id}" type="button" aria-label="Toggle complete">${t.completed ? iconSvg('check', 13) : ''}</button>
+              <div style="flex:1;min-width:0">
+                <button class="task-item-main" data-tedit="${t.id}" type="button" style="width:100%">
+                  <div class="row-between" style="align-items:flex-start;gap:8px">
+                    <strong class="truncate ${t.completed ? 'strike' : ''}" style="font-size:13.5px;color:var(--text)">${escHtml(t.title)}</strong>
+                    <div class="row-gap" style="flex-shrink:0;gap:5px">
+                      ${t.localLocked ? `<span class="ic" style="color:var(--amber)" title="Local Override">${iconSvg('lock', 12)}</span>` : (t.lockedByProf ? `<span class="ic" style="color:var(--amber)" title="Official Prof Task">${iconSvg('shield', 12)}</span>` : '')}
+                      ${timeTxt ? `<span class="task-time-chip">${escHtml(timeTxt)}</span>` : ''}
+                    </div>
+                  </div>
+                  <div class="task-meta-line">
+                    ${c ? `<span class="row-gap" style="gap:5px"><span class="dot" style="background:${escHtml(c.accentColor)}"></span><strong style="color:var(--text-2);font-weight:600">${escHtml(c.code)}</strong></span>` : '<span>General</span>'}
+                    <span>·</span>
+                    <span>${escHtml(t.activityType || 'Assignment')}</span>
+                    ${t.masterId ? `<span>·</span><span style="color:${t.localLocked ? 'var(--amber)' : 'var(--teal-text)'};font-weight:600">${t.localLocked ? 'Local' : 'Section'}</span>` : ''}
+                  </div>
+                </button>
 
-              ${subs.length > 0 ? `
-                <div class="prog-track"><div class="prog-fill" style="width:${Math.round((doneSubs / subs.length) * 100)}%"></div></div>
-                <div class="muted-xs" style="margin-top:3px">${doneSubs}/${subs.length} personal subtasks done</div>
-              ` : ''}
+                ${subs.length > 0 ? `
+                  <div class="prog-track" style="margin-top:6px"><div class="prog-fill" style="width:${Math.round((doneSubs / subs.length) * 100)}%"></div></div>
+                  <div class="muted-xs" style="margin-top:3px">${doneSubs}/${subs.length} subtasks</div>
+                ` : ''}
 
-              <div class="row-gap" style="margin-top:8px;flex-wrap:wrap">
-                ${hasIm ? `<button class="badge cyan" data-tim="${t.id}" type="button">${iconSvg('file', 11)} IM</button>` : ''}
-                ${auditCount > 0 ? `<button class="badge amber" data-taudit="${t.id}" type="button">${iconSvg('history', 11)} Updated (${auditCount})</button>` : ''}
-                <button class="badge" data-tedit="${t.id}" type="button">${iconSvg('edit', 11)} Edit</button>
-                ${t.masterId && t.localLocked ? `<button class="badge teal" data-tresync="${t.id}" type="button">${iconSvg('sync', 11)} Re-Sync</button>` : ''}
-                ${t.masterId && !RBAC.can('editCourse', t.courseId) ? `<button class="badge" data-tsuggest="${t.id}" type="button">${iconSvg('alert', 11)} Suggest Fix</button>` : ''}
-                ${t.activityType === 'Project' && RBAC.can('groupings', t.courseId)
-                  ? `<button class="badge" data-tgroup="${t.id}" type="button">${iconSvg('shuffle', 11)} Groupings</button>` : ''}
+                ${hasActions ? `
+                  <div class="task-mini-actions">
+                    ${hasIm ? `<button class="badge cyan" data-tim="${t.id}" type="button">${iconSvg('file', 11)} IM</button>` : ''}
+                    ${auditCount > 0 ? `<button class="badge amber" data-taudit="${t.id}" type="button">${iconSvg('history', 11)} ${auditCount}</button>` : ''}
+                    ${t.masterId && t.localLocked ? `<button class="badge teal" data-tresync="${t.id}" type="button">${iconSvg('sync', 11)} Re-Sync</button>` : ''}
+                    ${t.masterId && !RBAC.can('editCourse', t.courseId) ? `<button class="badge" data-tsuggest="${t.id}" type="button">${iconSvg('alert', 11)} Suggest Fix</button>` : ''}
+                    ${t.activityType === 'Project' && RBAC.can('groupings', t.courseId) ? `<button class="badge" data-tgroup="${t.id}" type="button">${iconSvg('shuffle', 11)} Groupings</button>` : ''}
+                  </div>
+                ` : ''}
               </div>
-            </div>
-          </div>
-        </div>`;
-      }).join('') : `<div class="card muted">No ${this.filterStatus === 'all' ? '' : this.filterStatus + ' '}tasks found for this semester.</div>`}
+            </div>`;
+          }).join('')}
+        </div>
+      `).join('') : `<div class="card muted">No ${this.filterStatus === 'all' ? '' : this.filterStatus + ' '}tasks found for this semester.</div>`}
     `;
 
     pane.querySelector('#taskSearch').oninput = (e) => { this.query = e.target.value; this.render(pane); };
@@ -108,8 +175,8 @@ const TasksView = {
     };
     pane.querySelector('#btnTaskSort').onclick = (e) => {
       UI.openPopover(e.currentTarget, [
-        { id: 'priority', label: 'Priority (Auto)', active: this.sortBy === 'priority' },
-        { id: 'due', label: 'Due Date', active: this.sortBy === 'due' }
+        { id: 'due', label: 'By Time (Default)', active: this.sortBy === 'due' },
+        { id: 'priority', label: 'Priority Inside Date', active: this.sortBy === 'priority' }
       ], (p) => { this.sortBy = p.id; this.render(pane); });
     };
     pane.querySelectorAll('[data-tstat]').forEach(b => { b.onclick = () => { this.filterStatus = b.dataset.tstat; this.render(pane); }; });
@@ -157,7 +224,6 @@ const TasksView = {
     `);
   },
 
-  // Zero visible priority weight indicator & zero manual progress slider
   openForm(existing, defaultCourseId = null) {
     if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
     const isEdit = Boolean(existing);

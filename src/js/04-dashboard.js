@@ -27,7 +27,7 @@ const Dashboard = {
     const courseById = Object.fromEntries(courses.map(c => [c.id, c]));
     const tasks = Store.scoped('tasks');
     const todayClasses = ScheduleEngine.getDaySchedule(todayIso, semId);
-    const activeToday = todayClasses.filter(s => s.status !== 'cancelled');
+    const activeToday = todayClasses.filter(s => s.status !== 'cancelled' && (!s.blockType || s.blockType === 'class'));
     const heroClass = activeToday.find(s => DateUtil.toMinutes(s.endTime) > nowMin) || null;
 
     let heroStatus = 'No more classes today';
@@ -142,15 +142,18 @@ const Dashboard = {
         ${stripClasses.length ? `
           <div class="h-scroll" data-hscroll="1" style="margin-bottom:4px">
             ${stripClasses.map(s => {
-              const c = courseById[s.courseId];
+              const bType = s.blockType || 'class';
+              const c = bType === 'class' ? courseById[s.courseId] : null;
               const isCan = s.status === 'cancelled';
+              const dotCol = bType === 'meal' ? '#f59e0b' : bType === 'free' ? '#71717a' : (c?.accentColor || 'var(--teal-bright)');
+              const lbl = bType === 'meal' ? (s.customLabel || 'Meal Break') : bType === 'free' ? (s.customLabel || 'Free Time') : (c?.code || 'Class');
               return `<button class="mini-class-card ${isCan ? 'is-cancelled' : ''}" data-open-occ="${s.sessionId}|${stripIso}|${s.originalDate || stripIso}" type="button">
                 <div class="row-between">
-                  <span class="row-gap"><span class="dot" style="background:${escHtml(c?.accentColor || 'var(--teal-bright)')}"></span><strong style="font-size:12.5px">${escHtml(c?.code || 'Class')}</strong></span>
+                  <span class="row-gap" style="min-width:0"><span class="dot" style="background:${escHtml(dotCol)}"></span><strong style="font-size:12.5px" class="truncate">${escHtml(lbl)}</strong></span>
                   ${s.status === 'rescheduled' ? '<span class="badge amber">Moved</span>' : isCan ? '<span class="badge red">Cancelled</span>' : ''}
                 </div>
                 <div class="muted-xs ${isCan ? 'strike' : ''}" style="margin-top:5px">${DateUtil.format12h(s.startTime)} – ${DateUtil.format12h(s.endTime)}</div>
-                <div class="muted-xs truncate" style="margin-top:2px">${escHtml(s.locationOrUrl || s.modality)}</div>
+                <div class="muted-xs truncate" style="margin-top:2px">${escHtml(s.locationOrUrl || (bType === 'meal' ? 'Meal' : bType === 'free' ? 'Break' : s.modality))}</div>
               </button>`;
             }).join('')}
           </div>
@@ -360,7 +363,7 @@ const Dashboard = {
     const onbC = pane.querySelector('#btnOnbCourse');
     if (onbC) onbC.onclick = () => Modules.openCourseForm && Modules.openCourseForm(null);
     const onbS = pane.querySelector('#btnOnbSection');
-    if (onbS) onbS.onclick = () => Modules.openSectionHub && Modules.openSectionHub();
+    if (onbS) onbS.onclick = () => Modules.openClassSectionHub && Modules.openClassSectionHub();
 
     const btnAttend = pane.querySelector('#btnHeroAttend');
     if (btnAttend && heroClass) btnAttend.onclick = () => ScheduleView.openSessionActionSheet(heroClass.sessionId, todayIso, heroClass.originalDate || todayIso);

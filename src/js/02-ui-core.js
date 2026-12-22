@@ -11,6 +11,8 @@ const Modules = {
   openCourseDetail: null,
   openPerformanceView: null,
   openQuickGrade: null,
+  openClassSectionHub: null,
+  openSectionEnvironment: null,
   openSectionHub: null,
   openSectionHistory: null,
   openChangeHistory: null,
@@ -32,6 +34,7 @@ const UI = {
   subOpen: false,
   activeSubRefresh: null,
   activeSubKey: null,
+  subStack: [],
   entryOpen: false,
   sheetOpen: false,
   activeSheetKey: null,
@@ -107,6 +110,14 @@ const UI = {
     const sem = Store.activeSemester();
     document.getElementById('termLabel').textContent = sem ? sem.name : 'Term';
     document.getElementById('archiveBanner').hidden = !Store.isReadOnly();
+    const dot = document.getElementById('topSecDot');
+    if (dot) {
+      const sec = Store.state.section;
+      const pendingFixes = Store.scoped('suggestions').filter(s => s.status === 'pending').length;
+      const hasUpdates = Number(sec?.recentSyncChangeCount || 0) > 0 && !sec?.recentChangesDismissed;
+      dot.hidden = !sec?.joined;
+      dot.classList.toggle('warn', Boolean(pendingFixes > 0 || hasUpdates));
+    }
     this.syncDrawer(false);
   },
 
@@ -535,24 +546,50 @@ const UI = {
     this.activeSheetKey = null;
   },
 
-  openSubView(html, refreshFn = null, viewKey = null) {
+  openSubView(html, refreshFn = null, viewKey = null, navMode = 'auto') {
     this.closePopover();
     const el = document.getElementById('subView');
     const oldBody = el.querySelector('.sub-body');
-    const prevScroll = (this.subOpen && viewKey && this.activeSubKey === viewKey && oldBody) ? oldBody.scrollTop : 0;
-    el.innerHTML = html;
+    const sameView = Boolean(this.subOpen && viewKey && this.activeSubKey === viewKey);
+    const prevScroll = (sameView && oldBody) ? oldBody.scrollTop : 0;
+
+    // Push current view onto subStack when navigating deeper to a different sub-view
+    if (this.subOpen && !sameView && navMode !== 'replace' && navMode !== 'pop' && this.activeSubRefresh) {
+      const curScroll = oldBody ? oldBody.scrollTop : 0;
+      this.subStack.push({ key: this.activeSubKey, refresh: this.activeSubRefresh, scroll: curScroll });
+      if (this.subStack.length > 8) this.subStack.shift();
+    } else if (!this.subOpen) {
+      this.subStack = [];
+    }
+
+    const animateClass = (!sameView && this.subOpen)
+      ? (navMode === 'pop' ? 'sub-content-anim pop' : 'sub-content-anim')
+      : '';
+    el.innerHTML = animateClass ? `<div class="${animateClass}">${html}</div>` : html;
     el.classList.add('open');
     this.subOpen = true;
     this.activeSubRefresh = refreshFn;
     this.activeSubKey = viewKey;
-    if (prevScroll > 0) {
+
+    const targetScroll = navMode === 'pop' ? (this._pendingPopScroll || 0) : prevScroll;
+    this._pendingPopScroll = 0;
+    if (targetScroll > 0) {
       const newBody = el.querySelector('.sub-body');
-      if (newBody) newBody.scrollTop = prevScroll;
+      if (newBody) newBody.scrollTop = targetScroll;
     }
     return el;
   },
-  closeSubView() {
+  closeSubView(forceCloseAll = false) {
     this.closePopover();
+    if (!forceCloseAll && this.subStack.length > 0) {
+      const prev = this.subStack.pop();
+      this._pendingPopScroll = prev.scroll || 0;
+      if (typeof prev.refresh === 'function') {
+        prev.refresh('pop');
+        return;
+      }
+    }
+    this.subStack = [];
     document.getElementById('subView').classList.remove('open');
     this.subOpen = false;
     this.activeSubRefresh = null;
@@ -686,6 +723,8 @@ const UI = {
 
   bindNavigation() {
     document.getElementById('btnMenu').onclick = () => this.setDrawer(!this.drawerOpen);
+    const secBtn = document.getElementById('btnTopSection');
+    if (secBtn) secBtn.onclick = () => Modules.openClassSectionHub && Modules.openClassSectionHub();
     document.getElementById('drawerScrim').onclick = () => this.setDrawer(false);
     document.getElementById('btnFab').onclick = () => Modules.onQuickAdd && Modules.onQuickAdd();
 
