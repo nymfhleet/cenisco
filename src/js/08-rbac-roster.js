@@ -477,7 +477,8 @@ const SectionHub = {
     const mCourses = (Store.state.sectionMaster.courses || []).filter(c => c.semesterId === semId);
     let courseId = existing?.masterCourseId || (mCourses[0]?.id || '');
     let actType = existing?.activityType || 'Assignment';
-    const dueVal = existing?.dueAt ? existing.dueAt.slice(0, 16) : '';
+    let dueAt = isEdit ? (existing?.dueAt || '') : `${getPhtParts().isoDate}T23:59:00+08:00`;
+    const fmtDue = (iso) => iso ? `${DateUtil.shortDay(iso.slice(0, 10))}, ${DateUtil.formatShort(iso.slice(0, 10))} · ${DateUtil.format12h(iso.slice(11, 16) || '23:59')}` : 'No due date (tap to set)';
 
     const body = UI.openSheet(isEdit ? 'Edit Section Task' : 'New Section Task', `
       <div class="muted-xs" style="margin-bottom:10px">Changes publish to the Section Master environment (synced students pull on the next cycle unless locked locally). No shared progress tracker is attached.</div>
@@ -486,7 +487,12 @@ const SectionHub = {
         <div class="field"><label>Section Course</label><button class="cselect-trigger" id="mtCourse" type="button"><span class="truncate" id="mtCourseLbl">${escHtml(mCourses.find(c => c.id === courseId)?.code || 'General')}</span>${iconSvg('chevronDown', 14)}</button></div>
         <div class="field"><label>Activity Type</label><button class="cselect-trigger" id="mtType" type="button"><span id="mtTypeLbl">${escHtml(actType)}</span>${iconSvg('chevronDown', 14)}</button></div>
       </div>
-      <div class="field"><label>Due Date &amp; Time</label><input class="input" id="mtDue" type="datetime-local" value="${escHtml(dueVal)}" /></div>
+      <div class="field">
+        <label>Due Date &amp; Time</label>
+        <button class="picker-trigger" id="mtDueBtn" type="button" style="min-height:42px">
+          <span id="mtDueLbl">${escHtml(fmtDue(dueAt))}</span>${iconSvg('calendar', 14)}
+        </button>
+      </div>
       <div class="field"><label>Instructional Material Link (Optional)</label><input class="input" id="mtUrl" value="${escHtml(existing?.imUrl || '')}" placeholder="https://..." /></div>
       <div class="field"><label>Notes / Instructions</label><textarea class="textarea" id="mtNotes" rows="3">${escHtml(existing?.imNotes || '')}</textarea></div>
       <div class="${isEdit ? 'grid-2' : ''}">
@@ -510,11 +516,15 @@ const SectionHub = {
       });
       UI.closeSheet(); this.render();
     };
+    body.querySelector('#mtDueBtn').onclick = () => {
+      UI.openDateTimePicker(dueAt, (val) => {
+        dueAt = val || '';
+        body.querySelector('#mtDueLbl').textContent = fmtDue(dueAt);
+      }, { title: 'Section Task Due Date', defaultTime: '23:59' });
+    };
     body.querySelector('#btnSaveMt').onclick = () => {
       const title = body.querySelector('#mtTitle').value.trim();
       if (!title) return UI.toast('Enter a task title', false);
-      const rawDue = body.querySelector('#mtDue').value;
-      const dueAt = rawDue ? `${rawDue}:00+08:00` : '';
       const imUrl = body.querySelector('#mtUrl').value.trim();
       const imNotes = body.querySelector('#mtNotes').value.trim();
       Store.mutate(isEdit ? `Updated section task: ${title}` : `Added section task: ${title}`, 'section', (st) => {
@@ -611,8 +621,18 @@ const SectionHub = {
               ${slots.length > 1 ? `<button class="icon-btn" data-ms-del="${si}" type="button" style="width:26px;height:26px;color:var(--red)">${iconSvg('close', 12)}</button>` : ''}
             </div>
             <div class="grid-2" style="margin-bottom:6px">
-              <div><label class="muted-xs">Start</label><input class="input" type="time" data-ms-f="${si}|startTime" value="${escHtml(sl.startTime)}" style="min-height:34px;margin-top:2px" /></div>
-              <div><label class="muted-xs">End</label><input class="input" type="time" data-ms-f="${si}|endTime" value="${escHtml(sl.endTime)}" style="min-height:34px;margin-top:2px" /></div>
+              <div>
+                <label class="muted-xs">Start</label>
+                <button class="picker-trigger" data-ms-tp="${si}|startTime" type="button" style="min-height:34px;margin-top:2px">
+                  <span>${DateUtil.format12h(sl.startTime)}</span>${iconSvg('clock', 13)}
+                </button>
+              </div>
+              <div>
+                <label class="muted-xs">End</label>
+                <button class="picker-trigger" data-ms-tp="${si}|endTime" type="button" style="min-height:34px;margin-top:2px">
+                  <span>${DateUtil.format12h(sl.endTime)}</span>${iconSvg('clock', 13)}
+                </button>
+              </div>
             </div>
             <div class="grid-2">
               <div><label class="muted-xs">Modality</label><button class="cselect-trigger" data-ms-mod="${si}" type="button" style="min-height:34px;margin-top:2px;padding:4px 9px;font-size:12px"><span>${sl.modality === 'online' ? 'Online' : 'Onsite'}</span>${iconSvg('chevronDown', 12)}</button></div>
@@ -636,6 +656,12 @@ const SectionHub = {
       });
       body.querySelectorAll('[data-ms-f]').forEach(inp => {
         inp.oninput = () => { const [si, f] = inp.dataset.msF.split('|'); slots[Number(si)][f] = inp.value; };
+      });
+      body.querySelectorAll('[data-ms-tp]').forEach(b => {
+        b.onclick = () => {
+          const [si, f] = b.dataset.msTp.split('|');
+          UI.openTimePicker(slots[Number(si)][f], (hhmm) => { slots[Number(si)][f] = hhmm; draw(); }, { title: f === 'startTime' ? 'Start Time' : 'End Time' });
+        };
       });
       body.querySelectorAll('[data-ms-mod]').forEach(b => {
         b.onclick = (e) => {
@@ -1133,20 +1159,32 @@ const SectionHub = {
   },
 
   openSuggestCorrection(entityType, entityId, courseId, title) {
+    let sugDue = `${getPhtParts().isoDate}T23:59:00+08:00`;
+    const fmtDue = (iso) => iso ? `${DateUtil.shortDay(iso.slice(0, 10))}, ${DateUtil.formatShort(iso.slice(0, 10))} · ${DateUtil.format12h(iso.slice(11, 16) || '23:59')}` : 'Select date & time';
     const body = UI.openSheet('Suggest Correction', `
       <div style="font-weight:700;margin-bottom:10px">${escHtml(title)}</div>
-      <div class="field"><label>Proposed Due Date / Schedule Fix</label><input class="input" id="sugVal" type="datetime-local" /></div>
+      <div class="field">
+        <label>Proposed Due Date / Schedule Fix</label>
+        <button class="picker-trigger" id="sugValBtn" type="button" style="min-height:42px">
+          <span id="sugValLbl">${escHtml(fmtDue(sugDue))}</span>${iconSvg('calendar', 14)}
+        </button>
+      </div>
       <div class="field"><label>Reason / Proof</label><textarea class="textarea" id="sugReason" rows="3" placeholder="e.g., Prof announced extension in class GC..."></textarea></div>
       <button class="btn-primary" id="btnSendSug" style="width:100%" type="button">Submit to Officers</button>
     `);
+    body.querySelector('#sugValBtn').onclick = () => {
+      UI.openDateTimePicker(sugDue, (val) => {
+        sugDue = val || '';
+        body.querySelector('#sugValLbl').textContent = fmtDue(sugDue);
+      }, { title: 'Proposed Date & Time', defaultTime: '23:59' });
+    };
     body.querySelector('#btnSendSug').onclick = () => {
-      const raw = body.querySelector('#sugVal').value;
       const reason = body.querySelector('#sugReason').value.trim();
-      if (!raw) return UI.toast('Pick a proposed date/time', false);
+      if (!sugDue) return UI.toast('Pick a proposed date/time', false);
       Store.mutate('Submitted correction suggestion', 'section', (st) => {
         st.suggestions.unshift({
           id: uid('sug'), semesterId: st.activeSemesterId, courseId, entityType, entityId, title,
-          proposedField: 'dueAt', proposedValue: `${raw}:00+08:00`,
+          proposedField: 'dueAt', proposedValue: sugDue,
           reason: reason || 'Classmate correction', suggestedBy: RBAC.currentActorName(),
           status: 'pending', createdAt: new Date().toISOString()
         });

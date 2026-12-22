@@ -244,14 +244,18 @@ const AppMeta = (() => {
   try {
     const raw = StorageAdapter.get(STORAGE_KEY_META);
     const parsed = raw ? JSON.parse(raw) : {};
+    const defOrder = ['hero', 'schedule', 'tasks', 'projects', 'pulse', 'pinned'];
+    const rawOrd = Array.isArray(parsed.dashboardOrder) ? parsed.dashboardOrder.filter(k => defOrder.includes(k)) : [];
+    const mergedOrd = [...rawOrd, ...defOrder.filter(k => !rawOrd.includes(k))];
     return {
       theme: parsed.theme === 'light' ? 'light' : 'dark',
       noAnim: Boolean(parsed.noAnim),
       dummyMode: Boolean(parsed.dummyMode),
+      dashboardOrder: mergedOrd,
       otaRepo: DEFAULT_OTA_REPO
     };
   } catch {
-    return { theme: 'dark', noAnim: false, dummyMode: false, otaRepo: DEFAULT_OTA_REPO };
+    return { theme: 'dark', noAnim: false, dummyMode: false, dashboardOrder: ['hero', 'schedule', 'tasks', 'projects', 'pulse', 'pinned'], otaRepo: DEFAULT_OTA_REPO };
   }
 })();
 
@@ -287,6 +291,22 @@ function migrateState(rawState) {
   ['courses','sessions','tasks','announcements','history'].forEach(key => {
     if (!Array.isArray(merged.sectionMaster[key])) merged.sectionMaster[key] = [];
   });
+  // Scrub any legacy nested changeHistory snapshots that caused exponential storage growth
+  if (Array.isArray(merged.changeHistory)) {
+    merged.changeHistory = merged.changeHistory.slice(0, 40).map(entry => {
+      if (!entry || typeof entry.snapshot !== 'string') return entry;
+      if (entry.snapshot.length > 180000 || entry.snapshot.includes('"changeHistory":[')) {
+        try {
+          const parsedSnap = JSON.parse(entry.snapshot);
+          delete parsedSnap.changeHistory;
+          return { ...entry, snapshot: JSON.stringify(parsedSnap) };
+        } catch {
+          return { ...entry, snapshot: '' };
+        }
+      }
+      return entry;
+    }).filter(e => e && e.snapshot);
+  }
   return merged;
 }
 
@@ -345,22 +365,28 @@ const Store = {
     );
   },
 
+  makeSnapshot() {
+    const { changeHistory, ...slim } = this.state;
+    return JSON.stringify(slim);
+  },
+
   mutate(summary, section, fn, opts = {}) {
     if (this.isReadOnly() && section !== 'semester') {
       UI.toast('Archived term is read-only', false);
       return false;
     }
-    const snapshot = JSON.stringify(this.state);
+    const snapshot = this.makeSnapshot();
     this.undoStack.push({ summary, section, snapshot, ts: Date.now() });
-    if (this.undoStack.length > 25) this.undoStack.shift();
+    if (this.undoStack.length > 18) this.undoStack.shift();
 
     fn(this.state);
     if (!opts.silentHistory) {
+      if (!Array.isArray(this.state.changeHistory)) this.state.changeHistory = [];
       this.state.changeHistory.unshift({
         id: uid('chg'), summary, section, date: getPhtParts().isoDate,
         at: new Date().toISOString(), snapshot
       });
-      if (this.state.changeHistory.length > 100) this.state.changeHistory.length = 100;
+      if (this.state.changeHistory.length > 40) this.state.changeHistory.length = 40;
     }
 
     this.invalidateAll();
@@ -372,8 +398,11 @@ const Store = {
 
   undoLast() {
     const entry = this.undoStack.pop();
-    if (!entry) { UI.hideToast(); return; }
-    this.state = migrateState(JSON.parse(entry.snapshot));
+    if (!entry || !entry.snapshot) { UI.hideToast(); return; }
+    const keepHistory = (this.state.changeHistory || []).slice(1);
+    const restored = migrateState(JSON.parse(entry.snapshot));
+    restored.changeHistory = keepHistory;
+    this.state = restored;
     this.invalidateAll();
     this.persist();
     UI.hideToast();
@@ -383,12 +412,44 @@ const Store = {
   },
 
   revertToSnapshot(snapshotJson, label) {
-    this.state = migrateState(JSON.parse(snapshotJson));
+    if (!snapshotJson) return;
+    const keepHistory = this.state.changeHistory || [];
+    const restored = migrateState(JSON.parse(snapshotJson));
+    restored.changeHistory = keepHistory;
+    this.state = restored;
     this.invalidateAll();
     this.persist();
     UI.renderActiveTab();
     if (UI.subOpen && typeof UI.activeSubRefresh === 'function') UI.activeSubRefresh();
     UI.toast(`Reverted: ${label}`, false);
+  },
+
+  clearCurrentSemesterData() {
+    const semId = this.state.activeSemesterId;
+    const semName = this.activeSemester()?.name || 'current term';
+    this.mutate(`Cleared all data in ${semName}`, 'semester', (st) => {
+      st.courses = st.courses.filter(x => x.semesterId !== semId);
+      st.sessions = st.sessions.filter(x => x.semesterId !== semId);
+      st.sessionOverrides = st.sessionOverrides.filter(x => x.semesterId !== semId);
+      st.tasks = st.tasks.filter(x => x.semesterId !== semId);
+      st.attendance = st.attendance.filter(x => x.semesterId !== semId);
+      st.groupingRuns = st.groupingRuns.filter(x => x.semesterId !== semId);
+      delete st.pinnedNotes[semId];
+    });
+  },
+
+  resetAllData() {
+    if (AppMeta.dummyMode) {
+      AppMeta.dummyMode = false;
+      StorageAdapter.remove(STORAGE_KEY_REAL_BAK);
+    }
+    AppMeta.dashboardOrder = ['hero', 'schedule', 'tasks', 'projects', 'pulse', 'pinned'];
+    saveMeta();
+    this.state = createBlankWorkspace();
+    this.undoStack = [];
+    this.invalidateAll();
+    this.persist();
+    UI.renderActiveTab();
   },
 
   enterDummyMode() {

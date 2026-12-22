@@ -317,13 +317,20 @@ svg { display: block; flex-shrink: 0; }
   font-size: 12px; font-weight: 600; z-index: 46; pointer-events: none;
 }
 
-/* Layer 1: Popovers & Inline Custom Select */
-.popover-layer { position: absolute; inset: 0; pointer-events: none; z-index: 90; }
+/* Layer 1: Popovers & Selection Windows (tap-outside backdrop + viewport clamped) */
+.popover-layer { position: absolute; inset: 0; pointer-events: none; z-index: 125; }
+.popover-layer.open { pointer-events: auto; background: rgba(0, 0, 0, 0.34); }
 .cselect-menu {
-  position: absolute; pointer-events: auto; min-width: 170px; max-height: 240px;
-  overflow-y: auto; scrollbar-width: none; background: var(--elev); border: 1px solid var(--border-strong);
-  border-radius: 14px; padding: 6px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
-  z-index: 95;
+  position: absolute; pointer-events: auto; min-width: 184px; max-width: min(88vw, 310px);
+  max-height: min(56dvh, 300px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  background: var(--elev); border: 1px solid var(--border-strong);
+  border-radius: 15px; padding: 6px; box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+  z-index: 126; will-change: transform, opacity;
+  animation: popIn 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
 }
 .cselect-menu::-webkit-scrollbar { display: none; }
 .cselect-opt {
@@ -648,18 +655,20 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
   text-align: left;
 }
 .drawer-group-btn:active { background: var(--elev); }
-/* Visual Weekly Timetable Grid (List | Timetable mode + Photo Export Preview) */
+
+/* Visual Weekly Timetable Grid — Stacked Uniform Box Frames (Auto-Sized) */
 .tt-scroll {
   overflow-x: auto; scrollbar-width: none; border-radius: 16px;
   border: 1px solid var(--border); background: var(--card);
 }
 .tt-scroll::-webkit-scrollbar { display: none; }
 .tt-board {
-  min-width: 680px; display: grid;
+  min-width: 660px; display: flex; flex-direction: column;
   background: var(--card);
 }
 .tt-head-row {
-  display: grid; border-bottom: 1.5px solid var(--border-strong);
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  border-bottom: 1.5px solid var(--border-strong);
   background: var(--elev);
 }
 .tt-head-cell {
@@ -667,57 +676,45 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
   letter-spacing: 0.05em; color: var(--text); border-right: 1px solid var(--border);
 }
 .tt-head-cell:last-child { border-right: 0; }
-.tt-body-grid { display: grid; position: relative; }
-.tt-time-axis {
-  position: relative; border-right: 1px solid var(--border);
-  background: var(--elev);
-}
-.tt-time-tick {
-  position: absolute; left: 0; right: 4px; font-size: 9.5px; font-weight: 600;
-  color: var(--text-3); text-align: right; transform: translateY(-50%);
-  font-variant-numeric: tabular-nums;
+.tt-body-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  align-items: stretch;
 }
 .tt-day-col {
   position: relative; border-right: 1px solid var(--border);
+  padding: 8px 5px; display: flex; flex-direction: column; gap: 7px;
+  min-height: 230px;
 }
 .tt-day-col:last-child { border-right: 0; }
-.tt-hour-line {
-  position: absolute; left: 0; right: 0; height: 1px; background: var(--border); opacity: 0.55;
-  pointer-events: none;
-}
-.tt-noon-line {
-  position: absolute; left: 0; right: 0; height: 1.5px; background: var(--border-strong);
-  pointer-events: none;
-}
 .tt-no-class {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  pointer-events: none;
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  pointer-events: none; min-height: 190px;
 }
 .tt-no-class span {
   writing-mode: vertical-rl; transform: rotate(180deg);
-  font-size: 14px; font-weight: 800; letter-spacing: 0.18em;
+  font-size: 13.5px; font-weight: 800; letter-spacing: 0.18em;
   color: var(--text-3); opacity: 0.34; white-space: nowrap;
 }
 .tt-block {
-  position: absolute; left: 4px; right: 4px; border-radius: 10px;
-  padding: 5px 6px; overflow: hidden; text-align: center;
+  width: 100%; height: 96px; flex-shrink: 0; border-radius: 11px;
+  padding: 7px 6px; overflow: hidden; text-align: center;
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   border: 1px solid var(--border-strong); background: var(--elev);
-  box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
 }
 .tt-block-time {
-  font-size: 10px; font-weight: 800; color: var(--text);
-  font-variant-numeric: tabular-nums; line-height: 1.15;
+  font-size: 10.5px; font-weight: 800; color: var(--text);
+  font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap;
 }
 .tt-block-div {
-  width: 72%; height: 1.5px; margin: 3px auto; border-radius: 99px; opacity: 0.7;
+  width: 72%; height: 1.5px; margin: 4px auto; border-radius: 99px; opacity: 0.72;
 }
 .tt-block-title {
-  font-size: 10px; font-weight: 600; color: var(--text-2); line-height: 1.2;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 10.5px; font-weight: 600; color: var(--text-2); line-height: 1.22;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .tt-block-sub {
-  font-size: 9px; color: var(--text-3); margin-top: 2px;
+  font-size: 9.5px; color: var(--text-3); margin-top: 3px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
 }
 .tt-preview-img {
@@ -725,6 +722,84 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
   border-radius: 12px; border: 1px solid var(--border-strong);
   background: #050505; display: block; margin: 8px 0 12px;
 }
+
+/* Layer 5: Unified In-App Floating Picker Window (Date / Time / DateTime) */
+.picker-overlay {
+  position: absolute; inset: 0; z-index: 130;
+  background: rgba(0, 0, 0, 0.62);
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(var(--safe-t) + 14px) 14px calc(var(--safe-b) + 14px);
+  opacity: 0; pointer-events: none; transition: opacity 0.16s ease;
+}
+.picker-overlay.open { opacity: 1; pointer-events: auto; }
+.picker-window {
+  width: min(92vw, 356px); max-height: 82dvh;
+  background: var(--card); border: 1px solid var(--border-strong);
+  border-radius: 20px; overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  transform: scale(0.95); transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform; backface-visibility: hidden;
+}
+.picker-overlay.open .picker-window { transform: scale(1); }
+.picker-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.picker-body {
+  padding: 12px 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+}
+.picker-body::-webkit-scrollbar { display: none; }
+.picker-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 14px 12px; border-top: 1px solid var(--border); flex-shrink: 0;
+}
+.time-readout {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 10px 12px; border-radius: 14px; background: var(--elev);
+  border: 1px solid var(--border); margin-bottom: 12px;
+}
+.time-readout-val {
+  font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
+}
+.ampm-pill {
+  display: inline-flex; background: var(--input); border: 1px solid var(--border);
+  border-radius: 10px; padding: 2px; gap: 2px;
+}
+.ampm-btn {
+  padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; color: var(--text-2);
+}
+.ampm-btn.active { background: var(--teal); color: #ffffff; }
+.time-grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.time-chip {
+  min-height: 34px; border-radius: 9px; background: var(--elev); border: 1px solid var(--border);
+  font-size: 12.5px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums;
+}
+.time-chip.active { background: var(--teal); border-color: var(--teal); color: #ffffff; }
+.picker-trigger {
+  width: 100%; min-height: 38px; padding: 7px 10px; border-radius: 11px;
+  background: var(--input); border: 1px solid var(--border); color: var(--text);
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  font-size: 12.5px; text-align: left;
+}
+.picker-trigger:active { border-color: var(--teal-bright); }
+
+/* Dashboard Arrange Controls */
+.dash-arrange-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 8px; padding: 0 2px;
+}
+.dash-sec-move-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 10px 2px 6px; padding: 5px 8px; border-radius: 10px;
+  background: var(--elev); border: 1px solid var(--teal-border);
+}
+.move-btn {
+  width: 28px; height: 28px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--card); border: 1px solid var(--border-strong); color: var(--text);
+}
+.move-btn:disabled { opacity: 0.32; pointer-events: none; }
+.move-btn:active { background: var(--teal-soft); border-color: var(--teal-bright); color: var(--teal-text); }
 
   </style>
 </head>
@@ -805,6 +880,11 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
         <div class="calc-sheet" id="calcSheet"></div>
       </div>
 
+      <!-- Layer 5: Unified In-App Calendar / Time / Selection Picker Window (z-index: 130) -->
+      <div class="picker-overlay" id="pickerOverlay" aria-hidden="true">
+        <div class="picker-window" id="pickerWindow" role="dialog" aria-modal="true"></div>
+      </div>
+
       <!-- Top Swipeable Notification / Undo Banner -->
       <div class="undo-toast" id="undoToast" aria-live="polite" hidden>
         <span class="undo-msg" id="undoMsg"></span>
@@ -821,8 +901,8 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
 /* === 00-config.js === */
 const APP_NAME = 'Cenisco';
 const APP_SLUG = 'cenisco';
-const APP_VERSION = '1.3.1';
-const APP_VERSION_CODE = 10301;
+const APP_VERSION = '1.3.2';
+const APP_VERSION_CODE = 10302;
 const SCHEMA_VERSION = 5;
 const DEFAULT_OTA_REPO = 'nymfhleet/cenisco';
 const BRAND_ICON_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -901,7 +981,9 @@ const SVG_PATHS = {
   sun: '<circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/>',
   moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
-  list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>'
+  list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+  arrowUp: '<polyline points="18 15 12 9 6 15"/>',
+  arrowDown: '<polyline points="6 9 12 15 18 9"/>'
 };
 
 const ICONS_ACTIVE = {
@@ -1192,14 +1274,18 @@ const AppMeta = (() => {
   try {
     const raw = StorageAdapter.get(STORAGE_KEY_META);
     const parsed = raw ? JSON.parse(raw) : {};
+    const defOrder = ['hero', 'schedule', 'tasks', 'projects', 'pulse', 'pinned'];
+    const rawOrd = Array.isArray(parsed.dashboardOrder) ? parsed.dashboardOrder.filter(k => defOrder.includes(k)) : [];
+    const mergedOrd = [...rawOrd, ...defOrder.filter(k => !rawOrd.includes(k))];
     return {
       theme: parsed.theme === 'light' ? 'light' : 'dark',
       noAnim: Boolean(parsed.noAnim),
       dummyMode: Boolean(parsed.dummyMode),
+      dashboardOrder: mergedOrd,
       otaRepo: DEFAULT_OTA_REPO
     };
   } catch {
-    return { theme: 'dark', noAnim: false, dummyMode: false, otaRepo: DEFAULT_OTA_REPO };
+    return { theme: 'dark', noAnim: false, dummyMode: false, dashboardOrder: ['hero', 'schedule', 'tasks', 'projects', 'pulse', 'pinned'], otaRepo: DEFAULT_OTA_REPO };
   }
 })();
 
@@ -1235,6 +1321,22 @@ function migrateState(rawState) {
   ['courses','sessions','tasks','announcements','history'].forEach(key => {
     if (!Array.isArray(merged.sectionMaster[key])) merged.sectionMaster[key] = [];
   });
+  // Scrub any legacy nested changeHistory snapshots that caused exponential storage growth
+  if (Array.isArray(merged.changeHistory)) {
+    merged.changeHistory = merged.changeHistory.slice(0, 40).map(entry => {
+      if (!entry || typeof entry.snapshot !== 'string') return entry;
+      if (entry.snapshot.length > 180000 || entry.snapshot.includes('"changeHistory":[')) {
+        try {
+          const parsedSnap = JSON.parse(entry.snapshot);
+          delete parsedSnap.changeHistory;
+          return { ...entry, snapshot: JSON.stringify(parsedSnap) };
+        } catch {
+          return { ...entry, snapshot: '' };
+        }
+      }
+      return entry;
+    }).filter(e => e && e.snapshot);
+  }
   return merged;
 }
 
@@ -1293,22 +1395,28 @@ const Store = {
     );
   },
 
+  makeSnapshot() {
+    const { changeHistory, ...slim } = this.state;
+    return JSON.stringify(slim);
+  },
+
   mutate(summary, section, fn, opts = {}) {
     if (this.isReadOnly() && section !== 'semester') {
       UI.toast('Archived term is read-only', false);
       return false;
     }
-    const snapshot = JSON.stringify(this.state);
+    const snapshot = this.makeSnapshot();
     this.undoStack.push({ summary, section, snapshot, ts: Date.now() });
-    if (this.undoStack.length > 25) this.undoStack.shift();
+    if (this.undoStack.length > 18) this.undoStack.shift();
 
     fn(this.state);
     if (!opts.silentHistory) {
+      if (!Array.isArray(this.state.changeHistory)) this.state.changeHistory = [];
       this.state.changeHistory.unshift({
         id: uid('chg'), summary, section, date: getPhtParts().isoDate,
         at: new Date().toISOString(), snapshot
       });
-      if (this.state.changeHistory.length > 100) this.state.changeHistory.length = 100;
+      if (this.state.changeHistory.length > 40) this.state.changeHistory.length = 40;
     }
 
     this.invalidateAll();
@@ -1320,8 +1428,11 @@ const Store = {
 
   undoLast() {
     const entry = this.undoStack.pop();
-    if (!entry) { UI.hideToast(); return; }
-    this.state = migrateState(JSON.parse(entry.snapshot));
+    if (!entry || !entry.snapshot) { UI.hideToast(); return; }
+    const keepHistory = (this.state.changeHistory || []).slice(1);
+    const restored = migrateState(JSON.parse(entry.snapshot));
+    restored.changeHistory = keepHistory;
+    this.state = restored;
     this.invalidateAll();
     this.persist();
     UI.hideToast();
@@ -1331,12 +1442,44 @@ const Store = {
   },
 
   revertToSnapshot(snapshotJson, label) {
-    this.state = migrateState(JSON.parse(snapshotJson));
+    if (!snapshotJson) return;
+    const keepHistory = this.state.changeHistory || [];
+    const restored = migrateState(JSON.parse(snapshotJson));
+    restored.changeHistory = keepHistory;
+    this.state = restored;
     this.invalidateAll();
     this.persist();
     UI.renderActiveTab();
     if (UI.subOpen && typeof UI.activeSubRefresh === 'function') UI.activeSubRefresh();
     UI.toast(`Reverted: ${label}`, false);
+  },
+
+  clearCurrentSemesterData() {
+    const semId = this.state.activeSemesterId;
+    const semName = this.activeSemester()?.name || 'current term';
+    this.mutate(`Cleared all data in ${semName}`, 'semester', (st) => {
+      st.courses = st.courses.filter(x => x.semesterId !== semId);
+      st.sessions = st.sessions.filter(x => x.semesterId !== semId);
+      st.sessionOverrides = st.sessionOverrides.filter(x => x.semesterId !== semId);
+      st.tasks = st.tasks.filter(x => x.semesterId !== semId);
+      st.attendance = st.attendance.filter(x => x.semesterId !== semId);
+      st.groupingRuns = st.groupingRuns.filter(x => x.semesterId !== semId);
+      delete st.pinnedNotes[semId];
+    });
+  },
+
+  resetAllData() {
+    if (AppMeta.dummyMode) {
+      AppMeta.dummyMode = false;
+      StorageAdapter.remove(STORAGE_KEY_REAL_BAK);
+    }
+    AppMeta.dashboardOrder = ['hero', 'schedule', 'tasks', 'projects', 'pulse', 'pinned'];
+    saveMeta();
+    this.state = createBlankWorkspace();
+    this.undoStack = [];
+    this.invalidateAll();
+    this.persist();
+    UI.renderActiveTab();
   },
 
   enterDummyMode() {
@@ -1437,6 +1580,7 @@ const UI = {
   activeSheetKey: null,
   calcOpen: false,
   calcTarget: null,
+  pickerOpen: false,
   calcExpr: '',
   toastTimer: null,
 
@@ -1562,28 +1706,42 @@ const UI = {
     this.closePopover();
     const layer = document.getElementById('popoverLayer');
     const shellRect = document.getElementById('appStage').getBoundingClientRect();
-    const rect = anchorEl.getBoundingClientRect();
+    const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
 
+    layer.classList.add('open');
     const menu = document.createElement('div');
     menu.className = 'cselect-menu';
     menu.innerHTML = items.map((it, i) => {
       if (it.sep) return '<div class="cselect-sep"></div>';
       return `<button class="cselect-opt ${it.active ? 'active' : ''}" data-idx="${i}" type="button">` +
-        `<span>${escHtml(it.label)}</span>` +
+        `<span class="truncate">${escHtml(it.label)}</span>` +
         `${it.active ? iconSvg('check', 15) : ''}</button>`;
     }).join('');
     layer.appendChild(menu);
 
     const mRect = menu.getBoundingClientRect();
-    const spaceBelow = shellRect.bottom - rect.bottom;
-    const top = spaceBelow < mRect.height + 16
-      ? Math.max(12, rect.top - shellRect.top - mRect.height - 6)
-      : (rect.bottom - shellRect.top + 6);
-    const left = Math.min(shellRect.width - mRect.width - 12, Math.max(12, rect.left - shellRect.left));
-    menu.style.top = `${top}px`;
-    menu.style.left = `${left}px`;
+    const pad = 12;
+    let top, left;
+    if (rect) {
+      const spaceBelow = shellRect.bottom - rect.bottom - pad;
+      const spaceAbove = rect.top - shellRect.top - pad;
+      if (spaceBelow >= mRect.height + 6) {
+        top = rect.bottom - shellRect.top + 6;
+      } else if (spaceAbove >= mRect.height + 6) {
+        top = rect.top - shellRect.top - mRect.height - 6;
+      } else {
+        top = Math.max(pad, Math.min(shellRect.height - mRect.height - pad, (shellRect.height - mRect.height) / 2));
+      }
+      left = Math.min(shellRect.width - mRect.width - pad, Math.max(pad, rect.left - shellRect.left));
+    } else {
+      top = Math.max(pad, (shellRect.height - mRect.height) / 2);
+      left = Math.max(pad, (shellRect.width - mRect.width) / 2);
+    }
+    menu.style.top = `${Math.round(top)}px`;
+    menu.style.left = `${Math.round(left)}px`;
 
     menu.addEventListener('click', (e) => {
+      e.stopPropagation();
       const btn = e.target.closest('.cselect-opt');
       if (!btn) return;
       const item = items[Number(btn.dataset.idx)];
@@ -1595,11 +1753,310 @@ const UI = {
   },
 
   closePopover() {
+    const layer = document.getElementById('popoverLayer');
+    if (layer) layer.classList.remove('open');
     if (this.activePopover) {
       this.activePopover.remove();
       this.activePopover = null;
     }
     this.activePopoverAnchor = null;
+  },
+
+  closePicker() {
+    const ov = document.getElementById('pickerOverlay');
+    if (ov) ov.classList.remove('open');
+    this.pickerOpen = false;
+  },
+
+  // In-App Floating Calendar Date Picker (never clips, never stutters, tap outside closes)
+  openDatePicker(currentIso, onSelect, opts = {}) {
+    this.closePopover();
+    const today = getPhtParts().isoDate;
+    let selIso = (currentIso && /^\d{4}-\d{2}-\d{2}$/.test(currentIso)) ? currentIso : today;
+    let calY = Number(selIso.slice(0, 4));
+    let calM = Number(selIso.slice(5, 7)) - 1;
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const win = document.getElementById('pickerWindow');
+    const ov = document.getElementById('pickerOverlay');
+
+    const draw = () => {
+      const firstDow = new Date(Date.UTC(calY, calM, 1)).getUTCDay();
+      const daysInMo = new Date(Date.UTC(calY, calM + 1, 0)).getUTCDate();
+      const startIso = DateUtil.addDays(`${calY}-${String(calM + 1).padStart(2, '0')}-01`, -firstDow);
+      const totalCells = Math.ceil((firstDow + daysInMo) / 7) * 7;
+      const cells = [];
+      for (let i = 0; i < totalCells; i++) {
+        const iso = DateUtil.addDays(startIso, i);
+        const inMo = Number(iso.slice(5, 7)) - 1 === calM;
+        cells.push(`<button class="cal-cell ${inMo ? '' : 'out'} ${iso === today ? 'today' : ''} ${iso === selIso ? 'selected' : ''}" data-dp-iso="${iso}" type="button" style="min-height:38px"><span>${Number(iso.slice(8))}</span></button>`);
+      }
+
+      win.innerHTML = `
+        <div class="picker-head">
+          <strong style="font-size:14.5px">${escHtml(opts.title || 'Select Date')}</strong>
+          <button class="icon-btn" id="dpClose" type="button" style="width:30px;height:30px" aria-label="Close">${iconSvg('close', 15)}</button>
+        </div>
+        <div class="picker-body">
+          <div class="row-between" style="margin-bottom:8px">
+            <button class="icon-btn" id="dpPrev" type="button" style="width:32px;height:32px" aria-label="Previous month">${iconSvg('chevronLeft', 15)}</button>
+            <strong style="font-size:14px">${months[calM]} ${calY}</strong>
+            <button class="icon-btn" id="dpNext" type="button" style="width:32px;height:32px" aria-label="Next month">${iconSvg('chevronRight', 15)}</button>
+          </div>
+          <div class="cal-grid">
+            ${['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => `<div class="cal-dow">${d}</div>`).join('')}
+            ${cells.join('')}
+          </div>
+        </div>
+        <div class="picker-foot">
+          <div class="row-gap">
+            <button class="btn-ghost btn-sm" id="dpToday" type="button">Today</button>
+            ${opts.allowClear ? '<button class="btn-ghost btn-sm" id="dpClear" type="button">Clear</button>' : ''}
+          </div>
+          <button class="btn-primary btn-sm" id="dpApply" type="button">Apply</button>
+        </div>
+      `;
+
+      win.querySelector('#dpClose').onclick = () => this.closePicker();
+      win.querySelector('#dpPrev').onclick = () => { if (calM === 0) { calM = 11; calY--; } else calM--; draw(); };
+      win.querySelector('#dpNext').onclick = () => { if (calM === 11) { calM = 0; calY++; } else calM++; draw(); };
+      win.querySelector('#dpToday').onclick = () => { selIso = today; calY = Number(today.slice(0, 4)); calM = Number(today.slice(5, 7)) - 1; draw(); };
+      const clr = win.querySelector('#dpClear');
+      if (clr) clr.onclick = () => { this.closePicker(); onSelect && onSelect(''); };
+      win.querySelectorAll('[data-dp-iso]').forEach(b => {
+        b.onclick = () => {
+          selIso = b.dataset.dpIso;
+          this.closePicker();
+          onSelect && onSelect(selIso);
+        };
+      });
+      win.querySelector('#dpApply').onclick = () => { this.closePicker(); onSelect && onSelect(selIso); };
+    };
+
+    draw();
+    ov.classList.add('open');
+    this.pickerOpen = true;
+  },
+
+  // In-App Floating Time Picker (12h Hours + Minutes + AM/PM + Presets)
+  openTimePicker(currentHHMM, onSelect, opts = {}) {
+    this.closePopover();
+    const parseInitial = (str) => {
+      const m = String(str || '').match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return { h12: 9, min: 0, ap: 'AM' };
+      const h24 = Number(m[1]), min = Number(m[2]);
+      return { h12: h24 % 12 || 12, min, ap: h24 >= 12 ? 'PM' : 'AM' };
+    };
+    const init = parseInitial(currentHHMM || opts.defaultTime || '09:00');
+    let h12 = init.h12, min = init.min, ap = init.ap;
+
+    const to24 = () => {
+      let h = h12 % 12;
+      if (ap === 'PM') h += 12;
+      return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    };
+
+    const win = document.getElementById('pickerWindow');
+    const ov = document.getElementById('pickerOverlay');
+    const minChoices = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 59];
+
+    const draw = () => {
+      win.innerHTML = `
+        <div class="picker-head">
+          <strong style="font-size:14.5px">${escHtml(opts.title || 'Select Time')}</strong>
+          <button class="icon-btn" id="tpClose" type="button" style="width:30px;height:30px" aria-label="Close">${iconSvg('close', 15)}</button>
+        </div>
+        <div class="picker-body">
+          <div class="time-readout">
+            <span class="time-readout-val">${String(h12).padStart(2, '0')}:${String(min).padStart(2, '0')}</span>
+            <div class="ampm-pill">
+              <button class="ampm-btn ${ap === 'AM' ? 'active' : ''}" data-tp-ap="AM" type="button">AM</button>
+              <button class="ampm-btn ${ap === 'PM' ? 'active' : ''}" data-tp-ap="PM" type="button">PM</button>
+            </div>
+          </div>
+
+          <div class="muted-xs" style="font-weight:700;margin-bottom:5px">HOUR</div>
+          <div class="time-grid-6" style="margin-bottom:12px">
+            ${[1,2,3,4,5,6,7,8,9,10,11,12].map(h => `<button class="time-chip ${h === h12 ? 'active' : ''}" data-tp-h="${h}" type="button">${h}</button>`).join('')}
+          </div>
+
+          <div class="row-between" style="margin-bottom:5px">
+            <span class="muted-xs" style="font-weight:700">MINUTE</span>
+            <div class="row-gap">
+              <button class="btn-ghost btn-sm" id="tpMinDec" type="button" style="min-height:24px;padding:0 8px">-1m</button>
+              <button class="btn-ghost btn-sm" id="tpMinInc" type="button" style="min-height:24px;padding:0 8px">+1m</button>
+            </div>
+          </div>
+          <div class="time-grid-6" style="margin-bottom:10px">
+            ${minChoices.map(m => `<button class="time-chip ${m === min ? 'active' : ''}" data-tp-m="${m}" type="button">${String(m).padStart(2, '0')}</button>`).join('')}
+          </div>
+
+          <div class="chip-row" style="margin-bottom:0">
+            ${[['07:30','7:30 AM'],['10:30','10:30 AM'],['13:30','1:30 PM'],['16:30','4:30 PM'],['23:59','11:59 PM']].map(([val, lbl]) => `
+              <button class="chip" data-tp-pre="${val}" type="button">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="picker-foot">
+          <button class="btn-ghost btn-sm" id="tpCancel" type="button">Cancel</button>
+          <button class="btn-primary btn-sm" id="tpApply" type="button">Set ${DateUtil.format12h(to24())}</button>
+        </div>
+      `;
+
+      win.querySelector('#tpClose').onclick = () => this.closePicker();
+      win.querySelector('#tpCancel').onclick = () => this.closePicker();
+      win.querySelectorAll('[data-tp-ap]').forEach(b => { b.onclick = () => { ap = b.dataset.tpAp; draw(); }; });
+      win.querySelectorAll('[data-tp-h]').forEach(b => { b.onclick = () => { h12 = Number(b.dataset.tpH); draw(); }; });
+      win.querySelectorAll('[data-tp-m]').forEach(b => { b.onclick = () => { min = Number(b.dataset.tpM); draw(); }; });
+      win.querySelector('#tpMinDec').onclick = () => { min = (min + 59) % 60; draw(); };
+      win.querySelector('#tpMinInc').onclick = () => { min = (min + 1) % 60; draw(); };
+      win.querySelectorAll('[data-tp-pre]').forEach(b => {
+        b.onclick = () => {
+          const p = parseInitial(b.dataset.tpPre);
+          h12 = p.h12; min = p.min; ap = p.ap; draw();
+        };
+      });
+      win.querySelector('#tpApply').onclick = () => { this.closePicker(); onSelect && onSelect(to24()); };
+    };
+
+    draw();
+    ov.classList.add('open');
+    this.pickerOpen = true;
+  },
+
+  // In-App Unified Date & Time Picker (Defaults Time to 23:59 / 11:59 PM for Tasks)
+  openDateTimePicker(currentIsoDt, onSelect, opts = {}) {
+    this.closePopover();
+    const today = getPhtParts().isoDate;
+    const defTime = opts.defaultTime || '23:59';
+    const hasVal = Boolean(currentIsoDt && currentIsoDt.length >= 10);
+    let selDate = hasVal ? currentIsoDt.slice(0, 10) : today;
+    const rawTime = (currentIsoDt && currentIsoDt.length >= 16) ? currentIsoDt.slice(11, 16) : defTime;
+    const tmParts = rawTime.split(':').map(Number);
+    let h24Init = Number.isFinite(tmParts[0]) ? tmParts[0] : 23;
+    let min = Number.isFinite(tmParts[1]) ? tmParts[1] : 59;
+    let h12 = h24Init % 12 || 12;
+    let ap = h24Init >= 12 ? 'PM' : 'AM';
+    let calY = Number(selDate.slice(0, 4));
+    let calM = Number(selDate.slice(5, 7)) - 1;
+    let tab = 'date';
+
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const minChoices = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 59];
+    const to24 = () => {
+      let h = h12 % 12;
+      if (ap === 'PM') h += 12;
+      return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    };
+
+    const win = document.getElementById('pickerWindow');
+    const ov = document.getElementById('pickerOverlay');
+
+    const draw = () => {
+      const hhmm = to24();
+      let bodyHtml = '';
+      if (tab === 'date') {
+        const firstDow = new Date(Date.UTC(calY, calM, 1)).getUTCDay();
+        const daysInMo = new Date(Date.UTC(calY, calM + 1, 0)).getUTCDate();
+        const startIso = DateUtil.addDays(`${calY}-${String(calM + 1).padStart(2, '0')}-01`, -firstDow);
+        const totalCells = Math.ceil((firstDow + daysInMo) / 7) * 7;
+        const cells = [];
+        for (let i = 0; i < totalCells; i++) {
+          const iso = DateUtil.addDays(startIso, i);
+          const inMo = Number(iso.slice(5, 7)) - 1 === calM;
+          cells.push(`<button class="cal-cell ${inMo ? '' : 'out'} ${iso === today ? 'today' : ''} ${iso === selDate ? 'selected' : ''}" data-dt-iso="${iso}" type="button" style="min-height:36px"><span>${Number(iso.slice(8))}</span></button>`);
+        }
+        bodyHtml = `
+          <div class="row-between" style="margin-bottom:8px">
+            <button class="icon-btn" id="dtPrev" type="button" style="width:32px;height:32px">${iconSvg('chevronLeft', 15)}</button>
+            <strong style="font-size:14px">${months[calM]} ${calY}</strong>
+            <button class="icon-btn" id="dtNext" type="button" style="width:32px;height:32px">${iconSvg('chevronRight', 15)}</button>
+          </div>
+          <div class="cal-grid">
+            ${['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => `<div class="cal-dow">${d}</div>`).join('')}
+            ${cells.join('')}
+          </div>
+        `;
+      } else {
+        bodyHtml = `
+          <div class="time-readout">
+            <span class="time-readout-val">${String(h12).padStart(2, '0')}:${String(min).padStart(2, '0')}</span>
+            <div class="ampm-pill">
+              <button class="ampm-btn ${ap === 'AM' ? 'active' : ''}" data-dt-ap="AM" type="button">AM</button>
+              <button class="ampm-btn ${ap === 'PM' ? 'active' : ''}" data-dt-ap="PM" type="button">PM</button>
+            </div>
+          </div>
+          <div class="muted-xs" style="font-weight:700;margin-bottom:5px">HOUR</div>
+          <div class="time-grid-6" style="margin-bottom:10px">
+            ${[1,2,3,4,5,6,7,8,9,10,11,12].map(h => `<button class="time-chip ${h === h12 ? 'active' : ''}" data-dt-h="${h}" type="button">${h}</button>`).join('')}
+          </div>
+          <div class="row-between" style="margin-bottom:5px">
+            <span class="muted-xs" style="font-weight:700">MINUTE</span>
+            <div class="row-gap">
+              <button class="btn-ghost btn-sm" id="dtMinDec" type="button" style="min-height:24px;padding:0 8px">-1m</button>
+              <button class="btn-ghost btn-sm" id="dtMinInc" type="button" style="min-height:24px;padding:0 8px">+1m</button>
+            </div>
+          </div>
+          <div class="time-grid-6" style="margin-bottom:10px">
+            ${minChoices.map(m => `<button class="time-chip ${m === min ? 'active' : ''}" data-dt-m="${m}" type="button">${String(m).padStart(2, '0')}</button>`).join('')}
+          </div>
+          <div class="chip-row" style="margin-bottom:0">
+            ${[['23:59','11:59 PM'],['18:00','6:00 PM'],['12:00','12:00 PM'],['08:00','8:00 AM']].map(([val, lbl]) => `
+              <button class="chip" data-dt-pre="${val}" type="button">${lbl}</button>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      win.innerHTML = `
+        <div class="picker-head">
+          <strong style="font-size:14.5px">${escHtml(opts.title || 'Due Date & Time')}</strong>
+          <button class="icon-btn" id="dtClose" type="button" style="width:30px;height:30px" aria-label="Close">${iconSvg('close', 15)}</button>
+        </div>
+        <div class="picker-body">
+          <div class="seg-bar cols-2" style="margin-bottom:10px">
+            <button class="seg-btn ${tab === 'date' ? 'active' : ''}" data-dttab="date" type="button">${DateUtil.formatShort(selDate)}</button>
+            <button class="seg-btn ${tab === 'time' ? 'active' : ''}" data-dttab="time" type="button">${DateUtil.format12h(hhmm)}</button>
+          </div>
+          ${bodyHtml}
+        </div>
+        <div class="picker-foot">
+          <button class="btn-ghost btn-sm" id="dtClear" type="button">No Due Date</button>
+          <button class="btn-primary btn-sm" id="dtApply" type="button">Set Due Date</button>
+        </div>
+      `;
+
+      win.querySelector('#dtClose').onclick = () => this.closePicker();
+      win.querySelectorAll('[data-dttab]').forEach(b => { b.onclick = () => { tab = b.dataset.dttab; draw(); }; });
+      win.querySelector('#dtClear').onclick = () => { this.closePicker(); onSelect && onSelect(''); };
+      win.querySelector('#dtApply').onclick = () => {
+        this.closePicker();
+        onSelect && onSelect(`${selDate}T${to24()}:00+08:00`);
+      };
+
+      if (tab === 'date') {
+        win.querySelector('#dtPrev').onclick = () => { if (calM === 0) { calM = 11; calY--; } else calM--; draw(); };
+        win.querySelector('#dtNext').onclick = () => { if (calM === 11) { calM = 0; calY++; } else calM++; draw(); };
+        win.querySelectorAll('[data-dt-iso]').forEach(b => {
+          b.onclick = () => { selDate = b.dataset.dtIso; draw(); };
+        });
+      } else {
+        win.querySelectorAll('[data-dt-ap]').forEach(b => { b.onclick = () => { ap = b.dataset.dtAp; draw(); }; });
+        win.querySelectorAll('[data-dt-h]').forEach(b => { b.onclick = () => { h12 = Number(b.dataset.dtH); draw(); }; });
+        win.querySelectorAll('[data-dt-m]').forEach(b => { b.onclick = () => { min = Number(b.dataset.dtM); draw(); }; });
+        win.querySelector('#dtMinDec').onclick = () => { min = (min + 59) % 60; draw(); };
+        win.querySelector('#dtMinInc').onclick = () => { min = (min + 1) % 60; draw(); };
+        win.querySelectorAll('[data-dt-pre]').forEach(b => {
+          b.onclick = () => {
+            const [ph, pm] = b.dataset.dtPre.split(':').map(Number);
+            h12 = ph % 12 || 12; ap = ph >= 12 ? 'PM' : 'AM'; min = pm; draw();
+          };
+        });
+      }
+    };
+
+    draw();
+    ov.classList.add('open');
+    this.pickerOpen = true;
   },
 
   openSheet(title, html, sheetKey = null) {
@@ -1836,7 +2293,7 @@ const UI = {
 
     shell.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) return;
-      if (this.sheetOpen || this.entryOpen || this.subOpen || this.calcOpen) { mode = 'blocked'; return; }
+      if (this.sheetOpen || this.entryOpen || this.subOpen || this.calcOpen || this.pickerOpen || this.activePopover) { mode = 'blocked'; return; }
       if (e.target.closest('#undoToast') || e.target.closest('input[type="range"]')) { mode = 'blocked'; return; }
       sx = e.touches[0].clientX;
       sy = e.touches[0].clientY;
@@ -1935,11 +2392,11 @@ const UI = {
     document.getElementById('calcOverlay').addEventListener('click', (e) => {
       if (e.target.id === 'calcOverlay') this.closeCalc();
     });
-    document.addEventListener('pointerdown', (e) => {
-      if (!this.activePopover) return;
-      if (e.target.closest('.cselect-menu')) return;
-      if (this.activePopoverAnchor && this.activePopoverAnchor.contains(e.target)) return;
-      this.closePopover();
+    document.getElementById('pickerOverlay').addEventListener('click', (e) => {
+      if (e.target.id === 'pickerOverlay') this.closePicker();
+    });
+    document.getElementById('popoverLayer').addEventListener('click', (e) => {
+      if (e.target.id === 'popoverLayer') this.closePopover();
     });
     document.addEventListener('scroll', (e) => {
       if (this.activePopover && e.target && !this.activePopover.contains(e.target)) {
@@ -1949,6 +2406,7 @@ const UI = {
   },
 
   handleBack() {
+    if (this.pickerOpen) { this.closePicker(); return true; }
     if (this.calcOpen) { this.closeCalc(); return true; }
     if (this.activePopover) { this.closePopover(); return true; }
     if (this.sheetOpen) { this.closeSheet(); return true; }
@@ -2223,20 +2681,42 @@ const SemesterManager = {
   openForm(existing) {
     const isEdit = Boolean(existing);
     const curSem = Store.activeSemester();
+    let startDate = existing?.startDate || '';
+    let endDate = existing?.endDate || '';
     const body = UI.openSheet(isEdit ? 'Edit Semester' : 'New Semester', `
       <div class="field"><label>Semester Name</label><input class="input" id="semName" value="${escHtml(existing?.name || '')}" placeholder="e.g., 2nd Sem 2026-27" /></div>
       <div class="grid-2">
-        <div class="field"><label>Start Date</label><input class="input" id="semStart" type="date" value="${escHtml(existing?.startDate || '')}" /></div>
-        <div class="field"><label>End Date</label><input class="input" id="semEnd" type="date" value="${escHtml(existing?.endDate || '')}" /></div>
+        <div class="field">
+          <label>Start Date</label>
+          <button class="picker-trigger" id="semStartBtn" type="button">
+            <span id="semStartLbl">${startDate ? DateUtil.formatShort(startDate) : 'Select date'}</span>${iconSvg('calendar', 14)}
+          </button>
+        </div>
+        <div class="field">
+          <label>End Date</label>
+          <button class="picker-trigger" id="semEndBtn" type="button">
+            <span id="semEndLbl">${endDate ? DateUtil.formatShort(endDate) : 'Select date'}</span>${iconSvg('calendar', 14)}
+          </button>
+        </div>
       </div>
       ${!isEdit ? `<label class="row-gap" style="margin:4px 0 14px;font-size:12.5px;color:var(--text-2);cursor:pointer"><input type="checkbox" id="semClone" /><span>Clone courses & schedule from ${escHtml(curSem?.name || 'current term')}</span></label>` : ''}
       <button class="btn-primary" id="btnSaveSem" style="width:100%" type="button">${isEdit ? 'Save Changes' : 'Create Semester'}</button>
     `);
+    body.querySelector('#semStartBtn').onclick = () => {
+      UI.openDatePicker(startDate, (iso) => {
+        startDate = iso;
+        body.querySelector('#semStartLbl').textContent = iso ? DateUtil.formatShort(iso) : 'Select date';
+      }, { title: 'Semester Start Date', allowClear: true });
+    };
+    body.querySelector('#semEndBtn').onclick = () => {
+      UI.openDatePicker(endDate, (iso) => {
+        endDate = iso;
+        body.querySelector('#semEndLbl').textContent = iso ? DateUtil.formatShort(iso) : 'Select date';
+      }, { title: 'Semester End Date', allowClear: true });
+    };
     body.querySelector('#btnSaveSem').onclick = () => {
       const name = body.querySelector('#semName').value.trim();
       if (!name) return UI.toast('Enter a semester name', false);
-      const startDate = body.querySelector('#semStart').value;
-      const endDate = body.querySelector('#semEnd').value;
       const clone = !isEdit && body.querySelector('#semClone')?.checked;
       Store.mutate(isEdit ? `Updated ${name}` : `Created ${name}`, 'semester', (st) => {
         if (isEdit) {
@@ -2276,6 +2756,19 @@ const Dashboard = {
   stripExpanded: false,
   pinExpanded: true,
   welcomeDismissed: false,
+  arrangeMode: false,
+
+  moveSection(key, dir) {
+    const order = [...(AppMeta.dashboardOrder || ['hero', 'schedule', 'tasks', 'projects', 'pulse', 'pinned'])];
+    const idx = order.indexOf(key);
+    const target = idx + dir;
+    if (idx < 0 || target < 0 || target >= order.length) return;
+    [order[idx], order[target]] = [order[target], order[idx]];
+    AppMeta.dashboardOrder = order;
+    saveMeta();
+    const pane = document.getElementById('paneDashboard');
+    if (pane) this.render(pane);
+  },
 
   render(pane) {
     const pht = getPhtParts();
@@ -2328,15 +2821,192 @@ const Dashboard = {
     const isFreshPersonal = !hasAnyInput && !this.welcomeDismissed;
     const heroCourse = heroClass ? courseById[heroClass.courseId] : null;
 
-    // Section Announcements (pinned at top of Dashboard until dismissed with X)
     const sec = Store.state.section;
     const dismissedAnns = new Set(sec.dismissedAnnouncementIds || []);
     const visibleAnnouncements = sec.joined && sec.syncEnabled
       ? (Store.state.sectionMaster?.announcements || []).filter(a => a.semesterId === semId && !dismissedAnns.has(a.id)).slice(0, 2)
       : [];
-
-    // Compact Recent Section Updates Card (for non-announcement master changes)
     const showRecentSyncCard = sec.joined && sec.syncEnabled && Number(sec.recentSyncChangeCount || 0) > 0 && !sec.recentChangesDismissed;
+
+    // Build modular sections for customizable Dashboard ordering
+    const sectionMeta = {
+      hero: 'Today Overview',
+      schedule: 'Schedule Strip',
+      tasks: 'Tasks',
+      projects: 'Active Projects',
+      pulse: 'Academic Pulse',
+      pinned: 'Pinned Notice'
+    };
+
+    const sectionHtmlMap = {
+      hero: `
+        <div class="hero-card">
+          <div class="hero-card-bg-art"></div>
+          <div style="position:relative;z-index:1">
+            <div class="row-between">
+              <span class="badge ${heroStatus === 'Happening Now' ? 'teal' : ''}">${iconSvg('clock', 12)} ${escHtml(heroStatus)}</span>
+              <span class="muted-xs">${DateUtil.shortDay(todayIso)}, ${DateUtil.formatShort(todayIso)}</span>
+            </div>
+            ${heroClass ? `
+              <div style="margin-top:10px">
+                <div class="row-gap">
+                  <span class="dot" style="background:${escHtml(heroCourse?.accentColor || 'var(--teal-bright)')}"></span>
+                  <strong style="font-size:16px" class="truncate">${escHtml(heroCourse?.code || 'Class')} · ${escHtml(heroCourse?.title || '')}</strong>
+                </div>
+                <div class="muted" style="margin-top:3px">
+                  ${DateUtil.format12h(heroClass.startTime)} – ${DateUtil.format12h(heroClass.endTime)}${heroClass.locationOrUrl ? ` · ${escHtml(heroClass.locationOrUrl)}` : ` · ${escHtml(heroClass.modality)}`}
+                  ${heroClass.status === 'rescheduled' ? ' <span class="badge amber">Rescheduled</span>' : ''}
+                </div>
+                <div class="row-gap" style="margin-top:10px">
+                  ${heroClass.modality === 'online' && heroClass.locationOrUrl
+                    ? `<a class="btn-primary btn-sm" href="${escHtml(heroClass.locationOrUrl)}" target="_blank" rel="noopener">${iconSvg('video', 13)} Join Link</a>` : ''}
+                  <button class="btn-ghost btn-sm" id="btnHeroAttend" type="button">Log Attendance</button>
+                </div>
+              </div>
+            ` : `
+              <div style="margin-top:10px">
+                <strong style="font-size:16px">Clear Schedule Ahead</strong>
+                <div class="muted" style="margin-top:2px">${pendingTasks.length ? `${pendingTasks.length} pending activities in your queue.` : 'Tap + on the bottom right to add courses, classes, or tasks.'}</div>
+              </div>
+            `}
+            <div class="hero-stats">
+              <div><div class="hero-stat-val">${dueToday}</div><div class="hero-stat-lbl">Due Today</div></div>
+              <div><div class="hero-stat-val" style="color:var(--teal-text)">${gwaInfo.gwa || '—'}</div><div class="hero-stat-lbl">Term GWA</div></div>
+              <div><div class="hero-stat-val">${subPct !== null ? `${subPct}%` : pendingTasks.length}</div><div class="hero-stat-lbl">${subPct !== null ? 'Milestones' : 'Pending'}</div></div>
+            </div>
+          </div>
+        </div>
+      `,
+      schedule: `
+        <div class="section-head">
+          <span class="section-title">Schedule · ${stripIso === todayIso ? 'Today' : `${DateUtil.shortDay(stripIso)} ${DateUtil.formatShort(stripIso)}`}</span>
+          <button class="muted-xs" id="btnToggle7Day" type="button">${this.stripExpanded ? 'Hide 7 Days' : '7-Day Strip'}</button>
+        </div>
+        ${this.stripExpanded ? `
+          <div class="h-scroll" data-hscroll="1" style="margin-bottom:8px">
+            ${days7.map((d, idx) => {
+              const off = idx - 1;
+              return `<button class="day-pill ${off === this.selectedOffset ? 'active' : ''}" data-day-off="${off}" type="button">
+                <span class="dow">${DateUtil.shortDay(d)}</span><span class="dom">${Number(d.slice(8))}</span>
+              </button>`;
+            }).join('')}
+          </div>
+        ` : ''}
+        ${stripClasses.length ? `
+          <div class="h-scroll" data-hscroll="1" style="margin-bottom:4px">
+            ${stripClasses.map(s => {
+              const c = courseById[s.courseId];
+              const isCan = s.status === 'cancelled';
+              return `<button class="mini-class-card ${isCan ? 'is-cancelled' : ''}" data-open-occ="${s.sessionId}|${stripIso}|${s.originalDate || stripIso}" type="button">
+                <div class="row-between">
+                  <span class="row-gap"><span class="dot" style="background:${escHtml(c?.accentColor || 'var(--teal-bright)')}"></span><strong style="font-size:12.5px">${escHtml(c?.code || 'Class')}</strong></span>
+                  ${s.status === 'rescheduled' ? '<span class="badge amber">Moved</span>' : isCan ? '<span class="badge red">Cancelled</span>' : ''}
+                </div>
+                <div class="muted-xs ${isCan ? 'strike' : ''}" style="margin-top:5px">${DateUtil.format12h(s.startTime)} – ${DateUtil.format12h(s.endTime)}</div>
+                <div class="muted-xs truncate" style="margin-top:2px">${escHtml(s.locationOrUrl || s.modality)}</div>
+              </button>`;
+            }).join('')}
+          </div>
+        ` : `<div class="card muted" style="padding:11px 13px">No classes on ${DateUtil.formatShort(stripIso)}.</div>`}
+      `,
+      tasks: `
+        <div class="section-head">
+          <span class="section-title">Tasks</span>
+          <button class="muted-xs" id="btnDashAllTasks" type="button">View All (${pendingTasks.length})</button>
+        </div>
+        <div class="card" style="padding:10px 13px">
+          ${rankedTasks.length ? rankedTasks.map(t => {
+            const c = courseById[t.courseId];
+            const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
+            const doneSubs = subs.filter(x => x.done).length;
+            const hasIm = Boolean(t.imTitle || t.imUrl || t.imNotes);
+            return `<div class="task-row">
+              <button class="chk-btn ${t.completed ? 'done' : ''}" data-dash-chk="${t.id}" type="button" aria-label="Toggle task">${t.completed ? iconSvg('check', 13) : ''}</button>
+              <div style="flex:1;min-width:0">
+                <div class="row-between">
+                  <button class="truncate" data-dash-edit="${t.id}" type="button" style="font-weight:700;font-size:13px;text-align:left">${escHtml(t.title)}</button>
+                  ${hasIm ? `<button class="badge cyan" data-dash-im="${t.id}" type="button">${iconSvg('file', 11)} IM</button>` : ''}
+                </div>
+                <div class="row-gap" style="margin-top:4px;flex-wrap:wrap">
+                  ${c ? `<span class="row-gap muted-xs"><span class="dot" style="background:${escHtml(c.accentColor)}"></span>${escHtml(c.code)}</span>` : ''}
+                  <span class="badge">${escHtml(t.activityType || 'Task')}</span>
+                  ${t.dueAt ? `<span class="muted-xs">Due ${DateUtil.formatShort(t.dueAt.slice(0, 10))}</span>` : ''}
+                </div>
+                ${subs.length > 0 ? `
+                  <div class="prog-track"><div class="prog-fill" style="width:${Math.round((doneSubs / subs.length) * 100)}%"></div></div>
+                  <div class="muted-xs" style="margin-top:3px">${doneSubs}/${subs.length} subtasks done</div>
+                ` : ''}
+              </div>
+            </div>`;
+          }).join('') : '<div class="muted" style="padding:4px 0">All clear. Tap + to add an activity.</div>'}
+        </div>
+      `,
+      projects: activeProjects.length ? `
+        <div class="section-head"><span class="section-title">Active Projects</span></div>
+        <div class="h-scroll" data-hscroll="1" style="margin-bottom:8px">
+          ${activeProjects.map(p => {
+            const subs = Array.isArray(p.subtasks) ? p.subtasks : [];
+            const done = subs.filter(s => s.done).length;
+            const nextStep = subs.find(s => !s.done);
+            return `<button class="proj-card" data-proj-id="${p.id}" type="button">
+              <div class="row-between">
+                <strong class="truncate" style="font-size:13px">${escHtml(p.title)}</strong>
+                <span class="badge teal">${Math.round((done / subs.length) * 100)}%</span>
+              </div>
+              <div class="muted-xs truncate" style="margin-top:4px">${nextStep ? `Next: ${escHtml(nextStep.title)}` : 'Ready for review'}</div>
+              <div class="prog-track"><div class="prog-fill" style="width:${Math.round((done / subs.length) * 100)}%"></div></div>
+              <div class="muted-xs" style="margin-top:4px">${done}/${subs.length} completed</div>
+            </button>`;
+          }).join('')}
+        </div>
+      ` : (this.arrangeMode ? '<div class="card muted" style="padding:10px 12px">Active Projects (shows automatically when tasks have subtasks)</div>' : ''),
+      pulse: `
+        <div class="section-head"><span class="section-title">Academic Pulse</span></div>
+        <div class="bento-2">
+          <button class="bento-card" id="btnPulseGrades" type="button">
+            <div class="muted-xs">Grade Watch</div>
+            <div style="font-size:20px;font-weight:700;margin-top:4px;color:var(--teal-text)">${gwaInfo.gwa || '—'}</div>
+            <div class="muted-xs truncate" style="margin-top:4px">${gwaInfo.lowestCourse ? `Watch: ${escHtml(gwaInfo.lowestCourse.course.code)} (${gwaInfo.lowestCourse.pct}%)` : 'Add scores in Courses'}</div>
+          </button>
+          <button class="bento-card" id="btnPulseAttend" type="button">
+            <div class="muted-xs">IMs &amp; Attendance</div>
+            <div style="font-size:20px;font-weight:700;margin-top:4px">${unreviewedIm} <span class="muted-xs" style="font-weight:500">IMs</span></div>
+            <div class="muted-xs truncate" style="margin-top:4px;color:${worstAbs && worstAbs.abs >= worstAbs.cap ? 'var(--red)' : 'var(--text-2)'}">
+              ${worstAbs ? `${escHtml(worstAbs.code)}: ${worstAbs.abs}/${worstAbs.cap} abs` : 'No absences logged'}
+            </div>
+          </button>
+        </div>
+      `,
+      pinned: `
+        <div class="card" style="padding:11px 13px">
+          <div class="row-between">
+            <button class="row-gap" id="btnTogglePin" type="button" style="flex:1;text-align:left">
+              <span class="ic" style="color:var(--text-2)">${iconSvg('pin', 15)}</span>
+              <strong style="font-size:12.5px">Pinned Notice</strong>
+            </button>
+            <button class="muted-xs" id="btnEditPin" type="button">Edit</button>
+          </div>
+          ${this.pinExpanded ? `<div class="muted" style="margin-top:8px;white-space:pre-wrap">${pinText ? escHtml(pinText) : 'No pinned notice for this semester.'}</div>` : ''}
+        </div>
+      `
+    };
+
+    const order = AppMeta.dashboardOrder || ['hero', 'schedule', 'tasks', 'projects', 'pulse', 'pinned'];
+    const orderedSectionsHtml = order.map((key, idx) => {
+      const content = sectionHtmlMap[key] || '';
+      if (!content) return '';
+      if (!this.arrangeMode) return content;
+      return `
+        <div class="dash-sec-move-bar">
+          <strong style="font-size:12px;color:var(--teal-text)">${idx + 1}. ${escHtml(sectionMeta[key] || key)}</strong>
+          <div class="row-gap" style="gap:5px">
+            <button class="move-btn" data-mv-up="${key}" type="button" ${idx === 0 ? 'disabled' : ''} aria-label="Move ${escHtml(sectionMeta[key])} up">${iconSvg('arrowUp', 15)}</button>
+            <button class="move-btn" data-mv-dn="${key}" type="button" ${idx === order.length - 1 ? 'disabled' : ''} aria-label="Move ${escHtml(sectionMeta[key])} down">${iconSvg('arrowDown', 15)}</button>
+          </div>
+        </div>
+        ${content}
+      `;
+    }).join('');
 
     pane.innerHTML = `
       ${AppMeta.dummyMode ? `
@@ -2399,152 +3069,19 @@ const Dashboard = {
         </div>
       ` : ''}
 
-      <div class="hero-card">
-        <div class="hero-card-bg-art"></div>
-        <div style="position:relative;z-index:1">
-          <div class="row-between">
-            <span class="badge ${heroStatus === 'Happening Now' ? 'teal' : ''}">${iconSvg('clock', 12)} ${escHtml(heroStatus)}</span>
-            <span class="muted-xs">${DateUtil.shortDay(todayIso)}, ${DateUtil.formatShort(todayIso)}</span>
-          </div>
-          ${heroClass ? `
-            <div style="margin-top:10px">
-              <div class="row-gap">
-                <span class="dot" style="background:${escHtml(heroCourse?.accentColor || 'var(--teal-bright)')}"></span>
-                <strong style="font-size:16px" class="truncate">${escHtml(heroCourse?.code || 'Class')} · ${escHtml(heroCourse?.title || '')}</strong>
-              </div>
-              <div class="muted" style="margin-top:3px">
-                ${DateUtil.format12h(heroClass.startTime)} – ${DateUtil.format12h(heroClass.endTime)}${heroClass.locationOrUrl ? ` · ${escHtml(heroClass.locationOrUrl)}` : ` · ${escHtml(heroClass.modality)}`}
-                ${heroClass.status === 'rescheduled' ? ' <span class="badge amber">Rescheduled</span>' : ''}
-              </div>
-              <div class="row-gap" style="margin-top:10px">
-                ${heroClass.modality === 'online' && heroClass.locationOrUrl
-                  ? `<a class="btn-primary btn-sm" href="${escHtml(heroClass.locationOrUrl)}" target="_blank" rel="noopener">${iconSvg('video', 13)} Join Link</a>` : ''}
-                <button class="btn-ghost btn-sm" id="btnHeroAttend" type="button">Log Attendance</button>
-              </div>
-            </div>
-          ` : `
-            <div style="margin-top:10px">
-              <strong style="font-size:16px">Clear Schedule Ahead</strong>
-              <div class="muted" style="margin-top:2px">${pendingTasks.length ? `${pendingTasks.length} pending activities in your queue.` : 'Tap + on the bottom right to add courses, classes, or tasks.'}</div>
-            </div>
-          `}
-          <div class="hero-stats">
-            <div><div class="hero-stat-val">${dueToday}</div><div class="hero-stat-lbl">Due Today</div></div>
-            <div><div class="hero-stat-val" style="color:var(--teal-text)">${gwaInfo.gwa || '—'}</div><div class="hero-stat-lbl">Term GWA</div></div>
-            <div><div class="hero-stat-val">${subPct !== null ? `${subPct}%` : pendingTasks.length}</div><div class="hero-stat-lbl">${subPct !== null ? 'Milestones' : 'Pending'}</div></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="section-head">
-        <span class="section-title">Schedule · ${stripIso === todayIso ? 'Today' : `${DateUtil.shortDay(stripIso)} ${DateUtil.formatShort(stripIso)}`}</span>
-        <button class="muted-xs" id="btnToggle7Day" type="button">${this.stripExpanded ? 'Hide 7 Days' : '7-Day Strip'}</button>
-      </div>
-      ${this.stripExpanded ? `
-        <div class="h-scroll" data-hscroll="1" style="margin-bottom:8px">
-          ${days7.map((d, idx) => {
-            const off = idx - 1;
-            return `<button class="day-pill ${off === this.selectedOffset ? 'active' : ''}" data-day-off="${off}" type="button">
-              <span class="dow">${DateUtil.shortDay(d)}</span><span class="dom">${Number(d.slice(8))}</span>
-            </button>`;
-          }).join('')}
-        </div>
-      ` : ''}
-      ${stripClasses.length ? `
-        <div class="h-scroll" data-hscroll="1" style="margin-bottom:4px">
-          ${stripClasses.map(s => {
-            const c = courseById[s.courseId];
-            const isCan = s.status === 'cancelled';
-            return `<button class="mini-class-card ${isCan ? 'is-cancelled' : ''}" data-open-occ="${s.sessionId}|${stripIso}|${s.originalDate || stripIso}" type="button">
-              <div class="row-between">
-                <span class="row-gap"><span class="dot" style="background:${escHtml(c?.accentColor || 'var(--teal-bright)')}"></span><strong style="font-size:12.5px">${escHtml(c?.code || 'Class')}</strong></span>
-                ${s.status === 'rescheduled' ? '<span class="badge amber">Moved</span>' : isCan ? '<span class="badge red">Cancelled</span>' : ''}
-              </div>
-              <div class="muted-xs ${isCan ? 'strike' : ''}" style="margin-top:5px">${DateUtil.format12h(s.startTime)} – ${DateUtil.format12h(s.endTime)}</div>
-              <div class="muted-xs truncate" style="margin-top:2px">${escHtml(s.locationOrUrl || s.modality)}</div>
-            </button>`;
-          }).join('')}
-        </div>
-      ` : `<div class="card muted" style="padding:11px 13px">No classes on ${DateUtil.formatShort(stripIso)}.</div>`}
-
-      <div class="section-head">
-        <span class="section-title">Priority Radar</span>
-        <button class="muted-xs" id="btnDashAllTasks" type="button">View All (${pendingTasks.length})</button>
-      </div>
-      <div class="card" style="padding:10px 13px">
-        ${rankedTasks.length ? rankedTasks.map(t => {
-          const c = courseById[t.courseId];
-          const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
-          const doneSubs = subs.filter(x => x.done).length;
-          const hasIm = Boolean(t.imTitle || t.imUrl || t.imNotes);
-          return `<div class="task-row">
-            <button class="chk-btn ${t.completed ? 'done' : ''}" data-dash-chk="${t.id}" type="button" aria-label="Toggle task">${t.completed ? iconSvg('check', 13) : ''}</button>
-            <div style="flex:1;min-width:0">
-              <div class="row-between">
-                <button class="truncate" data-dash-edit="${t.id}" type="button" style="font-weight:700;font-size:13px;text-align:left">${escHtml(t.title)}</button>
-                ${hasIm ? `<button class="badge cyan" data-dash-im="${t.id}" type="button">${iconSvg('file', 11)} IM</button>` : ''}
-              </div>
-              <div class="row-gap" style="margin-top:4px;flex-wrap:wrap">
-                ${c ? `<span class="row-gap muted-xs"><span class="dot" style="background:${escHtml(c.accentColor)}"></span>${escHtml(c.code)}</span>` : ''}
-                <span class="badge">${escHtml(t.activityType || 'Task')}</span>
-                ${t.dueAt ? `<span class="muted-xs">Due ${DateUtil.formatShort(t.dueAt.slice(0, 10))}</span>` : ''}
-              </div>
-              ${subs.length > 0 ? `
-                <div class="prog-track"><div class="prog-fill" style="width:${Math.round((doneSubs / subs.length) * 100)}%"></div></div>
-                <div class="muted-xs" style="margin-top:3px">${doneSubs}/${subs.length} subtasks done</div>
-              ` : ''}
-            </div>
-          </div>`;
-        }).join('') : '<div class="muted" style="padding:4px 0">All clear. Tap + to add an activity.</div>'}
-      </div>
-
-      ${activeProjects.length ? `
-        <div class="section-head"><span class="section-title">Active Projects</span></div>
-        <div class="h-scroll" data-hscroll="1" style="margin-bottom:8px">
-          ${activeProjects.map(p => {
-            const subs = Array.isArray(p.subtasks) ? p.subtasks : [];
-            const done = subs.filter(s => s.done).length;
-            const nextStep = subs.find(s => !s.done);
-            return `<button class="proj-card" data-proj-id="${p.id}" type="button">
-              <div class="row-between">
-                <strong class="truncate" style="font-size:13px">${escHtml(p.title)}</strong>
-                <span class="badge teal">${Math.round((done / subs.length) * 100)}%</span>
-              </div>
-              <div class="muted-xs truncate" style="margin-top:4px">${nextStep ? `Next: ${escHtml(nextStep.title)}` : 'Ready for review'}</div>
-              <div class="prog-track"><div class="prog-fill" style="width:${Math.round((done / subs.length) * 100)}%"></div></div>
-              <div class="muted-xs" style="margin-top:4px">${done}/${subs.length} completed</div>
-            </button>`;
-          }).join('')}
-        </div>
-      ` : ''}
-
-      <div class="section-head"><span class="section-title">Academic Pulse</span></div>
-      <div class="bento-2">
-        <button class="bento-card" id="btnPulseGrades" type="button">
-          <div class="muted-xs">Grade Watch</div>
-          <div style="font-size:20px;font-weight:700;margin-top:4px;color:var(--teal-text)">${gwaInfo.gwa || '—'}</div>
-          <div class="muted-xs truncate" style="margin-top:4px">${gwaInfo.lowestCourse ? `Watch: ${escHtml(gwaInfo.lowestCourse.course.code)} (${gwaInfo.lowestCourse.pct}%)` : 'Add scores in Courses'}</div>
-        </button>
-        <button class="bento-card" id="btnPulseAttend" type="button">
-          <div class="muted-xs">IMs &amp; Attendance</div>
-          <div style="font-size:20px;font-weight:700;margin-top:4px">${unreviewedIm} <span class="muted-xs" style="font-weight:500">IMs</span></div>
-          <div class="muted-xs truncate" style="margin-top:4px;color:${worstAbs && worstAbs.abs >= worstAbs.cap ? 'var(--red)' : 'var(--text-2)'}">
-            ${worstAbs ? `${escHtml(worstAbs.code)}: ${worstAbs.abs}/${worstAbs.cap} abs` : 'No absences logged'}
-          </div>
+      <div class="dash-arrange-bar">
+        <span class="muted-xs">${this.arrangeMode ? 'Use ↑ and ↓ arrows to reorder sections' : 'Dashboard'}</span>
+        <button class="${this.arrangeMode ? 'btn-primary' : 'btn-ghost'} btn-sm" id="btnToggleArrange" type="button" style="min-height:28px;padding:0 10px;font-size:11.5px">
+          ${this.arrangeMode ? `${iconSvg('check', 12)} Done` : `${iconSvg('arrowUp', 12)} Arrange`}
         </button>
       </div>
 
-      <div class="card" style="padding:11px 13px">
-        <div class="row-between">
-          <button class="row-gap" id="btnTogglePin" type="button" style="flex:1;text-align:left">
-            <span class="ic" style="color:var(--text-2)">${iconSvg('pin', 15)}</span>
-            <strong style="font-size:12.5px">Pinned Notice</strong>
-          </button>
-          <button class="muted-xs" id="btnEditPin" type="button">Edit</button>
-        </div>
-        ${this.pinExpanded ? `<div class="muted" style="margin-top:8px;white-space:pre-wrap">${pinText ? escHtml(pinText) : 'No pinned notice for this semester.'}</div>` : ''}
-      </div>
+      ${orderedSectionsHtml}
     `;
+
+    pane.querySelector('#btnToggleArrange').onclick = () => { this.arrangeMode = !this.arrangeMode; this.render(pane); };
+    pane.querySelectorAll('[data-mv-up]').forEach(b => { b.onclick = () => this.moveSection(b.dataset.mvUp, -1); });
+    pane.querySelectorAll('[data-mv-dn]').forEach(b => { b.onclick = () => this.moveSection(b.dataset.mvDn, 1); });
 
     const dummyBtn = pane.querySelector('#btnDashDummySettings');
     if (dummyBtn) dummyBtn.onclick = () => Modules.openSettingsHub && Modules.openSettingsHub();
@@ -2580,14 +3117,18 @@ const Dashboard = {
 
     const btnAttend = pane.querySelector('#btnHeroAttend');
     if (btnAttend && heroClass) btnAttend.onclick = () => ScheduleView.openSessionActionSheet(heroClass.sessionId, todayIso, heroClass.originalDate || todayIso);
-    pane.querySelector('#btnToggle7Day').onclick = () => { this.stripExpanded = !this.stripExpanded; this.render(pane); };
+    const tog7 = pane.querySelector('#btnToggle7Day');
+    if (tog7) tog7.onclick = () => { this.stripExpanded = !this.stripExpanded; this.render(pane); };
     pane.querySelectorAll('[data-day-off]').forEach(b => { b.onclick = () => { this.selectedOffset = Number(b.dataset.dayOff); this.render(pane); }; });
     pane.querySelectorAll('[data-open-occ]').forEach(b => {
       b.onclick = () => { const [sid, iso, orig] = b.dataset.openOcc.split('|'); ScheduleView.openSessionActionSheet(sid, iso, orig); };
     });
-    pane.querySelector('#btnDashAllTasks').onclick = () => UI.switchTab(2);
-    pane.querySelector('#btnPulseGrades').onclick = () => Modules.openPerformanceView ? Modules.openPerformanceView() : UI.switchTab(3);
-    pane.querySelector('#btnPulseAttend').onclick = () => UI.switchTab(1);
+    const allT = pane.querySelector('#btnDashAllTasks');
+    if (allT) allT.onclick = () => UI.switchTab(2);
+    const pGr = pane.querySelector('#btnPulseGrades');
+    if (pGr) pGr.onclick = () => Modules.openPerformanceView ? Modules.openPerformanceView() : UI.switchTab(3);
+    const pAt = pane.querySelector('#btnPulseAttend');
+    if (pAt) pAt.onclick = () => UI.switchTab(1);
     pane.querySelectorAll('[data-dash-chk]').forEach(b => {
       b.onclick = () => {
         const tid = b.dataset.dashChk;
@@ -2611,8 +3152,10 @@ const Dashboard = {
         if (t && Modules.openTaskForm) Modules.openTaskForm(t);
       };
     });
-    pane.querySelector('#btnTogglePin').onclick = () => { this.pinExpanded = !this.pinExpanded; this.render(pane); };
-    pane.querySelector('#btnEditPin').onclick = () => this.openEditPinSheet(semId, pinText);
+    const tPin = pane.querySelector('#btnTogglePin');
+    if (tPin) tPin.onclick = () => { this.pinExpanded = !this.pinExpanded; this.render(pane); };
+    const ePin = pane.querySelector('#btnEditPin');
+    if (ePin) ePin.onclick = () => this.openEditPinSheet(semId, pinText);
   },
 
   openEditPinSheet(semId, currentText) {
@@ -2734,8 +3277,6 @@ const TimetableExporter = {
 
   buildCanvasDataUrl() {
     const isLand = this.orientation === 'landscape';
-    const W = isLand ? 1920 : 1080;
-    const H = isLand ? 1080 : 1920;
     const isDark = this.theme === 'dark';
 
     const pal = isDark ? {
@@ -2750,14 +3291,6 @@ const TimetableExporter = {
       noClass: 'rgba(17, 17, 20, 0.14)', accent: '#0d9488'
     };
 
-    const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = pal.bg;
-    ctx.fillRect(0, 0, W, H);
-
     const sem = Store.activeSemester();
     const sec = Store.state.section;
     const courses = Store.scoped('courses');
@@ -2770,46 +3303,55 @@ const TimetableExporter = {
       : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
     const labelsForOrder = dayOrder.map(d => dayLabels[d === 0 ? 6 : d - 1]);
 
-    // Compute dynamic hour bounds (rounded to full hours, min 7:00 AM .. 8:00 PM)
-    let minMin = 7 * 60;
-    let maxMin = 20 * 60;
-    sessions.forEach(s => {
-      const sm = DateUtil.toMinutes(s.startTime);
-      const em = DateUtil.toMinutes(s.endTime);
-      if (sm < minMin) minMin = Math.floor(sm / 60) * 60;
-      if (em > maxMin) maxMin = Math.ceil(em / 60) * 60;
-    });
-    minMin = Math.max(6 * 60, Math.min(minMin, 8 * 60));
-    maxMin = Math.min(22 * 60, Math.max(maxMin, 19 * 60));
-    const totalMins = Math.max(60, maxMin - minMin);
+    // Group & sort sessions chronologically per day column
+    const byDay = dayOrder.map(dow =>
+      sessions
+        .filter(s => Number(s.dayOfWeek) === dow)
+        .sort((a, b) => DateUtil.toMinutes(a.startTime) - DateUtil.toMinutes(b.startTime))
+    );
+    const maxStack = Math.max(2, ...byDay.map(arr => arr.length));
 
-    const padX = isLand ? 44 : 32;
-    const padTop = isLand ? 34 : 52;
-    const padBot = isLand ? 34 : 44;
-    const titleH = isLand ? 68 : 92;
+    // Standard uniform card height & dynamic canvas sizing so everything fits cleanly with zero overlap or wasted space
+    const W = isLand ? 1920 : 1080;
+    const padX = isLand ? 44 : 30;
+    const padTop = isLand ? 36 : 48;
+    const padBot = isLand ? 38 : 44;
+    const titleH = isLand ? 74 : 92;
+    const headH = isLand ? 62 : 68;
+    const colPadY = isLand ? 18 : 16;
+    const cardGap = isLand ? 14 : 12;
+    const cardH = isLand ? 156 : 168;
+
+    const minBodyH = isLand ? 520 : 720;
+    const bodyH = Math.max(minBodyH, colPadY * 2 + maxStack * cardH + Math.max(0, maxStack - 1) * cardGap);
+    const boardH = headH + bodyH;
+    const H = padTop + titleH + boardH + padBot;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, W, H);
 
     // Header Title + Metadata
     ctx.fillStyle = pal.text;
-    ctx.font = `800 ${isLand ? 34 : 38}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.font = `800 ${isLand ? 34 : 36}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     const titleText = sec?.joined && sec.name ? `${sec.name} · Weekly Schedule` : 'Weekly Class Schedule';
     ctx.fillText(titleText, padX, padTop);
 
     ctx.fillStyle = pal.text3;
-    ctx.font = `600 ${isLand ? 18 : 20}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-    ctx.fillText(`${sem?.name || 'Current Term'} · Generated by Cenisco`, padX, padTop + (isLand ? 40 : 48));
+    ctx.font = `600 ${isLand ? 18 : 19}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.fillText(`${sem?.name || 'Current Term'} · Generated by Cenisco`, padX, padTop + (isLand ? 42 : 46));
 
-    // Table container
     const boardX = padX;
     const boardY = padTop + titleH;
     const boardW = W - padX * 2;
-    const boardH = H - boardY - padBot;
-    const headH = isLand ? 58 : 66;
-    const timeColW = isLand ? 96 : 74;
-    const colW = (boardW - timeColW) / dayOrder.length;
+    const colW = boardW / dayOrder.length;
     const bodyY = boardY + headH;
-    const bodyH = boardH - headH;
 
     // Outer rounded board
     ctx.save();
@@ -2822,35 +3364,7 @@ const TimetableExporter = {
     ctx.fillStyle = pal.headBg;
     ctx.fillRect(boardX, boardY, boardW, headH);
 
-    // Time axis background
-    ctx.fillStyle = pal.headBg;
-    ctx.fillRect(boardX, bodyY, timeColW, bodyH);
-
-    // Horizontal hour lines + noon divider + time ticks
-    const yForMin = (m) => bodyY + ((m - minMin) / totalMins) * bodyH;
-    for (let m = minMin; m <= maxMin; m += 60) {
-      const y = yForMin(m);
-      const isNoon = m === 12 * 60;
-      ctx.strokeStyle = isNoon ? pal.gridStrong : pal.grid;
-      ctx.lineWidth = isNoon ? 2.2 : 1;
-      ctx.beginPath();
-      ctx.moveTo(boardX + timeColW, y);
-      ctx.lineTo(boardX + boardW, y);
-      ctx.stroke();
-
-      if (m < maxMin) {
-        const h24 = Math.floor(m / 60);
-        const h12 = h24 % 12 || 12;
-        const ap = h24 >= 12 ? 'PM' : 'AM';
-        ctx.fillStyle = isNoon ? pal.text : pal.text3;
-        ctx.font = `700 ${isLand ? 14 : 13}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`${h12} ${ap}`, boardX + timeColW - 12, y + 14);
-      }
-    }
-
-    // Header bottom line
+    // Header bottom divider
     ctx.strokeStyle = pal.gridStrong;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -2858,43 +3372,32 @@ const TimetableExporter = {
     ctx.lineTo(boardX + boardW, bodyY);
     ctx.stroke();
 
-    // Time label in header corner
-    ctx.fillStyle = pal.text3;
-    ctx.font = `800 ${isLand ? 13 : 12}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('TIME', boardX + timeColW / 2, boardY + headH / 2);
-
-    // Day columns
+    // Day columns — stacked uniform cards from top to bottom
     dayOrder.forEach((dow, idx) => {
-      const cx = boardX + timeColW + idx * colW;
-
-      // Vertical column border
-      ctx.strokeStyle = pal.grid;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(cx, boardY);
-      ctx.lineTo(cx, boardY + boardH);
-      ctx.stroke();
+      const cx = boardX + idx * colW;
+      if (idx > 0) {
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, boardY);
+        ctx.lineTo(cx, boardY + boardH);
+        ctx.stroke();
+      }
 
       // Day heading
       ctx.fillStyle = pal.text;
-      ctx.font = `800 ${isLand ? 19 : 18}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+      ctx.font = `800 ${isLand ? 20 : 18}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(labelsForOrder[idx], cx + colW / 2, boardY + headH / 2);
 
-      const daySessions = sessions
-        .filter(s => Number(s.dayOfWeek) === dow)
-        .sort((a, b) => DateUtil.toMinutes(a.startTime) - DateUtil.toMinutes(b.startTime));
-
+      const daySessions = byDay[idx];
       if (!daySessions.length) {
-        // Clean vertical NO CLASSES watermark like reference image
         ctx.save();
         ctx.translate(cx + colW / 2, bodyY + bodyH / 2);
         ctx.rotate(-Math.PI / 2);
         ctx.fillStyle = pal.noClass;
-        ctx.font = `800 ${isLand ? 44 : 42}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        ctx.font = `800 ${isLand ? 44 : 38}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('NO CLASSES', 0, 0);
@@ -2902,72 +3405,60 @@ const TimetableExporter = {
         return;
       }
 
-      daySessions.forEach(s => {
+      daySessions.forEach((s, slotIdx) => {
         const course = cMap[s.courseId];
-        const sm = DateUtil.toMinutes(s.startTime);
-        const em = Math.max(sm + 30, DateUtil.toMinutes(s.endTime));
-        const top = yForMin(sm) + 3;
-        const bot = yForMin(em) - 3;
-        const bh = Math.max(38, bot - top);
-        const bx = cx + 7;
-        const bw = colW - 14;
+        const top = bodyY + colPadY + slotIdx * (cardH + cardGap);
+        const bx = cx + (isLand ? 10 : 6);
+        const bw = colW - (isLand ? 20 : 12);
         const col = course?.accentColor || pal.accent;
 
-        // Card fill + subtle accent border & left bar
-        this.roundRectPath(ctx, bx, top, bw, bh, 12);
+        this.roundRectPath(ctx, bx, top, bw, cardH, 14);
         ctx.fillStyle = pal.cardBg;
         ctx.fill();
         ctx.strokeStyle = col;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.stroke();
 
-        // Subtle tinted overlay
+        // Subtle tint + left accent bar
         ctx.save();
-        this.roundRectPath(ctx, bx, top, bw, bh, 12);
+        this.roundRectPath(ctx, bx, top, bw, cardH, 14);
         ctx.clip();
         ctx.fillStyle = col;
         ctx.globalAlpha = isDark ? 0.14 : 0.10;
-        ctx.fillRect(bx, top, bw, bh);
+        ctx.fillRect(bx, top, bw, cardH);
         ctx.globalAlpha = 1;
-        ctx.fillRect(bx, top, 6, bh);
+        ctx.fillRect(bx, top, 6, cardH);
         ctx.restore();
 
-        // Card inner text: Time -> Divider -> Title -> Code/Room
-        const innerW = bw - 18;
+        const innerW = bw - 20;
         const midX = bx + bw / 2 + 2;
         const timeStr = `${this.formatCompact12h(s.startTime)} - ${this.formatCompact12h(s.endTime)}`;
         const titleStr = course?.title || course?.code || 'Class';
         const subStr = [course?.code, s.locationOrUrl || (s.modality === 'online' ? 'Online' : '')].filter(Boolean).join(' · ');
 
-        const timeFontSz = isLand ? (bh < 70 ? 15 : 18) : (bh < 95 ? 14 : 16);
-        const titleFontSz = isLand ? (bh < 70 ? 13 : 15) : (bh < 95 ? 12.5 : 14.5);
-        const subFontSz = isLand ? 12 : 11.5;
+        const timeFontSz = isLand ? 20 : 15.5;
+        const titleFontSz = isLand ? 16 : 13.5;
+        const subFontSz = isLand ? 13.5 : 11.5;
 
         ctx.font = `600 ${titleFontSz}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-        const maxTitleLines = bh > 120 ? 3 : (bh > 80 ? 2 : 1);
-        const titleLines = this.wrapLines(ctx, titleStr, innerW, maxTitleLines);
-        const showSub = bh >= 92 && Boolean(subStr);
+        const titleLines = this.wrapLines(ctx, titleStr, innerW, 2);
+        const lineH = titleFontSz * 1.28;
+        const contentH = timeFontSz + 14 + titleLines.length * lineH + (subStr ? subFontSz + 8 : 0);
+        let ty = top + Math.max(12, (cardH - contentH) / 2);
 
-        const lineH = titleFontSz * 1.24;
-        const contentH = timeFontSz + 10 + titleLines.length * lineH + (showSub ? (subFontSz + 6) : 0);
-        let ty = top + Math.max(8, (bh - contentH) / 2);
-
-        // Time text
         ctx.fillStyle = pal.text;
         ctx.font = `800 ${timeFontSz}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         ctx.fillText(timeStr, midX, ty);
-        ty += timeFontSz + 4;
+        ty += timeFontSz + 6;
 
-        // Divider bar
         ctx.fillStyle = col;
-        ctx.globalAlpha = 0.7;
-        ctx.fillRect(midX - innerW * 0.36, ty, innerW * 0.72, 2);
+        ctx.globalAlpha = 0.75;
+        ctx.fillRect(midX - innerW * 0.36, ty, innerW * 0.72, 2.2);
         ctx.globalAlpha = 1;
-        ty += 6;
+        ty += 8;
 
-        // Title lines
         ctx.fillStyle = pal.text;
         ctx.font = `600 ${titleFontSz}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
         titleLines.forEach(ln => {
@@ -2975,19 +3466,17 @@ const TimetableExporter = {
           ty += lineH;
         });
 
-        // Sub line (Code + Room)
-        if (showSub) {
+        if (subStr) {
           ctx.fillStyle = pal.text2;
           ctx.font = `600 ${subFontSz}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
           const subTrim = this.wrapLines(ctx, subStr, innerW, 1)[0] || '';
-          ctx.fillText(subTrim, midX, ty + 3);
+          ctx.fillText(subTrim, midX, ty + 6);
         }
       });
     });
 
     ctx.restore();
 
-    // Outer crisp stroke
     this.roundRectPath(ctx, boardX, boardY, boardW, boardH, 20);
     ctx.strokeStyle = pal.gridStrong;
     ctx.lineWidth = 2;
@@ -3047,7 +3536,7 @@ const TimetableExporter = {
       </div>
 
       <div class="switch-row" style="padding:6px 2px 8px">
-        <div><strong style="font-size:12.5px">Include Sunday Column</strong><div class="muted-xs">${this.orientation === 'landscape' ? '1920 × 1080 HD PNG' : '1080 × 1920 Phone PNG'}</div></div>
+        <div><strong style="font-size:12.5px">Include Sunday Column</strong><div class="muted-xs">${this.orientation === 'landscape' ? 'Landscape HD PNG (Auto-Sized)' : 'Portrait Phone PNG (Auto-Sized)'}</div></div>
         <button class="toggle ${this.includeSunday ? 'on' : ''}" id="togTtSun" type="button"></button>
       </div>
 
@@ -3838,8 +4327,18 @@ const ScheduleImporter = {
                   ${r.slots.length > 1 ? `<button class="icon-btn" data-ri-delslot="${idx}|${si}" type="button" style="width:26px;height:26px;color:var(--red)" aria-label="Remove slot">${iconSvg('close', 12)}</button>` : ''}
                 </div>
                 <div class="grid-2" style="margin-bottom:6px">
-                  <div><label class="muted-xs">Start</label><input class="input" type="time" data-ri-sf="${idx}|${si}|startTime" value="${escHtml(sl.startTime)}" style="min-height:34px;margin-top:2px" /></div>
-                  <div><label class="muted-xs">End</label><input class="input" type="time" data-ri-sf="${idx}|${si}|endTime" value="${escHtml(sl.endTime)}" style="min-height:34px;margin-top:2px" /></div>
+                  <div>
+                    <label class="muted-xs">Start</label>
+                    <button class="picker-trigger" data-ri-tp="${idx}|${si}|startTime" type="button" style="min-height:34px;margin-top:2px">
+                      <span>${DateUtil.format12h(sl.startTime)}</span>${iconSvg('clock', 13)}
+                    </button>
+                  </div>
+                  <div>
+                    <label class="muted-xs">End</label>
+                    <button class="picker-trigger" data-ri-tp="${idx}|${si}|endTime" type="button" style="min-height:34px;margin-top:2px">
+                      <span>${DateUtil.format12h(sl.endTime)}</span>${iconSvg('clock', 13)}
+                    </button>
+                  </div>
                 </div>
                 <div class="grid-2">
                   <div>
@@ -3928,6 +4427,13 @@ const ScheduleImporter = {
       inp.oninput = () => {
         const [i, si, field] = inp.dataset.riSf.split('|');
         this.rows[Number(i)].slots[Number(si)][field] = inp.value;
+      };
+    });
+    el.querySelectorAll('[data-ri-tp]').forEach(b => {
+      b.onclick = () => {
+        const [i, si, field] = b.dataset.riTp.split('|');
+        const slot = this.rows[Number(i)].slots[Number(si)];
+        UI.openTimePicker(slot[field], (hhmm) => { slot[field] = hhmm; this.render(); }, { title: field === 'startTime' ? 'Start Time' : 'End Time' });
       };
     });
     el.querySelectorAll('[data-ri-mod]').forEach(b => {
@@ -4095,70 +4601,35 @@ const ScheduleView = {
           occs.map(o => this.renderSessionCard(o, courseById)).join('');
       }).join('') || '<div class="card muted">No classes this week.</div>';
     } else {
-      // Visual Timetable Grid (Mon–Sun columns, time-scaled blocks, NO CLASSES on free days)
-      const sessions = Store.scoped('sessions');
-      let minMin = 7 * 60, maxMin = 20 * 60;
-      sessions.forEach(s => {
-        const sm = DateUtil.toMinutes(s.startTime);
-        const em = DateUtil.toMinutes(s.endTime);
-        if (sm < minMin) minMin = Math.floor(sm / 60) * 60;
-        if (em > maxMin) maxMin = Math.ceil(em / 60) * 60;
-      });
-      minMin = Math.max(6 * 60, Math.min(minMin, 8 * 60));
-      maxMin = Math.min(22 * 60, Math.max(maxMin, 19 * 60));
-      const totalMins = Math.max(60, maxMin - minMin);
-      const pxPerHr = 44;
-      const gridH = Math.round((totalMins / 60) * pxPerHr);
-      const topFor = (m) => ((m - minMin) / totalMins) * gridH;
-
+      // Visual Timetable Grid — Stacked Uniform Box Frames (Auto-Sized, Zero Overlap)
       const dayHeaders = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-      const colTemplate = '46px repeat(7, 1fr)';
-
-      const hourTicks = [];
-      const hourLines = [];
-      for (let m = minMin; m <= maxMin; m += 60) {
-        const y = topFor(m);
-        if (m < maxMin) {
-          const h24 = Math.floor(m / 60);
-          const h12 = h24 % 12 || 12;
-          const ap = h24 >= 12 ? 'p' : 'a';
-          hourTicks.push(`<div class="tt-time-tick" style="top:${(y + 9).toFixed(1)}px">${h12}${ap}</div>`);
-        }
-        hourLines.push(`<div class="${m === 720 ? 'tt-noon-line' : 'tt-hour-line'}" style="top:${y.toFixed(1)}px"></div>`);
-      }
-
       const colHtml = days.map((iso) => {
         const occs = ScheduleEngine.getDaySchedule(iso, semId).filter(o => o.status !== 'cancelled');
         if (!occs.length) {
-          return `<div class="tt-day-col" style="height:${gridH}px">${hourLines.join('')}<div class="tt-no-class"><span>NO CLASSES</span></div></div>`;
+          return `<div class="tt-day-col"><div class="tt-no-class"><span>NO CLASSES</span></div></div>`;
         }
         const blocks = occs.map(occ => {
           const c = courseById[occ.courseId];
-          const sm = DateUtil.toMinutes(occ.startTime);
-          const em = Math.max(sm + 30, DateUtil.toMinutes(occ.endTime));
-          const top = topFor(sm) + 2;
-          const h = Math.max(36, topFor(em) - topFor(sm) - 4);
           const col = c?.accentColor || 'var(--teal-bright)';
           const timeLbl = `${TimetableExporter.formatCompact12h(occ.startTime)} - ${TimetableExporter.formatCompact12h(occ.endTime)}`;
-          return `<button class="tt-block" data-occ="${occ.sessionId}|${occ.date}|${occ.originalDate || occ.date}" type="button" style="top:${top.toFixed(1)}px;height:${h.toFixed(1)}px;border-left:3.5px solid ${escHtml(col)};border-color:${escHtml(col)}">
+          const subLbl = [c?.code, occ.locationOrUrl || (occ.modality === 'online' ? 'Online' : '')].filter(Boolean).join(' · ');
+          return `<button class="tt-block" data-occ="${occ.sessionId}|${occ.date}|${occ.originalDate || occ.date}" type="button" style="border-left:3.5px solid ${escHtml(col)};border-color:${escHtml(col)}">
             <div class="tt-block-time">${escHtml(timeLbl)}</div>
             <div class="tt-block-div" style="background:${escHtml(col)}"></div>
             <div class="tt-block-title">${escHtml(c?.title || c?.code || 'Class')}</div>
-            ${h >= 66 ? `<div class="tt-block-sub">${escHtml(occ.locationOrUrl || c?.code || '')}</div>` : ''}
+            ${subLbl ? `<div class="tt-block-sub">${escHtml(subLbl)}</div>` : ''}
           </button>`;
         }).join('');
-        return `<div class="tt-day-col" style="height:${gridH}px">${hourLines.join('')}${blocks}</div>`;
+        return `<div class="tt-day-col">${blocks}</div>`;
       }).join('');
 
       contentHtml = `
         <div class="tt-scroll" data-hscroll="1">
           <div class="tt-board">
-            <div class="tt-head-row" style="grid-template-columns:${colTemplate}">
-              <div class="tt-head-cell" style="color:var(--text-3)">TIME</div>
+            <div class="tt-head-row">
               ${dayHeaders.map(d => `<div class="tt-head-cell">${d}</div>`).join('')}
             </div>
-            <div class="tt-body-grid" style="grid-template-columns:${colTemplate}">
-              <div class="tt-time-axis" style="height:${gridH}px">${hourTicks.join('')}</div>
+            <div class="tt-body-grid">
               ${colHtml}
             </div>
           </div>
@@ -4346,30 +4817,61 @@ const ScheduleView = {
 
   openRescheduleSheet(ses, originalDateIso, existingOv) {
     let mod = existingOv?.newModality || ses.modality || 'onsite';
+    let ovDate = existingOv?.newDate || originalDateIso;
+    let ovStart = existingOv?.newStartTime || ses.startTime || '09:00';
+    let ovEnd = existingOv?.newEndTime || ses.endTime || '10:30';
     const body = UI.openSheet('Temporary Reschedule', `
-      <div class="field"><label>New Date</label><input class="input" id="ovDate" type="date" value="${escHtml(existingOv?.newDate || originalDateIso)}" /></div>
+      <div class="field">
+        <label>New Date</label>
+        <button class="picker-trigger" id="ovDateBtn" type="button">
+          <span id="ovDateLbl">${DateUtil.shortDay(ovDate)}, ${DateUtil.formatShort(ovDate)}</span>${iconSvg('calendar', 14)}
+        </button>
+      </div>
       <div class="grid-2">
-        <div class="field"><label>Start</label><input class="input" id="ovStart" type="time" value="${escHtml(existingOv?.newStartTime || ses.startTime)}" /></div>
-        <div class="field"><label>End</label><input class="input" id="ovEnd" type="time" value="${escHtml(existingOv?.newEndTime || ses.endTime)}" /></div>
+        <div class="field">
+          <label>Start</label>
+          <button class="picker-trigger" id="ovStartBtn" type="button">
+            <span id="ovStartLbl">${DateUtil.format12h(ovStart)}</span>${iconSvg('clock', 14)}
+          </button>
+        </div>
+        <div class="field">
+          <label>End</label>
+          <button class="picker-trigger" id="ovEndBtn" type="button">
+            <span id="ovEndLbl">${DateUtil.format12h(ovEnd)}</span>${iconSvg('clock', 14)}
+          </button>
+        </div>
       </div>
       <div class="field"><label>Modality</label><button class="cselect-trigger" id="ovModBtn" type="button"><span id="ovModLbl">${mod === 'online' ? 'Online' : 'Onsite'}</span>${iconSvg('chevronDown', 15)}</button></div>
       <div class="field"><label>Room or Online Link (Optional)</label><input class="input" id="ovLoc" value="${escHtml(existingOv?.newLocationOrUrl || ses.locationOrUrl || '')}" /></div>
       <div class="field"><label>Reason (Optional)</label><input class="input" id="ovReason" value="${escHtml(existingOv?.reason || '')}" placeholder="e.g., Prof moved to Google Meet" /></div>
       <button class="btn-primary" id="btnSaveOv" style="width:100%" type="button">Save Temporary Reschedule</button>
     `);
+    body.querySelector('#ovDateBtn').onclick = () => {
+      UI.openDatePicker(ovDate, (iso) => {
+        if (!iso) return;
+        ovDate = iso;
+        body.querySelector('#ovDateLbl').textContent = `${DateUtil.shortDay(ovDate)}, ${DateUtil.formatShort(ovDate)}`;
+      }, { title: 'Reschedule Date' });
+    };
+    body.querySelector('#ovStartBtn').onclick = () => {
+      UI.openTimePicker(ovStart, (hhmm) => { ovStart = hhmm; body.querySelector('#ovStartLbl').textContent = DateUtil.format12h(ovStart); }, { title: 'Start Time' });
+    };
+    body.querySelector('#ovEndBtn').onclick = () => {
+      UI.openTimePicker(ovEnd, (hhmm) => { ovEnd = hhmm; body.querySelector('#ovEndLbl').textContent = DateUtil.format12h(ovEnd); }, { title: 'End Time' });
+    };
     body.querySelector('#ovModBtn').onclick = (e) => {
       UI.openPopover(e.currentTarget, [{ id: 'onsite', label: 'Onsite', active: mod === 'onsite' }, { id: 'online', label: 'Online', active: mod === 'online' }], (p) => {
         mod = p.id; body.querySelector('#ovModLbl').textContent = p.label;
       });
     };
     body.querySelector('#btnSaveOv').onclick = () => {
-      const newDate = body.querySelector('#ovDate').value || originalDateIso;
+      const newDate = ovDate || originalDateIso;
       Store.mutate(`Rescheduled class to ${DateUtil.formatShort(newDate)}`, 'schedule', (st) => {
         st.sessionOverrides = st.sessionOverrides.filter(o => !(o.sessionId === ses.id && o.originalDate === originalDateIso));
         st.sessionOverrides.push({
           id: uid('ov'), semesterId: st.activeSemesterId, sessionId: ses.id, originalDate: originalDateIso,
-          overrideType: 'rescheduled', newDate, newStartTime: body.querySelector('#ovStart').value,
-          newEndTime: body.querySelector('#ovEnd').value, newModality: mod,
+          overrideType: 'rescheduled', newDate, newStartTime: ovStart,
+          newEndTime: ovEnd, newModality: mod,
           newLocationOrUrl: body.querySelector('#ovLoc').value.trim(), reason: body.querySelector('#ovReason').value.trim()
         });
       });
@@ -4432,8 +4934,18 @@ const ScheduleView = {
               ${dayLabels.map((dl, dIdx) => `<button class="day-chip ${sl.days.includes(dIdx) ? 'active' : ''}" data-sf-day="${si}|${dIdx}" type="button">${dl}</button>`).join('')}
             </div>
             <div class="grid-2" style="margin-bottom:8px">
-              <div><label class="muted-xs">Start Time</label><input class="input" type="time" data-sf-f="${si}|startTime" value="${escHtml(sl.startTime)}" style="min-height:36px;margin-top:3px" /></div>
-              <div><label class="muted-xs">End Time</label><input class="input" type="time" data-sf-f="${si}|endTime" value="${escHtml(sl.endTime)}" style="min-height:36px;margin-top:3px" /></div>
+              <div>
+                <label class="muted-xs">Start Time</label>
+                <button class="picker-trigger" data-sf-tp="${si}|startTime" type="button" style="min-height:36px;margin-top:3px">
+                  <span>${DateUtil.format12h(sl.startTime)}</span>${iconSvg('clock', 13)}
+                </button>
+              </div>
+              <div>
+                <label class="muted-xs">End Time</label>
+                <button class="picker-trigger" data-sf-tp="${si}|endTime" type="button" style="min-height:36px;margin-top:3px">
+                  <span>${DateUtil.format12h(sl.endTime)}</span>${iconSvg('clock', 13)}
+                </button>
+              </div>
             </div>
             <div class="grid-2">
               <div>
@@ -4479,6 +4991,13 @@ const ScheduleView = {
         inp.oninput = () => {
           const [si, field] = inp.dataset.sfF.split('|');
           slots[Number(si)][field] = inp.value;
+        };
+      });
+      body.querySelectorAll('[data-sf-tp]').forEach(b => {
+        b.onclick = () => {
+          const [si, field] = b.dataset.sfTp.split('|');
+          const slot = slots[Number(si)];
+          UI.openTimePicker(slot[field], (hhmm) => { slot[field] = hhmm; drawForm(); }, { title: field === 'startTime' ? 'Start Time' : 'End Time' });
         };
       });
       body.querySelectorAll('[data-sf-mod]').forEach(b => {
@@ -4697,14 +5216,15 @@ const TasksView = {
   },
 
   // Zero visible priority weight indicator & zero manual progress slider
-  openForm(existing) {
+  openForm(existing, defaultCourseId = null) {
     if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
     const isEdit = Boolean(existing);
     const courses = Store.scoped('courses');
-    let courseId = existing?.courseId || (courses[0]?.id || '');
+    let courseId = existing?.courseId || defaultCourseId || (courses[0]?.id || '');
     let actType = existing?.activityType || 'Assignment';
     let subtasks = Array.isArray(existing?.subtasks) ? JSON.parse(JSON.stringify(existing.subtasks)) : [];
-    const dueVal = existing?.dueAt ? existing.dueAt.slice(0, 16) : '';
+    let dueAt = isEdit ? (existing?.dueAt || '') : `${getPhtParts().isoDate}T23:59:00+08:00`;
+    const fmtDue = (iso) => iso ? `${DateUtil.shortDay(iso.slice(0, 10))}, ${DateUtil.formatShort(iso.slice(0, 10))} · ${DateUtil.format12h(iso.slice(11, 16) || '23:59')}` : 'No due date (tap to set)';
 
     const el = UI.openEntryModal(`
       <div class="sub-header">
@@ -4734,7 +5254,15 @@ const TasksView = {
           </div>
         </div>
 
-        <div class="field"><label>Due Date &amp; Time</label><input class="input" id="tfDue" type="datetime-local" value="${escHtml(dueVal)}" /></div>
+        <div class="field">
+          <label>Due Date &amp; Time</label>
+          <div class="input-wrap">
+            <button class="picker-trigger" id="tfDueBtn" type="button" style="flex:1;min-height:42px">
+              <span id="tfDueLbl">${escHtml(fmtDue(dueAt))}</span>${iconSvg('calendar', 15)}
+            </button>
+            <button class="icon-btn" id="tfDueClr" type="button" aria-label="Clear due date" ${dueAt ? '' : 'hidden'}>${iconSvg('close', 14)}</button>
+          </div>
+        </div>
 
         <div class="section-head" style="margin-top:8px"><span class="section-title">Personal Subtasks (Your Progress Only)</span></div>
         <div class="card" style="padding:11px">
@@ -4807,11 +5335,18 @@ const TasksView = {
       };
     }
 
+    const syncDueUi = () => {
+      el.querySelector('#tfDueLbl').textContent = fmtDue(dueAt);
+      el.querySelector('#tfDueClr').hidden = !dueAt;
+    };
+    el.querySelector('#tfDueBtn').onclick = () => {
+      UI.openDateTimePicker(dueAt, (val) => { dueAt = val || ''; syncDueUi(); }, { title: 'Task Due Date & Time', defaultTime: '23:59' });
+    };
+    el.querySelector('#tfDueClr').onclick = () => { dueAt = ''; syncDueUi(); };
+
     el.querySelector('#btnSaveTask').onclick = () => {
       const title = el.querySelector('#tfTitle').value.trim();
       if (!title) return UI.toast('Enter a task title', false);
-      const rawDue = el.querySelector('#tfDue').value;
-      const dueAt = rawDue ? `${rawDue}:00+08:00` : '';
       const imTitle = el.querySelector('#tfImTitle').value.trim();
       const imUrl = el.querySelector('#tfImUrl').value.trim();
       const imNotes = el.querySelector('#tfImNotes').value.trim();
@@ -4850,7 +5385,7 @@ const TasksView = {
 };
 
 Modules.tabs[2] = (pane) => TasksView.render(pane);
-Modules.openTaskForm = (t) => TasksView.openForm(t);
+Modules.openTaskForm = (t, cid = null) => TasksView.openForm(t, cid);
 Modules.openQuickImViewer = (id) => TasksView.openQuickImViewer(id);
 
 
@@ -5153,7 +5688,7 @@ const CoursesView = {
   },
 
   // Fast Global Grade Input Sheet (for Sidebar "Input Score" shortcut & Quick Add)
-  openQuickGrade(onDone = null) {
+  openQuickGrade(onDone = null, defaultCourseId = null) {
     if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
     UI.setDrawer(false);
     const courses = Store.scoped('courses');
@@ -5162,8 +5697,9 @@ const CoursesView = {
       return this.openCourseForm(null);
     }
 
-    let courseId = courses[0].id;
-    let critId = (courses[0].grading?.criteria || [])[0]?.id || '';
+    let courseId = (defaultCourseId && courses.some(x => x.id === defaultCourseId)) ? defaultCourseId : courses[0].id;
+    const initCourse = courses.find(x => x.id === courseId) || courses[0];
+    let critId = (initCourse.grading?.criteria || [])[0]?.id || '';
 
     const draw = () => {
       const c = courses.find(x => x.id === courseId) || courses[0];
@@ -5385,6 +5921,13 @@ const CoursesView = {
         </div>
       ` : ''}
 
+      ${!Store.isReadOnly() ? `
+        <div class="grid-2" style="margin-bottom:10px">
+          <button class="btn-primary btn-sm" id="btnCrsQuickTask" type="button" style="min-height:38px;border-radius:11px">${iconSvg('plus', 14)} New Task</button>
+          <button class="btn-ghost btn-sm" id="btnCrsQuickScore" type="button" style="min-height:38px;border-radius:11px">${iconSvg('award', 14)} Input Score</button>
+        </div>
+      ` : ''}
+
       <div class="seg-bar cols-2" style="margin-bottom:12px">
         <button class="seg-btn ${activeTab === 'grades' ? 'active' : ''}" data-ctab="grades" type="button">Grades &amp; Goal</button>
         <button class="seg-btn ${activeTab === 'materials' ? 'active' : ''}" data-ctab="materials" type="button">Materials (${(c.materials || []).length})</button>
@@ -5411,15 +5954,15 @@ const CoursesView = {
           </div>
         </div>
 
-        <div class="row-between" style="margin-bottom:8px">
-          <div class="row-gap">
-            <span class="section-title">Custom Criteria</span>
-            <span class="badge ${totalWeight === 100 ? 'teal' : 'amber'}">Total: ${totalWeight}%</span>
+        <div class="row-between" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
+          <div class="row-gap" style="gap:6px">
+            <span class="section-title">Criteria</span>
+            <span class="badge ${totalWeight === 100 ? 'teal' : 'amber'}">${totalWeight}%</span>
           </div>
-          <div class="row-gap">
-            <button class="btn-ghost btn-sm" id="btnBasePick" type="button">Base-${c.grading.base || 0}</button>
-            ${totalWeight !== 100 && criteria.length ? `<button class="btn-ghost btn-sm" id="btnAutoBal" type="button">Auto-Balance</button>` : ''}
-            <button class="btn-primary btn-sm" id="btnAddCrit" type="button">${iconSvg('plus', 13)} Criterion</button>
+          <div class="row-gap" style="gap:6px;flex-wrap:wrap">
+            <button class="btn-ghost btn-sm" id="btnBasePick" type="button" style="min-height:30px;padding:0 9px;font-size:11px">Base-${c.grading.base || 0}</button>
+            ${totalWeight !== 100 && criteria.length ? `<button class="btn-ghost btn-sm" id="btnAutoBal" type="button" style="min-height:30px;padding:0 9px;font-size:11px">Balance</button>` : ''}
+            <button class="btn-primary btn-sm" id="btnAddCrit" type="button" style="min-height:30px;padding:0 9px;font-size:11px">${iconSvg('plus', 12)} Criterion</button>
           </div>
         </div>
 
@@ -5487,6 +6030,11 @@ const CoursesView = {
         `).join('') : '<div class="card muted">No materials saved for this course yet.</div>'}
       `}
     `;
+
+    const qTask = body.querySelector('#btnCrsQuickTask');
+    if (qTask) qTask.onclick = () => Modules.openTaskForm && Modules.openTaskForm(null, courseId);
+    const qScore = body.querySelector('#btnCrsQuickScore');
+    if (qScore) qScore.onclick = () => this.openQuickGrade(() => this.renderCourseDetailBody(body, courseId, activeTab), courseId);
 
     const rsc = body.querySelector('#btnResyncCrs');
     if (rsc) rsc.onclick = () => {
@@ -5699,7 +6247,7 @@ Modules.tabs[3] = (pane) => CoursesView.render(pane);
 Modules.openCourseForm = (c) => CoursesView.openCourseForm(c);
 Modules.openCourseDetail = (id) => CoursesView.openCourseDetail(id);
 Modules.openPerformanceView = () => CoursesView.openPerformanceView();
-Modules.openQuickGrade = (cb) => CoursesView.openQuickGrade(cb);
+Modules.openQuickGrade = (cb, cid = null) => CoursesView.openQuickGrade(cb, cid);
 
 
 /* === 08-rbac-roster.js === */
@@ -6182,7 +6730,8 @@ const SectionHub = {
     const mCourses = (Store.state.sectionMaster.courses || []).filter(c => c.semesterId === semId);
     let courseId = existing?.masterCourseId || (mCourses[0]?.id || '');
     let actType = existing?.activityType || 'Assignment';
-    const dueVal = existing?.dueAt ? existing.dueAt.slice(0, 16) : '';
+    let dueAt = isEdit ? (existing?.dueAt || '') : `${getPhtParts().isoDate}T23:59:00+08:00`;
+    const fmtDue = (iso) => iso ? `${DateUtil.shortDay(iso.slice(0, 10))}, ${DateUtil.formatShort(iso.slice(0, 10))} · ${DateUtil.format12h(iso.slice(11, 16) || '23:59')}` : 'No due date (tap to set)';
 
     const body = UI.openSheet(isEdit ? 'Edit Section Task' : 'New Section Task', `
       <div class="muted-xs" style="margin-bottom:10px">Changes publish to the Section Master environment (synced students pull on the next cycle unless locked locally). No shared progress tracker is attached.</div>
@@ -6191,7 +6740,12 @@ const SectionHub = {
         <div class="field"><label>Section Course</label><button class="cselect-trigger" id="mtCourse" type="button"><span class="truncate" id="mtCourseLbl">${escHtml(mCourses.find(c => c.id === courseId)?.code || 'General')}</span>${iconSvg('chevronDown', 14)}</button></div>
         <div class="field"><label>Activity Type</label><button class="cselect-trigger" id="mtType" type="button"><span id="mtTypeLbl">${escHtml(actType)}</span>${iconSvg('chevronDown', 14)}</button></div>
       </div>
-      <div class="field"><label>Due Date &amp; Time</label><input class="input" id="mtDue" type="datetime-local" value="${escHtml(dueVal)}" /></div>
+      <div class="field">
+        <label>Due Date &amp; Time</label>
+        <button class="picker-trigger" id="mtDueBtn" type="button" style="min-height:42px">
+          <span id="mtDueLbl">${escHtml(fmtDue(dueAt))}</span>${iconSvg('calendar', 14)}
+        </button>
+      </div>
       <div class="field"><label>Instructional Material Link (Optional)</label><input class="input" id="mtUrl" value="${escHtml(existing?.imUrl || '')}" placeholder="https://..." /></div>
       <div class="field"><label>Notes / Instructions</label><textarea class="textarea" id="mtNotes" rows="3">${escHtml(existing?.imNotes || '')}</textarea></div>
       <div class="${isEdit ? 'grid-2' : ''}">
@@ -6215,11 +6769,15 @@ const SectionHub = {
       });
       UI.closeSheet(); this.render();
     };
+    body.querySelector('#mtDueBtn').onclick = () => {
+      UI.openDateTimePicker(dueAt, (val) => {
+        dueAt = val || '';
+        body.querySelector('#mtDueLbl').textContent = fmtDue(dueAt);
+      }, { title: 'Section Task Due Date', defaultTime: '23:59' });
+    };
     body.querySelector('#btnSaveMt').onclick = () => {
       const title = body.querySelector('#mtTitle').value.trim();
       if (!title) return UI.toast('Enter a task title', false);
-      const rawDue = body.querySelector('#mtDue').value;
-      const dueAt = rawDue ? `${rawDue}:00+08:00` : '';
       const imUrl = body.querySelector('#mtUrl').value.trim();
       const imNotes = body.querySelector('#mtNotes').value.trim();
       Store.mutate(isEdit ? `Updated section task: ${title}` : `Added section task: ${title}`, 'section', (st) => {
@@ -6316,8 +6874,18 @@ const SectionHub = {
               ${slots.length > 1 ? `<button class="icon-btn" data-ms-del="${si}" type="button" style="width:26px;height:26px;color:var(--red)">${iconSvg('close', 12)}</button>` : ''}
             </div>
             <div class="grid-2" style="margin-bottom:6px">
-              <div><label class="muted-xs">Start</label><input class="input" type="time" data-ms-f="${si}|startTime" value="${escHtml(sl.startTime)}" style="min-height:34px;margin-top:2px" /></div>
-              <div><label class="muted-xs">End</label><input class="input" type="time" data-ms-f="${si}|endTime" value="${escHtml(sl.endTime)}" style="min-height:34px;margin-top:2px" /></div>
+              <div>
+                <label class="muted-xs">Start</label>
+                <button class="picker-trigger" data-ms-tp="${si}|startTime" type="button" style="min-height:34px;margin-top:2px">
+                  <span>${DateUtil.format12h(sl.startTime)}</span>${iconSvg('clock', 13)}
+                </button>
+              </div>
+              <div>
+                <label class="muted-xs">End</label>
+                <button class="picker-trigger" data-ms-tp="${si}|endTime" type="button" style="min-height:34px;margin-top:2px">
+                  <span>${DateUtil.format12h(sl.endTime)}</span>${iconSvg('clock', 13)}
+                </button>
+              </div>
             </div>
             <div class="grid-2">
               <div><label class="muted-xs">Modality</label><button class="cselect-trigger" data-ms-mod="${si}" type="button" style="min-height:34px;margin-top:2px;padding:4px 9px;font-size:12px"><span>${sl.modality === 'online' ? 'Online' : 'Onsite'}</span>${iconSvg('chevronDown', 12)}</button></div>
@@ -6341,6 +6909,12 @@ const SectionHub = {
       });
       body.querySelectorAll('[data-ms-f]').forEach(inp => {
         inp.oninput = () => { const [si, f] = inp.dataset.msF.split('|'); slots[Number(si)][f] = inp.value; };
+      });
+      body.querySelectorAll('[data-ms-tp]').forEach(b => {
+        b.onclick = () => {
+          const [si, f] = b.dataset.msTp.split('|');
+          UI.openTimePicker(slots[Number(si)][f], (hhmm) => { slots[Number(si)][f] = hhmm; draw(); }, { title: f === 'startTime' ? 'Start Time' : 'End Time' });
+        };
       });
       body.querySelectorAll('[data-ms-mod]').forEach(b => {
         b.onclick = (e) => {
@@ -6838,20 +7412,32 @@ const SectionHub = {
   },
 
   openSuggestCorrection(entityType, entityId, courseId, title) {
+    let sugDue = `${getPhtParts().isoDate}T23:59:00+08:00`;
+    const fmtDue = (iso) => iso ? `${DateUtil.shortDay(iso.slice(0, 10))}, ${DateUtil.formatShort(iso.slice(0, 10))} · ${DateUtil.format12h(iso.slice(11, 16) || '23:59')}` : 'Select date & time';
     const body = UI.openSheet('Suggest Correction', `
       <div style="font-weight:700;margin-bottom:10px">${escHtml(title)}</div>
-      <div class="field"><label>Proposed Due Date / Schedule Fix</label><input class="input" id="sugVal" type="datetime-local" /></div>
+      <div class="field">
+        <label>Proposed Due Date / Schedule Fix</label>
+        <button class="picker-trigger" id="sugValBtn" type="button" style="min-height:42px">
+          <span id="sugValLbl">${escHtml(fmtDue(sugDue))}</span>${iconSvg('calendar', 14)}
+        </button>
+      </div>
       <div class="field"><label>Reason / Proof</label><textarea class="textarea" id="sugReason" rows="3" placeholder="e.g., Prof announced extension in class GC..."></textarea></div>
       <button class="btn-primary" id="btnSendSug" style="width:100%" type="button">Submit to Officers</button>
     `);
+    body.querySelector('#sugValBtn').onclick = () => {
+      UI.openDateTimePicker(sugDue, (val) => {
+        sugDue = val || '';
+        body.querySelector('#sugValLbl').textContent = fmtDue(sugDue);
+      }, { title: 'Proposed Date & Time', defaultTime: '23:59' });
+    };
     body.querySelector('#btnSendSug').onclick = () => {
-      const raw = body.querySelector('#sugVal').value;
       const reason = body.querySelector('#sugReason').value.trim();
-      if (!raw) return UI.toast('Pick a proposed date/time', false);
+      if (!sugDue) return UI.toast('Pick a proposed date/time', false);
       Store.mutate('Submitted correction suggestion', 'section', (st) => {
         st.suggestions.unshift({
           id: uid('sug'), semesterId: st.activeSemesterId, courseId, entityType, entityId, title,
-          proposedField: 'dueAt', proposedValue: `${raw}:00+08:00`,
+          proposedField: 'dueAt', proposedValue: sugDue,
           reason: reason || 'Classmate correction', suggestedBy: RBAC.currentActorName(),
           status: 'pending', createdAt: new Date().toISOString()
         });
@@ -7745,7 +8331,9 @@ const SyncHub = {
             <div class="grid-2" style="margin-bottom:8px">
               <div class="field" style="margin-bottom:0">
                 <label>Due Date &amp; Time</label>
-                <input class="input" type="datetime-local" data-sp-due="${idx}" value="${escHtml(d.dueAt ? d.dueAt.slice(0, 16) : '')}" style="min-height:38px" />
+                <button class="picker-trigger" data-sp-duebtn="${idx}" type="button" style="min-height:38px">
+                  <span class="truncate">${d.dueAt ? `${DateUtil.formatShort(d.dueAt.slice(0, 10))} · ${DateUtil.format12h(d.dueAt.slice(11, 16) || '23:59')}` : 'Set due date'}</span>${iconSvg('calendar', 13)}
+                </button>
               </div>
               <div class="field" style="margin-bottom:0">
                 <label>Extracted Link / IM</label>
@@ -7801,10 +8389,13 @@ const SyncHub = {
         this.pasteDrafts[Number(i)][field] = inp.value;
       };
     });
-    box.querySelectorAll('[data-sp-due]').forEach(inp => {
-      inp.onchange = () => {
-        const i = Number(inp.dataset.spDue);
-        this.pasteDrafts[i].dueAt = inp.value ? `${inp.value}:00+08:00` : '';
+    box.querySelectorAll('[data-sp-duebtn]').forEach(b => {
+      b.onclick = () => {
+        const i = Number(b.dataset.spDuebtn);
+        UI.openDateTimePicker(this.pasteDrafts[i].dueAt, (val) => {
+          this.pasteDrafts[i].dueAt = val || '';
+          this.renderPaste(box);
+        }, { title: 'Task Due Date & Time', defaultTime: '23:59' });
       };
     });
     box.querySelectorAll('[data-sp-crs]').forEach(b => {
@@ -8122,6 +8713,12 @@ const SettingsHub = {
             <button class="btn-ghost btn-sm" id="btnImpJson" type="button">${iconSvg('upload', 14)} Import JSON</button>
           </div>
         </div>
+
+        <div class="section-head"><span class="section-title">Danger Zone · Data Reset</span></div>
+        <div class="card" style="padding:12px;border-color:rgba(239,68,68,0.32)">
+          <div class="muted" style="margin-bottom:10px">Wipe the current semester or delete and reset all saved app data back to a clean slate.</div>
+          <button class="btn-danger btn-sm" id="btnResetData" style="width:100%" type="button">${iconSvg('trash', 14)} Delete &amp; Reset Current Data</button>
+        </div>
       </div>
     `, () => this.open(), 'settings_hub');
 
@@ -8235,6 +8832,27 @@ const SettingsHub = {
           Store.importBackupJson(body.querySelector('#impArea').value);
           UI.closeSheet(); this.open(); UI.toast('Backup restored successfully', false);
         } catch (err) { UI.toast(err.message || 'Invalid JSON', false); }
+      };
+    };
+
+    el.querySelector('#btnResetData').onclick = () => {
+      const semName = Store.activeSemester()?.name || 'Current Term';
+      const body = UI.openSheet('Delete & Reset Data?', `
+        <p class="muted" style="margin-top:0">Choose what you want to delete. Tip: export a JSON backup first if you want a copy.</p>
+        <div class="field">
+          <button class="btn-ghost" id="btnClearCurSem" style="width:100%" type="button">${iconSvg('trash', 14)} Clear "${escHtml(semName)}" Only</button>
+        </div>
+        <button class="btn-danger" id="btnFactoryReset" style="width:100%" type="button">${iconSvg('alert', 14)} Delete &amp; Reset All App Data</button>
+      `);
+      body.querySelector('#btnClearCurSem').onclick = () => {
+        Store.clearCurrentSemesterData();
+        UI.closeSheet(); this.open();
+      };
+      body.querySelector('#btnFactoryReset').onclick = () => {
+        Store.resetAllData();
+        UI.closeSheet(); UI.closeSubView();
+        UI.switchTab(0, true);
+        UI.toast('All data deleted and reset', false);
       };
     };
   }

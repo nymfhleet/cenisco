@@ -158,14 +158,15 @@ const TasksView = {
   },
 
   // Zero visible priority weight indicator & zero manual progress slider
-  openForm(existing) {
+  openForm(existing, defaultCourseId = null) {
     if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
     const isEdit = Boolean(existing);
     const courses = Store.scoped('courses');
-    let courseId = existing?.courseId || (courses[0]?.id || '');
+    let courseId = existing?.courseId || defaultCourseId || (courses[0]?.id || '');
     let actType = existing?.activityType || 'Assignment';
     let subtasks = Array.isArray(existing?.subtasks) ? JSON.parse(JSON.stringify(existing.subtasks)) : [];
-    const dueVal = existing?.dueAt ? existing.dueAt.slice(0, 16) : '';
+    let dueAt = isEdit ? (existing?.dueAt || '') : `${getPhtParts().isoDate}T23:59:00+08:00`;
+    const fmtDue = (iso) => iso ? `${DateUtil.shortDay(iso.slice(0, 10))}, ${DateUtil.formatShort(iso.slice(0, 10))} · ${DateUtil.format12h(iso.slice(11, 16) || '23:59')}` : 'No due date (tap to set)';
 
     const el = UI.openEntryModal(`
       <div class="sub-header">
@@ -195,7 +196,15 @@ const TasksView = {
           </div>
         </div>
 
-        <div class="field"><label>Due Date &amp; Time</label><input class="input" id="tfDue" type="datetime-local" value="${escHtml(dueVal)}" /></div>
+        <div class="field">
+          <label>Due Date &amp; Time</label>
+          <div class="input-wrap">
+            <button class="picker-trigger" id="tfDueBtn" type="button" style="flex:1;min-height:42px">
+              <span id="tfDueLbl">${escHtml(fmtDue(dueAt))}</span>${iconSvg('calendar', 15)}
+            </button>
+            <button class="icon-btn" id="tfDueClr" type="button" aria-label="Clear due date" ${dueAt ? '' : 'hidden'}>${iconSvg('close', 14)}</button>
+          </div>
+        </div>
 
         <div class="section-head" style="margin-top:8px"><span class="section-title">Personal Subtasks (Your Progress Only)</span></div>
         <div class="card" style="padding:11px">
@@ -268,11 +277,18 @@ const TasksView = {
       };
     }
 
+    const syncDueUi = () => {
+      el.querySelector('#tfDueLbl').textContent = fmtDue(dueAt);
+      el.querySelector('#tfDueClr').hidden = !dueAt;
+    };
+    el.querySelector('#tfDueBtn').onclick = () => {
+      UI.openDateTimePicker(dueAt, (val) => { dueAt = val || ''; syncDueUi(); }, { title: 'Task Due Date & Time', defaultTime: '23:59' });
+    };
+    el.querySelector('#tfDueClr').onclick = () => { dueAt = ''; syncDueUi(); };
+
     el.querySelector('#btnSaveTask').onclick = () => {
       const title = el.querySelector('#tfTitle').value.trim();
       if (!title) return UI.toast('Enter a task title', false);
-      const rawDue = el.querySelector('#tfDue').value;
-      const dueAt = rawDue ? `${rawDue}:00+08:00` : '';
       const imTitle = el.querySelector('#tfImTitle').value.trim();
       const imUrl = el.querySelector('#tfImUrl').value.trim();
       const imNotes = el.querySelector('#tfImNotes').value.trim();
@@ -311,5 +327,5 @@ const TasksView = {
 };
 
 Modules.tabs[2] = (pane) => TasksView.render(pane);
-Modules.openTaskForm = (t) => TasksView.openForm(t);
+Modules.openTaskForm = (t, cid = null) => TasksView.openForm(t, cid);
 Modules.openQuickImViewer = (id) => TasksView.openQuickImViewer(id);

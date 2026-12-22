@@ -250,20 +250,42 @@ const SemesterManager = {
   openForm(existing) {
     const isEdit = Boolean(existing);
     const curSem = Store.activeSemester();
+    let startDate = existing?.startDate || '';
+    let endDate = existing?.endDate || '';
     const body = UI.openSheet(isEdit ? 'Edit Semester' : 'New Semester', `
       <div class="field"><label>Semester Name</label><input class="input" id="semName" value="${escHtml(existing?.name || '')}" placeholder="e.g., 2nd Sem 2026-27" /></div>
       <div class="grid-2">
-        <div class="field"><label>Start Date</label><input class="input" id="semStart" type="date" value="${escHtml(existing?.startDate || '')}" /></div>
-        <div class="field"><label>End Date</label><input class="input" id="semEnd" type="date" value="${escHtml(existing?.endDate || '')}" /></div>
+        <div class="field">
+          <label>Start Date</label>
+          <button class="picker-trigger" id="semStartBtn" type="button">
+            <span id="semStartLbl">${startDate ? DateUtil.formatShort(startDate) : 'Select date'}</span>${iconSvg('calendar', 14)}
+          </button>
+        </div>
+        <div class="field">
+          <label>End Date</label>
+          <button class="picker-trigger" id="semEndBtn" type="button">
+            <span id="semEndLbl">${endDate ? DateUtil.formatShort(endDate) : 'Select date'}</span>${iconSvg('calendar', 14)}
+          </button>
+        </div>
       </div>
       ${!isEdit ? `<label class="row-gap" style="margin:4px 0 14px;font-size:12.5px;color:var(--text-2);cursor:pointer"><input type="checkbox" id="semClone" /><span>Clone courses & schedule from ${escHtml(curSem?.name || 'current term')}</span></label>` : ''}
       <button class="btn-primary" id="btnSaveSem" style="width:100%" type="button">${isEdit ? 'Save Changes' : 'Create Semester'}</button>
     `);
+    body.querySelector('#semStartBtn').onclick = () => {
+      UI.openDatePicker(startDate, (iso) => {
+        startDate = iso;
+        body.querySelector('#semStartLbl').textContent = iso ? DateUtil.formatShort(iso) : 'Select date';
+      }, { title: 'Semester Start Date', allowClear: true });
+    };
+    body.querySelector('#semEndBtn').onclick = () => {
+      UI.openDatePicker(endDate, (iso) => {
+        endDate = iso;
+        body.querySelector('#semEndLbl').textContent = iso ? DateUtil.formatShort(iso) : 'Select date';
+      }, { title: 'Semester End Date', allowClear: true });
+    };
     body.querySelector('#btnSaveSem').onclick = () => {
       const name = body.querySelector('#semName').value.trim();
       if (!name) return UI.toast('Enter a semester name', false);
-      const startDate = body.querySelector('#semStart').value;
-      const endDate = body.querySelector('#semEnd').value;
       const clone = !isEdit && body.querySelector('#semClone')?.checked;
       Store.mutate(isEdit ? `Updated ${name}` : `Created ${name}`, 'semester', (st) => {
         if (isEdit) {

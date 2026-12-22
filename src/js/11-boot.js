@@ -225,6 +225,12 @@ const SettingsHub = {
             <button class="btn-ghost btn-sm" id="btnImpJson" type="button">${iconSvg('upload', 14)} Import JSON</button>
           </div>
         </div>
+
+        <div class="section-head"><span class="section-title">Danger Zone · Data Reset</span></div>
+        <div class="card" style="padding:12px;border-color:rgba(239,68,68,0.32)">
+          <div class="muted" style="margin-bottom:10px">Wipe the current semester or delete and reset all saved app data back to a clean slate.</div>
+          <button class="btn-danger btn-sm" id="btnResetData" style="width:100%" type="button">${iconSvg('trash', 14)} Delete &amp; Reset Current Data</button>
+        </div>
       </div>
     `, () => this.open(), 'settings_hub');
 
@@ -338,6 +344,27 @@ const SettingsHub = {
           Store.importBackupJson(body.querySelector('#impArea').value);
           UI.closeSheet(); this.open(); UI.toast('Backup restored successfully', false);
         } catch (err) { UI.toast(err.message || 'Invalid JSON', false); }
+      };
+    };
+
+    el.querySelector('#btnResetData').onclick = () => {
+      const semName = Store.activeSemester()?.name || 'Current Term';
+      const body = UI.openSheet('Delete & Reset Data?', `
+        <p class="muted" style="margin-top:0">Choose what you want to delete. Tip: export a JSON backup first if you want a copy.</p>
+        <div class="field">
+          <button class="btn-ghost" id="btnClearCurSem" style="width:100%" type="button">${iconSvg('trash', 14)} Clear "${escHtml(semName)}" Only</button>
+        </div>
+        <button class="btn-danger" id="btnFactoryReset" style="width:100%" type="button">${iconSvg('alert', 14)} Delete &amp; Reset All App Data</button>
+      `);
+      body.querySelector('#btnClearCurSem').onclick = () => {
+        Store.clearCurrentSemesterData();
+        UI.closeSheet(); this.open();
+      };
+      body.querySelector('#btnFactoryReset').onclick = () => {
+        Store.resetAllData();
+        UI.closeSheet(); UI.closeSubView();
+        UI.switchTab(0, true);
+        UI.toast('All data deleted and reset', false);
       };
     };
   }

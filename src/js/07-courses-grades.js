@@ -296,7 +296,7 @@ const CoursesView = {
   },
 
   // Fast Global Grade Input Sheet (for Sidebar "Input Score" shortcut & Quick Add)
-  openQuickGrade(onDone = null) {
+  openQuickGrade(onDone = null, defaultCourseId = null) {
     if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
     UI.setDrawer(false);
     const courses = Store.scoped('courses');
@@ -305,8 +305,9 @@ const CoursesView = {
       return this.openCourseForm(null);
     }
 
-    let courseId = courses[0].id;
-    let critId = (courses[0].grading?.criteria || [])[0]?.id || '';
+    let courseId = (defaultCourseId && courses.some(x => x.id === defaultCourseId)) ? defaultCourseId : courses[0].id;
+    const initCourse = courses.find(x => x.id === courseId) || courses[0];
+    let critId = (initCourse.grading?.criteria || [])[0]?.id || '';
 
     const draw = () => {
       const c = courses.find(x => x.id === courseId) || courses[0];
@@ -528,6 +529,13 @@ const CoursesView = {
         </div>
       ` : ''}
 
+      ${!Store.isReadOnly() ? `
+        <div class="grid-2" style="margin-bottom:10px">
+          <button class="btn-primary btn-sm" id="btnCrsQuickTask" type="button" style="min-height:38px;border-radius:11px">${iconSvg('plus', 14)} New Task</button>
+          <button class="btn-ghost btn-sm" id="btnCrsQuickScore" type="button" style="min-height:38px;border-radius:11px">${iconSvg('award', 14)} Input Score</button>
+        </div>
+      ` : ''}
+
       <div class="seg-bar cols-2" style="margin-bottom:12px">
         <button class="seg-btn ${activeTab === 'grades' ? 'active' : ''}" data-ctab="grades" type="button">Grades &amp; Goal</button>
         <button class="seg-btn ${activeTab === 'materials' ? 'active' : ''}" data-ctab="materials" type="button">Materials (${(c.materials || []).length})</button>
@@ -554,15 +562,15 @@ const CoursesView = {
           </div>
         </div>
 
-        <div class="row-between" style="margin-bottom:8px">
-          <div class="row-gap">
-            <span class="section-title">Custom Criteria</span>
-            <span class="badge ${totalWeight === 100 ? 'teal' : 'amber'}">Total: ${totalWeight}%</span>
+        <div class="row-between" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
+          <div class="row-gap" style="gap:6px">
+            <span class="section-title">Criteria</span>
+            <span class="badge ${totalWeight === 100 ? 'teal' : 'amber'}">${totalWeight}%</span>
           </div>
-          <div class="row-gap">
-            <button class="btn-ghost btn-sm" id="btnBasePick" type="button">Base-${c.grading.base || 0}</button>
-            ${totalWeight !== 100 && criteria.length ? `<button class="btn-ghost btn-sm" id="btnAutoBal" type="button">Auto-Balance</button>` : ''}
-            <button class="btn-primary btn-sm" id="btnAddCrit" type="button">${iconSvg('plus', 13)} Criterion</button>
+          <div class="row-gap" style="gap:6px;flex-wrap:wrap">
+            <button class="btn-ghost btn-sm" id="btnBasePick" type="button" style="min-height:30px;padding:0 9px;font-size:11px">Base-${c.grading.base || 0}</button>
+            ${totalWeight !== 100 && criteria.length ? `<button class="btn-ghost btn-sm" id="btnAutoBal" type="button" style="min-height:30px;padding:0 9px;font-size:11px">Balance</button>` : ''}
+            <button class="btn-primary btn-sm" id="btnAddCrit" type="button" style="min-height:30px;padding:0 9px;font-size:11px">${iconSvg('plus', 12)} Criterion</button>
           </div>
         </div>
 
@@ -630,6 +638,11 @@ const CoursesView = {
         `).join('') : '<div class="card muted">No materials saved for this course yet.</div>'}
       `}
     `;
+
+    const qTask = body.querySelector('#btnCrsQuickTask');
+    if (qTask) qTask.onclick = () => Modules.openTaskForm && Modules.openTaskForm(null, courseId);
+    const qScore = body.querySelector('#btnCrsQuickScore');
+    if (qScore) qScore.onclick = () => this.openQuickGrade(() => this.renderCourseDetailBody(body, courseId, activeTab), courseId);
 
     const rsc = body.querySelector('#btnResyncCrs');
     if (rsc) rsc.onclick = () => {
@@ -842,4 +855,4 @@ Modules.tabs[3] = (pane) => CoursesView.render(pane);
 Modules.openCourseForm = (c) => CoursesView.openCourseForm(c);
 Modules.openCourseDetail = (id) => CoursesView.openCourseDetail(id);
 Modules.openPerformanceView = () => CoursesView.openPerformanceView();
-Modules.openQuickGrade = (cb) => CoursesView.openQuickGrade(cb);
+Modules.openQuickGrade = (cb, cid = null) => CoursesView.openQuickGrade(cb, cid);

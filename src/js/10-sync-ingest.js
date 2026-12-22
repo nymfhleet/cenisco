@@ -498,7 +498,9 @@ const SyncHub = {
             <div class="grid-2" style="margin-bottom:8px">
               <div class="field" style="margin-bottom:0">
                 <label>Due Date &amp; Time</label>
-                <input class="input" type="datetime-local" data-sp-due="${idx}" value="${escHtml(d.dueAt ? d.dueAt.slice(0, 16) : '')}" style="min-height:38px" />
+                <button class="picker-trigger" data-sp-duebtn="${idx}" type="button" style="min-height:38px">
+                  <span class="truncate">${d.dueAt ? `${DateUtil.formatShort(d.dueAt.slice(0, 10))} · ${DateUtil.format12h(d.dueAt.slice(11, 16) || '23:59')}` : 'Set due date'}</span>${iconSvg('calendar', 13)}
+                </button>
               </div>
               <div class="field" style="margin-bottom:0">
                 <label>Extracted Link / IM</label>
@@ -554,10 +556,13 @@ const SyncHub = {
         this.pasteDrafts[Number(i)][field] = inp.value;
       };
     });
-    box.querySelectorAll('[data-sp-due]').forEach(inp => {
-      inp.onchange = () => {
-        const i = Number(inp.dataset.spDue);
-        this.pasteDrafts[i].dueAt = inp.value ? `${inp.value}:00+08:00` : '';
+    box.querySelectorAll('[data-sp-duebtn]').forEach(b => {
+      b.onclick = () => {
+        const i = Number(b.dataset.spDuebtn);
+        UI.openDateTimePicker(this.pasteDrafts[i].dueAt, (val) => {
+          this.pasteDrafts[i].dueAt = val || '';
+          this.renderPaste(box);
+        }, { title: 'Task Due Date & Time', defaultTime: '23:59' });
       };
     });
     box.querySelectorAll('[data-sp-crs]').forEach(b => {
