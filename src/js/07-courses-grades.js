@@ -21,7 +21,7 @@ const CoursesView = {
           </div>
           <div class="row-gap" style="margin-top:11px">
             <button class="btn-ghost btn-sm" id="btnOpenPerf" style="flex:1" type="button">${iconSvg('chart', 14)} Performance &amp; Grades Summary</button>
-            ${!Store.isReadOnly() && courses.length ? `<button class="btn-ghost btn-sm" id="btnQuickGradeTop" type="button">${iconSvg('plus', 13)} Grade</button>` : ''}
+            ${!Store.isReadOnly() && courses.length ? `<button class="btn-ghost btn-sm" id="btnQuickGradeTop" type="button">${iconSvg('plus', 13)} Score</button>` : ''}
           </div>
         </div>
       </div>
@@ -210,7 +210,7 @@ const CoursesView = {
           <strong style="display:block;font-size:15px">Performance &amp; Grades</strong>
           <span class="muted-xs">${escHtml(sem?.name || '')}</span>
         </div>
-        <button class="btn-primary btn-sm" id="btnPerfAddGrade" type="button">${iconSvg('plus', 13)} Grade</button>
+        <button class="btn-primary btn-sm" id="btnPerfAddGrade" type="button">${iconSvg('plus', 13)} Score</button>
       </div>
       <div class="sub-body">
         <div class="hero-card" style="padding:15px">
@@ -295,7 +295,7 @@ const CoursesView = {
     });
   },
 
-  // Fast Global Grade Input Sheet (for Sidebar "New Grade" shortcut & Quick Add)
+  // Fast Global Grade Input Sheet (for Sidebar "Input Score" shortcut & Quick Add)
   openQuickGrade(onDone = null) {
     if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
     UI.setDrawer(false);
@@ -314,7 +314,7 @@ const CoursesView = {
       if (!crits.some(x => x.id === critId)) critId = crits[0]?.id || '';
       const curCrit = crits.find(x => x.id === critId);
 
-      const body = UI.openSheet('Log New Grade', `
+      const body = UI.openSheet('Input Score', `
         <div class="field">
           <label>Course</label>
           <button class="cselect-trigger" id="qgCourse" type="button">
@@ -333,7 +333,7 @@ const CoursesView = {
             <div class="field"><label>Earned</label><div class="input-wrap"><input class="input" id="qgEarned" type="number" step="0.5" data-calc="1" placeholder="45" /></div></div>
             <div class="field"><label>Max Points</label><div class="input-wrap"><input class="input" id="qgMax" type="number" step="0.5" data-calc="1" placeholder="50" /></div></div>
           </div>
-          <button class="btn-primary" id="btnSaveQg" style="width:100%" type="button">Save Grade Score</button>
+          <button class="btn-primary" id="btnSaveQg" style="width:100%" type="button">Save Score</button>
         ` : `
           <div class="card muted" style="padding:12px">
             <strong>${escHtml(c.code)}</strong> has no grading criteria set yet.

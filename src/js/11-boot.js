@@ -150,7 +150,10 @@ const SettingsHub = {
 
         <div class="card" style="padding:6px 13px">
           <div class="switch-row">
-            <div><strong style="font-size:13px">Dark Mode</strong><div class="muted-xs">Neutral charcoal theme</div></div>
+            <div class="row-gap">
+              <span class="ic" style="color:var(--teal-text)">${iconSvg(AppMeta.theme === 'dark' ? 'moon' : 'sun', 18)}</span>
+              <div><strong style="font-size:13px">${AppMeta.theme === 'dark' ? 'Dark Mode' : 'Light Mode'}</strong><div class="muted-xs">Switch appearance theme</div></div>
+            </div>
             <button class="toggle ${AppMeta.theme === 'dark' ? 'on' : ''}" id="setThemeTog" type="button"></button>
           </div>
           <div class="switch-row">
@@ -340,7 +343,7 @@ const SettingsHub = {
   }
 };
 
-// Push-Slide Sidebar Drawer — Shortcuts (New Task / New Schedule / New Grade) + Expandable Sections (Chevrons ONLY on expandable groups)
+// Push-Slide Sidebar Drawer — Shortcuts (New Task / New Schedule / Input Score) + Expandable Sections (Chevrons ONLY on expandable groups)
 const drawerGroups = {
   views: true,
   tools: false,
@@ -381,7 +384,7 @@ Modules.drawerRenderer = (container) => {
       </button>
       <button class="drawer-tile" id="drNewGrade" type="button">
         <span class="ic" style="color:var(--cyan)">${iconSvg('award', 22)}</span>
-        <span>New Grade</span>
+        <span>Input Score</span>
       </button>
     </div>
 
@@ -455,7 +458,7 @@ Modules.drawerRenderer = (container) => {
     </button>
     ${drawerGroups.settings ? `
       <div class="drawer-indent">
-        <button class="drawer-row" id="drTheme" type="button"><span>Theme</span><span class="badge">${AppMeta.theme}</span></button>
+        <button class="drawer-row" id="drTheme" type="button"><span class="row-gap">${iconSvg(AppMeta.theme === 'dark' ? 'moon' : 'sun', 18)}<span>${AppMeta.theme === 'dark' ? 'Dark Mode' : 'Light Mode'}</span></span><span class="badge">${AppMeta.theme === 'dark' ? 'Dark' : 'Light'}</span></button>
         <button class="drawer-row" id="drChHist" type="button"><span class="row-gap">${iconSvg('history', 18)}<span>Change History</span></span></button>
         <button class="drawer-row" id="drSettings" type="button"><span class="row-gap">${iconSvg('sliders', 18)}<span>Settings, Sync &amp; Backup</span></span></button>
       </div>
@@ -510,7 +513,7 @@ Modules.onQuickAdd = () => {
       </button>
       <button class="qa-tile" id="qaGrade" type="button">
         <span class="qa-icon" style="background:rgba(6,182,212,0.16);color:var(--cyan)">${iconSvg('award', 20)}</span>
-        <div><strong style="display:block;font-size:13.5px">New Grade</strong><span class="muted-xs">Log a score fast</span></div>
+        <div><strong style="display:block;font-size:13.5px">Input Score</strong><span class="muted-xs">Log a score fast</span></div>
       </button>
     </div>
     <button class="btn-ghost" id="qaPaste" style="width:100%;margin-top:10px" type="button">${iconSvg('paste', 15)} Smart Paste Multiple Tasks</button>

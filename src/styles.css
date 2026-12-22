@@ -638,3 +638,80 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
   text-align: left;
 }
 .drawer-group-btn:active { background: var(--elev); }
+/* Visual Weekly Timetable Grid (List | Timetable mode + Photo Export Preview) */
+.tt-scroll {
+  overflow-x: auto; scrollbar-width: none; border-radius: 16px;
+  border: 1px solid var(--border); background: var(--card);
+}
+.tt-scroll::-webkit-scrollbar { display: none; }
+.tt-board {
+  min-width: 680px; display: grid;
+  background: var(--card);
+}
+.tt-head-row {
+  display: grid; border-bottom: 1.5px solid var(--border-strong);
+  background: var(--elev);
+}
+.tt-head-cell {
+  padding: 10px 4px; text-align: center; font-size: 11px; font-weight: 800;
+  letter-spacing: 0.05em; color: var(--text); border-right: 1px solid var(--border);
+}
+.tt-head-cell:last-child { border-right: 0; }
+.tt-body-grid { display: grid; position: relative; }
+.tt-time-axis {
+  position: relative; border-right: 1px solid var(--border);
+  background: var(--elev);
+}
+.tt-time-tick {
+  position: absolute; left: 0; right: 4px; font-size: 9.5px; font-weight: 600;
+  color: var(--text-3); text-align: right; transform: translateY(-50%);
+  font-variant-numeric: tabular-nums;
+}
+.tt-day-col {
+  position: relative; border-right: 1px solid var(--border);
+}
+.tt-day-col:last-child { border-right: 0; }
+.tt-hour-line {
+  position: absolute; left: 0; right: 0; height: 1px; background: var(--border); opacity: 0.55;
+  pointer-events: none;
+}
+.tt-noon-line {
+  position: absolute; left: 0; right: 0; height: 1.5px; background: var(--border-strong);
+  pointer-events: none;
+}
+.tt-no-class {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.tt-no-class span {
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  font-size: 14px; font-weight: 800; letter-spacing: 0.18em;
+  color: var(--text-3); opacity: 0.34; white-space: nowrap;
+}
+.tt-block {
+  position: absolute; left: 4px; right: 4px; border-radius: 10px;
+  padding: 5px 6px; overflow: hidden; text-align: center;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  border: 1px solid var(--border-strong); background: var(--elev);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+}
+.tt-block-time {
+  font-size: 10px; font-weight: 800; color: var(--text);
+  font-variant-numeric: tabular-nums; line-height: 1.15;
+}
+.tt-block-div {
+  width: 72%; height: 1.5px; margin: 3px auto; border-radius: 99px; opacity: 0.7;
+}
+.tt-block-title {
+  font-size: 10px; font-weight: 600; color: var(--text-2); line-height: 1.2;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tt-block-sub {
+  font-size: 9px; color: var(--text-3); margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.tt-preview-img {
+  width: 100%; max-height: 290px; object-fit: contain;
+  border-radius: 12px; border: 1px solid var(--border-strong);
+  background: #050505; display: block; margin: 8px 0 12px;
+}

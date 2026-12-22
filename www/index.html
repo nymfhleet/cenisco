@@ -648,6 +648,83 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
   text-align: left;
 }
 .drawer-group-btn:active { background: var(--elev); }
+/* Visual Weekly Timetable Grid (List | Timetable mode + Photo Export Preview) */
+.tt-scroll {
+  overflow-x: auto; scrollbar-width: none; border-radius: 16px;
+  border: 1px solid var(--border); background: var(--card);
+}
+.tt-scroll::-webkit-scrollbar { display: none; }
+.tt-board {
+  min-width: 680px; display: grid;
+  background: var(--card);
+}
+.tt-head-row {
+  display: grid; border-bottom: 1.5px solid var(--border-strong);
+  background: var(--elev);
+}
+.tt-head-cell {
+  padding: 10px 4px; text-align: center; font-size: 11px; font-weight: 800;
+  letter-spacing: 0.05em; color: var(--text); border-right: 1px solid var(--border);
+}
+.tt-head-cell:last-child { border-right: 0; }
+.tt-body-grid { display: grid; position: relative; }
+.tt-time-axis {
+  position: relative; border-right: 1px solid var(--border);
+  background: var(--elev);
+}
+.tt-time-tick {
+  position: absolute; left: 0; right: 4px; font-size: 9.5px; font-weight: 600;
+  color: var(--text-3); text-align: right; transform: translateY(-50%);
+  font-variant-numeric: tabular-nums;
+}
+.tt-day-col {
+  position: relative; border-right: 1px solid var(--border);
+}
+.tt-day-col:last-child { border-right: 0; }
+.tt-hour-line {
+  position: absolute; left: 0; right: 0; height: 1px; background: var(--border); opacity: 0.55;
+  pointer-events: none;
+}
+.tt-noon-line {
+  position: absolute; left: 0; right: 0; height: 1.5px; background: var(--border-strong);
+  pointer-events: none;
+}
+.tt-no-class {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.tt-no-class span {
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  font-size: 14px; font-weight: 800; letter-spacing: 0.18em;
+  color: var(--text-3); opacity: 0.34; white-space: nowrap;
+}
+.tt-block {
+  position: absolute; left: 4px; right: 4px; border-radius: 10px;
+  padding: 5px 6px; overflow: hidden; text-align: center;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  border: 1px solid var(--border-strong); background: var(--elev);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+}
+.tt-block-time {
+  font-size: 10px; font-weight: 800; color: var(--text);
+  font-variant-numeric: tabular-nums; line-height: 1.15;
+}
+.tt-block-div {
+  width: 72%; height: 1.5px; margin: 3px auto; border-radius: 99px; opacity: 0.7;
+}
+.tt-block-title {
+  font-size: 10px; font-weight: 600; color: var(--text-2); line-height: 1.2;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tt-block-sub {
+  font-size: 9px; color: var(--text-3); margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.tt-preview-img {
+  width: 100%; max-height: 290px; object-fit: contain;
+  border-radius: 12px; border: 1px solid var(--border-strong);
+  background: #050505; display: block; margin: 8px 0 12px;
+}
 
   </style>
 </head>
@@ -744,8 +821,8 @@ input[type="range"] { width: 100%; accent-color: var(--teal-bright); }
 /* === 00-config.js === */
 const APP_NAME = 'Cenisco';
 const APP_SLUG = 'cenisco';
-const APP_VERSION = '1.3.0';
-const APP_VERSION_CODE = 10300;
+const APP_VERSION = '1.3.1';
+const APP_VERSION_CODE = 10301;
 const SCHEMA_VERSION = 5;
 const DEFAULT_OTA_REPO = 'nymfhleet/cenisco';
 const BRAND_ICON_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(
@@ -820,7 +897,11 @@ const SVG_PATHS = {
   award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>',
   layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
   unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>',
-  flask: '<path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V3"/>'
+  flask: '<path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/>',
+  moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>'
 };
 
 const ICONS_ACTIVE = {
@@ -2593,13 +2674,402 @@ const ScheduleEngine = {
   }
 };
 
-// Table-Aware COR / OCR / ICS Schedule Importer v2 with Multi-Slot Courses & Optional Rooms
+// High-Resolution Weekly Timetable Photo Exporter (Landscape 1920x1080 & Portrait 1080x1920)
+const TimetableExporter = {
+  orientation: 'landscape', // 'landscape' | 'portrait'
+  theme: null,              // 'dark' | 'light'
+  includeSunday: true,
+  lastDataUrl: '',
+
+  open() {
+    if (!this.theme) this.theme = AppMeta.theme || 'dark';
+    this.renderSheet();
+  },
+
+  formatCompact12h(hhmm) {
+    if (!hhmm || !hhmm.includes(':')) return hhmm || '';
+    const [hStr, mStr] = hhmm.split(':');
+    let h = Number(hStr) % 12;
+    if (h === 0) h = 12;
+    return `${h}:${mStr}`;
+  },
+
+  roundRectPath(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  },
+
+  wrapLines(ctx, text, maxW, maxLines = 3) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const lines = [];
+    let cur = words[0];
+    for (let i = 1; i < words.length; i++) {
+      const cand = cur + ' ' + words[i];
+      if (ctx.measureText(cand).width <= maxW) {
+        cur = cand;
+      } else {
+        lines.push(cur);
+        cur = words[i];
+        if (lines.length === maxLines - 1) {
+          const rest = words.slice(i).join(' ');
+          let trimmed = rest;
+          while (trimmed.length > 3 && ctx.measureText(trimmed + '...').width > maxW) {
+            trimmed = trimmed.slice(0, -1);
+          }
+          lines.push(trimmed === rest ? trimmed : trimmed.trim() + '...');
+          return lines;
+        }
+      }
+    }
+    lines.push(cur);
+    return lines.slice(0, maxLines);
+  },
+
+  buildCanvasDataUrl() {
+    const isLand = this.orientation === 'landscape';
+    const W = isLand ? 1920 : 1080;
+    const H = isLand ? 1080 : 1920;
+    const isDark = this.theme === 'dark';
+
+    const pal = isDark ? {
+      bg: '#0b0b0c', surface: '#141416', headBg: '#1b1b1f',
+      grid: '#26262b', gridStrong: '#3b3b44', text: '#f4f4f5',
+      text2: '#b4b4be', text3: '#71717a', cardBg: '#1c1c21',
+      noClass: 'rgba(244, 244, 245, 0.14)', accent: '#14b8a6'
+    } : {
+      bg: '#f4f4f6', surface: '#ffffff', headBg: '#e8eaee',
+      grid: '#d4d6dc', gridStrong: '#9ca3af', text: '#111114',
+      text2: '#3f3f46', text3: '#71717a', cardBg: '#f3f4f6',
+      noClass: 'rgba(17, 17, 20, 0.14)', accent: '#0d9488'
+    };
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const sem = Store.activeSemester();
+    const sec = Store.state.section;
+    const courses = Store.scoped('courses');
+    const cMap = Object.fromEntries(courses.map(c => [c.id, c]));
+    const sessions = Store.scoped('sessions');
+
+    const dayOrder = this.includeSunday ? [1, 2, 3, 4, 5, 6, 0] : [1, 2, 3, 4, 5, 6];
+    const dayLabels = isLand
+      ? ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
+      : ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+    const labelsForOrder = dayOrder.map(d => dayLabels[d === 0 ? 6 : d - 1]);
+
+    // Compute dynamic hour bounds (rounded to full hours, min 7:00 AM .. 8:00 PM)
+    let minMin = 7 * 60;
+    let maxMin = 20 * 60;
+    sessions.forEach(s => {
+      const sm = DateUtil.toMinutes(s.startTime);
+      const em = DateUtil.toMinutes(s.endTime);
+      if (sm < minMin) minMin = Math.floor(sm / 60) * 60;
+      if (em > maxMin) maxMin = Math.ceil(em / 60) * 60;
+    });
+    minMin = Math.max(6 * 60, Math.min(minMin, 8 * 60));
+    maxMin = Math.min(22 * 60, Math.max(maxMin, 19 * 60));
+    const totalMins = Math.max(60, maxMin - minMin);
+
+    const padX = isLand ? 44 : 32;
+    const padTop = isLand ? 34 : 52;
+    const padBot = isLand ? 34 : 44;
+    const titleH = isLand ? 68 : 92;
+
+    // Header Title + Metadata
+    ctx.fillStyle = pal.text;
+    ctx.font = `800 ${isLand ? 34 : 38}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const titleText = sec?.joined && sec.name ? `${sec.name} · Weekly Schedule` : 'Weekly Class Schedule';
+    ctx.fillText(titleText, padX, padTop);
+
+    ctx.fillStyle = pal.text3;
+    ctx.font = `600 ${isLand ? 18 : 20}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.fillText(`${sem?.name || 'Current Term'} · Generated by Cenisco`, padX, padTop + (isLand ? 40 : 48));
+
+    // Table container
+    const boardX = padX;
+    const boardY = padTop + titleH;
+    const boardW = W - padX * 2;
+    const boardH = H - boardY - padBot;
+    const headH = isLand ? 58 : 66;
+    const timeColW = isLand ? 96 : 74;
+    const colW = (boardW - timeColW) / dayOrder.length;
+    const bodyY = boardY + headH;
+    const bodyH = boardH - headH;
+
+    // Outer rounded board
+    ctx.save();
+    this.roundRectPath(ctx, boardX, boardY, boardW, boardH, 20);
+    ctx.fillStyle = pal.surface;
+    ctx.fill();
+    ctx.clip();
+
+    // Header band
+    ctx.fillStyle = pal.headBg;
+    ctx.fillRect(boardX, boardY, boardW, headH);
+
+    // Time axis background
+    ctx.fillStyle = pal.headBg;
+    ctx.fillRect(boardX, bodyY, timeColW, bodyH);
+
+    // Horizontal hour lines + noon divider + time ticks
+    const yForMin = (m) => bodyY + ((m - minMin) / totalMins) * bodyH;
+    for (let m = minMin; m <= maxMin; m += 60) {
+      const y = yForMin(m);
+      const isNoon = m === 12 * 60;
+      ctx.strokeStyle = isNoon ? pal.gridStrong : pal.grid;
+      ctx.lineWidth = isNoon ? 2.2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(boardX + timeColW, y);
+      ctx.lineTo(boardX + boardW, y);
+      ctx.stroke();
+
+      if (m < maxMin) {
+        const h24 = Math.floor(m / 60);
+        const h12 = h24 % 12 || 12;
+        const ap = h24 >= 12 ? 'PM' : 'AM';
+        ctx.fillStyle = isNoon ? pal.text : pal.text3;
+        ctx.font = `700 ${isLand ? 14 : 13}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${h12} ${ap}`, boardX + timeColW - 12, y + 14);
+      }
+    }
+
+    // Header bottom line
+    ctx.strokeStyle = pal.gridStrong;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(boardX, bodyY);
+    ctx.lineTo(boardX + boardW, bodyY);
+    ctx.stroke();
+
+    // Time label in header corner
+    ctx.fillStyle = pal.text3;
+    ctx.font = `800 ${isLand ? 13 : 12}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('TIME', boardX + timeColW / 2, boardY + headH / 2);
+
+    // Day columns
+    dayOrder.forEach((dow, idx) => {
+      const cx = boardX + timeColW + idx * colW;
+
+      // Vertical column border
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, boardY);
+      ctx.lineTo(cx, boardY + boardH);
+      ctx.stroke();
+
+      // Day heading
+      ctx.fillStyle = pal.text;
+      ctx.font = `800 ${isLand ? 19 : 18}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelsForOrder[idx], cx + colW / 2, boardY + headH / 2);
+
+      const daySessions = sessions
+        .filter(s => Number(s.dayOfWeek) === dow)
+        .sort((a, b) => DateUtil.toMinutes(a.startTime) - DateUtil.toMinutes(b.startTime));
+
+      if (!daySessions.length) {
+        // Clean vertical NO CLASSES watermark like reference image
+        ctx.save();
+        ctx.translate(cx + colW / 2, bodyY + bodyH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = pal.noClass;
+        ctx.font = `800 ${isLand ? 44 : 42}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('NO CLASSES', 0, 0);
+        ctx.restore();
+        return;
+      }
+
+      daySessions.forEach(s => {
+        const course = cMap[s.courseId];
+        const sm = DateUtil.toMinutes(s.startTime);
+        const em = Math.max(sm + 30, DateUtil.toMinutes(s.endTime));
+        const top = yForMin(sm) + 3;
+        const bot = yForMin(em) - 3;
+        const bh = Math.max(38, bot - top);
+        const bx = cx + 7;
+        const bw = colW - 14;
+        const col = course?.accentColor || pal.accent;
+
+        // Card fill + subtle accent border & left bar
+        this.roundRectPath(ctx, bx, top, bw, bh, 12);
+        ctx.fillStyle = pal.cardBg;
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Subtle tinted overlay
+        ctx.save();
+        this.roundRectPath(ctx, bx, top, bw, bh, 12);
+        ctx.clip();
+        ctx.fillStyle = col;
+        ctx.globalAlpha = isDark ? 0.14 : 0.10;
+        ctx.fillRect(bx, top, bw, bh);
+        ctx.globalAlpha = 1;
+        ctx.fillRect(bx, top, 6, bh);
+        ctx.restore();
+
+        // Card inner text: Time -> Divider -> Title -> Code/Room
+        const innerW = bw - 18;
+        const midX = bx + bw / 2 + 2;
+        const timeStr = `${this.formatCompact12h(s.startTime)} - ${this.formatCompact12h(s.endTime)}`;
+        const titleStr = course?.title || course?.code || 'Class';
+        const subStr = [course?.code, s.locationOrUrl || (s.modality === 'online' ? 'Online' : '')].filter(Boolean).join(' · ');
+
+        const timeFontSz = isLand ? (bh < 70 ? 15 : 18) : (bh < 95 ? 14 : 16);
+        const titleFontSz = isLand ? (bh < 70 ? 13 : 15) : (bh < 95 ? 12.5 : 14.5);
+        const subFontSz = isLand ? 12 : 11.5;
+
+        ctx.font = `600 ${titleFontSz}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        const maxTitleLines = bh > 120 ? 3 : (bh > 80 ? 2 : 1);
+        const titleLines = this.wrapLines(ctx, titleStr, innerW, maxTitleLines);
+        const showSub = bh >= 92 && Boolean(subStr);
+
+        const lineH = titleFontSz * 1.24;
+        const contentH = timeFontSz + 10 + titleLines.length * lineH + (showSub ? (subFontSz + 6) : 0);
+        let ty = top + Math.max(8, (bh - contentH) / 2);
+
+        // Time text
+        ctx.fillStyle = pal.text;
+        ctx.font = `800 ${timeFontSz}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(timeStr, midX, ty);
+        ty += timeFontSz + 4;
+
+        // Divider bar
+        ctx.fillStyle = col;
+        ctx.globalAlpha = 0.7;
+        ctx.fillRect(midX - innerW * 0.36, ty, innerW * 0.72, 2);
+        ctx.globalAlpha = 1;
+        ty += 6;
+
+        // Title lines
+        ctx.fillStyle = pal.text;
+        ctx.font = `600 ${titleFontSz}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        titleLines.forEach(ln => {
+          ctx.fillText(ln, midX, ty);
+          ty += lineH;
+        });
+
+        // Sub line (Code + Room)
+        if (showSub) {
+          ctx.fillStyle = pal.text2;
+          ctx.font = `600 ${subFontSz}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+          const subTrim = this.wrapLines(ctx, subStr, innerW, 1)[0] || '';
+          ctx.fillText(subTrim, midX, ty + 3);
+        }
+      });
+    });
+
+    ctx.restore();
+
+    // Outer crisp stroke
+    this.roundRectPath(ctx, boardX, boardY, boardW, boardH, 20);
+    ctx.strokeStyle = pal.gridStrong;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    return canvas.toDataURL('image/png');
+  },
+
+  async downloadCurrent() {
+    if (!this.lastDataUrl) this.lastDataUrl = this.buildCanvasDataUrl();
+    const fileName = `cenisco-timetable-${this.orientation}-${getPhtParts().isoDate}.png`;
+    const base64 = this.lastDataUrl.split(',')[1];
+    const fsPlugin = window.Capacitor?.Plugins?.Filesystem;
+    const sharePlugin = window.Capacitor?.Plugins?.Share;
+
+    if (fsPlugin && base64) {
+      try {
+        const saved = await fsPlugin.writeFile({
+          path: `Cenisco/${fileName}`,
+          data: base64,
+          directory: 'DOCUMENTS',
+          recursive: true
+        });
+        UI.toast(`Saved to Documents/Cenisco/${fileName}`, false);
+        if (sharePlugin && saved?.uri) {
+          sharePlugin.share({ title: 'Cenisco Weekly Timetable', url: saved.uri }).catch(() => {});
+        }
+        return;
+      } catch {}
+    }
+
+    try {
+      const a = document.createElement('a');
+      a.href = this.lastDataUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      UI.toast(`Downloaded ${fileName}`, false);
+    } catch {
+      UI.toast('Could not save image on this browser', false);
+    }
+  },
+
+  renderSheet() {
+    this.lastDataUrl = this.buildCanvasDataUrl();
+    const body = UI.openSheet('Export Timetable Photo', `
+      <div class="grid-2" style="margin-bottom:8px">
+        <div class="seg-bar cols-2">
+          <button class="seg-btn ${this.orientation === 'landscape' ? 'active' : ''}" data-tto="landscape" type="button">Landscape</button>
+          <button class="seg-btn ${this.orientation === 'portrait' ? 'active' : ''}" data-tto="portrait" type="button">Portrait</button>
+        </div>
+        <div class="seg-bar cols-2">
+          <button class="seg-btn ${this.theme === 'dark' ? 'active' : ''}" data-ttt="dark" type="button">${iconSvg('moon', 12)} Dark</button>
+          <button class="seg-btn ${this.theme === 'light' ? 'active' : ''}" data-ttt="light" type="button">${iconSvg('sun', 12)} Light</button>
+        </div>
+      </div>
+
+      <div class="switch-row" style="padding:6px 2px 8px">
+        <div><strong style="font-size:12.5px">Include Sunday Column</strong><div class="muted-xs">${this.orientation === 'landscape' ? '1920 × 1080 HD PNG' : '1080 × 1920 Phone PNG'}</div></div>
+        <button class="toggle ${this.includeSunday ? 'on' : ''}" id="togTtSun" type="button"></button>
+      </div>
+
+      <img class="tt-preview-img" src="${this.lastDataUrl}" alt="Weekly timetable preview" />
+
+      <button class="btn-primary" id="btnDlTtPhoto" style="width:100%" type="button">${iconSvg('download', 15)} Save / Share ${this.orientation === 'landscape' ? 'Landscape' : 'Portrait'} Photo</button>
+    `, 'tt_export');
+
+    body.querySelectorAll('[data-tto]').forEach(b => { b.onclick = () => { this.orientation = b.dataset.tto; this.renderSheet(); }; });
+    body.querySelectorAll('[data-ttt]').forEach(b => { b.onclick = () => { this.theme = b.dataset.ttt; this.renderSheet(); }; });
+    body.querySelector('#togTtSun').onclick = () => { this.includeSunday = !this.includeSunday; this.renderSheet(); };
+    body.querySelector('#btnDlTtPhoto').onclick = () => this.downloadCurrent();
+  }
+};
+
+// Table-Aware COR / OCR / ICS Schedule Importer v3 (Gridline Cell Isolation + Stroke-Preserving OCR + Hardened Fallback)
 const ScheduleImporter = {
   previewImageUrl: null,
   showPreviewImg: true,
   statusMsg: '',
   rawText: '',
-  rows: [], // each row = { id, include, code, title, units, professor, slots: [{ days:[], startTime, endTime, modality, locationOrUrl }] }
+  rows: [],
 
   open() {
     if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
@@ -2620,14 +3090,31 @@ const ScheduleImporter = {
   },
 
   splitGluedCodeOcr(tok) {
-    const m = String(tok || '').trim().match(/^(COMP|GEED|INTE|MATH|IT|CS|ENG|PHYS|CHEM|HIST|NSTP|PATHFIT|PE)([0-9OoLlIS]{1,5})$/i);
+    const clean = String(tok || '').replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
+    const m = clean.match(/^(COMP|GEED|INTE|MATH|IT|CS|ENG|PHYS|CHEM|HIST|NSTP|PATHFIT|PE)([0-9OoLlIS]{1,5})$/i);
     if (!m) return null;
     const num = m[2].toUpperCase().replace(/O/g, '0').replace(/[LI]/g, '1').replace(/S/g, '5');
     return `${m[1].toUpperCase()} ${num}`;
   },
 
+  cleanCourseCode(raw) {
+    const cleaned = String(raw || '')
+      .replace(/^[\s|[\](){}_•\-–—.]+/, '')
+      .replace(/^\d{1,2}\s+/, '')
+      .replace(/[|[\](){}]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const glued = this.splitGluedCodeOcr(cleaned);
+    if (glued) return glued;
+    const m = cleaned.match(/^([A-Za-z]{2,8})[\s-]*([0-9OoLlIS]{1,5}[A-Za-z]?)$/);
+    if (!m) return cleaned.toUpperCase();
+    const dept = m[1].toUpperCase();
+    let num = m[2].toUpperCase().replace(/O/g, '0').replace(/[LI]/g, '1');
+    return `${dept} ${num}`;
+  },
+
   parseDaySingle(tok) {
-    const u = String(tok || '').trim().toUpperCase();
+    const u = String(tok || '').replace(/^[^A-Za-z]+|[^A-Za-z]+$/g, '').toUpperCase();
     const map = { SU: 0, SUN: 0, SUNDAY: 0, M: 1, MON: 1, MONDAY: 1, T: 2, TU: 2, TUE: 2, TUES: 2, TUESDAY: 2, W: 3, WED: 3, WEDNESDAY: 3, TH: 4, THU: 4, THUR: 4, THURS: 4, THURSDAY: 4, H: 4, F: 5, FRI: 5, FRIDAY: 5, S: 6, SA: 6, SAT: 6, SATURDAY: 6 };
     return Object.prototype.hasOwnProperty.call(map, u) ? map[u] : null;
   },
@@ -2636,7 +3123,6 @@ const ScheduleImporter = {
     const out = [];
     const s = String(str || '').trim();
     if (!s) return out;
-    // Slash-delimited list preserves order & duplicates (e.g., F/F/S -> [5, 5, 6] for 1-to-1 time pairing!)
     if (s.includes('/')) {
       for (const part of s.split('/')) {
         const d = this.parseDaySingle(part);
@@ -2647,7 +3133,7 @@ const ScheduleImporter = {
     const single = this.parseDaySingle(s);
     if (single !== null) return [single];
 
-    const compact = s.replace(/[\s,&-]+/g, '').toUpperCase();
+    const compact = s.replace(/[\s,&\-–—.]+/g, '').toUpperCase();
     if (/^[MTWFSUH]+$/.test(compact) && compact.length <= 8) {
       let i = 0;
       while (i < compact.length) {
@@ -2684,40 +3170,276 @@ const ScheduleImporter = {
     return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   },
 
+  // Strict room/link extractor: strips Faculty names first & requires word boundaries so "FERMIN" NEVER matches "rm" -> "RMIN"
+  extractRoomOrUrl(text) {
+    const clean = String(text || '')
+      .replace(/Facu[li1t]+y\s*[:;.]?[\s\S]*$/i, '')
+      .replace(/Instructor\s*[:;.]?[\s\S]*$/i, '')
+      .trim();
+    if (!clean) return { modality: 'onsite', locationOrUrl: '' };
+    const urlM = clean.match(/https?:\/\/[^\s|]+/i);
+    const isOnline = Boolean(urlM || /\b(?:online|zoom|google\s*meet|ms\s*teams|teams|virtual|synchronous)\b/i.test(clean));
+    if (urlM) return { modality: 'online', locationOrUrl: urlM[0] };
+    // Require explicit room keyword WITH boundary + space/dot OR classic building-room code with digits (e.g., E-402, S-301, RM 204, LAB 101)
+    const roomM = clean.match(/\b(?:room|rm\.?|bldg\.?|building|hall)\s+[A-Z0-9][A-Z0-9\-]{1,10}\b/i)
+      || clean.match(/\b(?:lab)\s+[A-Z0-9\-]{1,10}\b/i)
+      || clean.match(/\b[A-Z]{1,3}-\d{2,4}[A-Z]?\b/);
+    return {
+      modality: isOnline ? 'online' : 'onsite',
+      locationOrUrl: roomM ? roomM[0].trim() : ''
+    };
+  },
+
+  // Parses a single schedule cell / string into { slots, professor }
+  parseScheduleSegment(schedText, explicitProf = '', explicitRoom = '') {
+    let s = this.normalizeOcrTime(String(schedText || ''));
+    // Rejoin wrapped time ranges like "10:30AM-\n12:30PM"
+    s = s.replace(/(\d{1,2}:\d{2}\s*(?:AM|PM)?\s*[-–—])\s*\r?\n\s*(\d{1,2}:\d{2})/gi, '$1$2');
+
+    // Separate Faculty: ... cleanly before parsing schedule times or rooms
+    let professor = String(explicitProf || '').trim();
+    const facMatch = s.match(/Facu[li1t]+y\s*[:;.]?\s*([^\r\n]*)/i);
+    if (facMatch) {
+      if (!professor && facMatch[1].trim()) professor = facMatch[1].trim();
+      s = s.slice(0, facMatch.index).trim();
+    }
+
+    const tAtom = '(?:\\d{1,2}:\\d{2}\\s*(?:AM|PM)?|\\d{1,2}\\s*(?:AM|PM))';
+    const timeRangeRe = new RegExp(`(${tAtom})\\s*(?:-|–|—|\\bto\\b)\\s*(${tAtom})`, 'gi');
+    const timeMatches = Array.from(s.matchAll(timeRangeRe));
+    if (!timeMatches.length) return { slots: [], professor };
+
+    const beforeTimes = s.slice(0, timeMatches[0].index);
+    const lastTm = timeMatches[timeMatches.length - 1];
+    const afterTimes = s.slice(lastTm.index + lastTm[0].length);
+
+    // Strip section markers like "2 - BSIT 2-2 -" or "BSIT2-2-" cleanly while preserving single-letter days (-T, -S, -M)
+    let dayPart = beforeTimes
+      .replace(/\b\d?\s*[-–—]?\s*[A-Z]{2,6}\s*\d\s*[-–—]\s*\d[A-Z]?\b/gi, ' ')
+      .replace(/[|[\](){}]+/g, ' ')
+      .replace(/^[\s\-–—/,.:]+|[\s\-–—/,.:]+$/g, '')
+      .trim();
+
+    // Extract day token(s) at the end of dayPart (handles T, S, M, W, F, TH, T/F, F/F/S, M/TH, MWF, TTh)
+    let dayTokens = [];
+    const dm = dayPart.match(/(?:^|[\s\-–—,])((?:SU|SUN|MON|TUE|WED|THU|FRI|SAT|TH|TU|SA|M|T|W|F|S)(?:\s*\/\s*(?:SU|SUN|MON|TUE|WED|THU|FRI|SAT|TH|TU|SA|M|T|W|F|S))*)\s*$/i);
+    if (dm) {
+      dayTokens = this.parseCompactDays(dm[1]);
+    }
+    if (!dayTokens.length) {
+      const toks = dayPart.split(/[\s,\-–—]+/).filter(Boolean).reverse();
+      for (const tok of toks) {
+        const parsed = this.parseCompactDays(tok);
+        if (parsed.length) { dayTokens = parsed; break; }
+      }
+    }
+    if (!dayTokens.length) dayTokens = [1];
+
+    const timesParsed = timeMatches.map(tm => {
+      const eu = tm[2].toUpperCase();
+      const eap = eu.includes('PM') ? 'PM' : (eu.includes('AM') ? 'AM' : null);
+      const su = tm[1].toUpperCase();
+      const sap = su.includes('PM') ? 'PM' : (su.includes('AM') ? 'AM' : eap);
+      return {
+        startTime: this.parseTime24(tm[1], sap) || '09:00',
+        endTime: this.parseTime24(tm[2], eap) || '10:30'
+      };
+    });
+
+    const roomInfo = explicitRoom
+      ? { modality: /https?:\/\/|online|meet|zoom/i.test(explicitRoom) ? 'online' : 'onsite', locationOrUrl: explicitRoom.trim() }
+      : this.extractRoomOrUrl(afterTimes);
+
+    const slots = [];
+    if (dayTokens.length === timesParsed.length) {
+      for (let i = 0; i < timesParsed.length; i++) {
+        slots.push({
+          id: uid('sl'), days: [dayTokens[i]],
+          startTime: timesParsed[i].startTime, endTime: timesParsed[i].endTime,
+          modality: roomInfo.modality, locationOrUrl: roomInfo.locationOrUrl
+        });
+      }
+    } else if (timesParsed.length === 1) {
+      slots.push({
+        id: uid('sl'), days: Array.from(new Set(dayTokens)).sort((a, b) => a - b),
+        startTime: timesParsed[0].startTime, endTime: timesParsed[0].endTime,
+        modality: roomInfo.modality, locationOrUrl: roomInfo.locationOrUrl
+      });
+    } else {
+      for (let i = 0; i < timesParsed.length; i++) {
+        const d = dayTokens[i] != null ? dayTokens[i] : dayTokens[dayTokens.length - 1];
+        slots.push({
+          id: uid('sl'), days: [d],
+          startTime: timesParsed[i].startTime, endTime: timesParsed[i].endTime,
+          modality: roomInfo.modality, locationOrUrl: roomInfo.locationOrUrl
+        });
+      }
+    }
+
+    return { slots, professor };
+  },
+
+  // Grid-Aware Cell-by-Cell Extractor using detected table H-lines & V-lines + Tesseract word bounding boxes
+  parseFromOcrGrid(words, grid) {
+    if (!Array.isArray(words) || !words.length || !grid) return [];
+    const { hLines, vLines, scale, pad } = grid;
+    if (!hLines || hLines.length < 3) return [];
+
+    const numRows = hLines.length - 1;
+    const hasCols = vLines && vLines.length >= 4;
+    const numCols = hasCols ? (vLines.length - 1) : 1;
+
+    const cells = Array.from({ length: numRows }, () => Array.from({ length: numCols }, () => []));
+    const findBand = (val, lines) => {
+      for (let i = 0; i < lines.length - 1; i++) {
+        if (val >= lines[i] - 3 && val <= lines[i + 1] + 3) return i;
+      }
+      return -1;
+    };
+
+    for (const w of words) {
+      const txt = String(w.text || '').trim();
+      if (!txt || /^[|[\]_—–\-]+$/.test(txt)) continue;
+      const b = w.bbox;
+      if (!b) continue;
+      const cx = ((b.x0 + b.x1) / 2 - pad) / scale;
+      const cy = ((b.y0 + b.y1) / 2 - pad) / scale;
+      const r = findBand(cy, hLines);
+      if (r < 0) continue;
+      const c = hasCols ? findBand(cx, vLines) : 0;
+      if (c < 0) continue;
+      cells[r][c].push({ text: txt, x: cx, y: cy });
+    }
+
+    const joinCell = (arr) => {
+      if (!arr || !arr.length) return '';
+      // Sort top-to-bottom in line clusters (~10px tolerance), then left-to-right
+      const sorted = [...arr].sort((a, b) => (Math.abs(a.y - b.y) > 9 ? a.y - b.y : a.x - b.x));
+      const lines = [];
+      let curY = sorted[0].y;
+      let curLine = [sorted[0].text];
+      for (let i = 1; i < sorted.length; i++) {
+        if (Math.abs(sorted[i].y - curY) > 9) {
+          lines.push(curLine.join(' '));
+          curY = sorted[i].y;
+          curLine = [sorted[i].text];
+        } else {
+          curLine.push(sorted[i].text);
+        }
+      }
+      lines.push(curLine.join(' '));
+      return lines.join('\n').trim();
+    };
+
+    if (!hasCols) {
+      // Row-band isolated text parsing (still prevents ALL cross-row merges!)
+      const out = [];
+      for (let r = 0; r < numRows; r++) {
+        const rowStr = joinCell(cells[r][0]);
+        if (!rowStr || (/^(?:#\s*)?(?:subject|code|description|lec|lab|unit|schedule)\b/i.test(rowStr) && !/\d{1,2}:\d{2}/.test(rowStr))) continue;
+        const parsed = this.parseScheduleText(rowStr);
+        out.push(...parsed);
+      }
+      return out;
+    }
+
+    // Detect header row & map semantic column indexes
+    let headerRow = -1;
+    let colIdx = { code: -1, title: -1, unit: -1, sched: -1, room: -1, prof: -1 };
+    for (let r = 0; r < Math.min(2, numRows); r++) {
+      const hdrTexts = cells[r].map(c => joinCell(c).toLowerCase());
+      const joined = hdrTexts.join(' ');
+      if (/(?:code|subject|description|schedule|unit)/.test(joined)) {
+        headerRow = r;
+        hdrTexts.forEach((ht, ci) => {
+          if (colIdx.code < 0 && /(?:code|subj)/.test(ht)) colIdx.code = ci;
+          else if (colIdx.title < 0 && /(?:desc|title|course|name)/.test(ht)) colIdx.title = ci;
+          else if (colIdx.unit < 0 && /(?:unit|cred)/.test(ht) && !/lec|lab/.test(ht)) colIdx.unit = ci;
+          else if (colIdx.sched < 0 && /(?:sched|time|day)/.test(ht)) colIdx.sched = ci;
+          else if (colIdx.room < 0 && /(?:room|bldg|loc)/.test(ht)) colIdx.room = ci;
+          else if (colIdx.prof < 0 && /(?:facu|prof|inst)/.test(ht)) colIdx.prof = ci;
+        });
+        break;
+      }
+    }
+
+    // Sensible defaults for standard 7-column PH COR table (#, Code, Description, Lec, Lab, Unit, Schedule)
+    if (colIdx.sched < 0) colIdx.sched = numCols - 1;
+    if (colIdx.code < 0) colIdx.code = numCols >= 6 ? 1 : 0;
+    if (colIdx.title < 0) colIdx.title = Math.min(colIdx.code + 1, colIdx.sched - 1);
+    if (colIdx.unit < 0 && numCols >= 6) colIdx.unit = numCols - 2;
+
+    const out = [];
+    for (let r = headerRow + 1; r < numRows; r++) {
+      const codeRaw = joinCell(cells[r][colIdx.code]).replace(/\n/g, ' ').trim();
+      const titleRaw = joinCell(cells[r][colIdx.title]).replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
+      const unitRaw = colIdx.unit >= 0 ? joinCell(cells[r][colIdx.unit]).replace(/\n/g, ' ').trim() : '';
+      const schedRaw = joinCell(cells[r][colIdx.sched]);
+      const roomRaw = colIdx.room >= 0 ? joinCell(cells[r][colIdx.room]).replace(/\n/g, ' ').trim() : '';
+      const profRaw = colIdx.prof >= 0 ? joinCell(cells[r][colIdx.prof]).replace(/\n/g, ' ').trim() : '';
+
+      if (!schedRaw && !codeRaw) continue;
+      const seg = this.parseScheduleSegment(schedRaw, profRaw, roomRaw);
+      if (!seg.slots.length) continue;
+
+      let units = 3;
+      const um = unitRaw.match(/(\d+(?:\.\d+)?)/);
+      if (um) {
+        let uv = Number(um[1]);
+        if (!um[1].includes('.') && uv >= 10 && uv % 10 === 0) uv = uv / 10;
+        if (uv >= 0.5 && uv <= 9) units = uv;
+      }
+
+      const code = this.cleanCourseCode(codeRaw) || `SUBJ ${out.length + 1}`;
+      out.push({
+        id: uid('imp'), include: true, code,
+        title: (titleRaw || code).slice(0, 90),
+        units, professor: seg.professor || '',
+        slots: seg.slots
+      });
+    }
+    return out;
+  },
+
+  // Hardened Text Parser (for pasted COR text, CSV, or borderless images)
   parseScheduleText(text) {
     let raw = String(text || '').trim();
     if (!raw) return [];
     if (raw.includes('BEGIN:VCALENDAR')) return this.parseIcsSchedule(raw);
 
     raw = this.normalizeOcrTime(raw);
-    // Rejoin wrapped time ranges across line breaks (e.g., "10:30AM-\n12:30PM")
     raw = raw.replace(/(\d{1,2}:\d{2}\s*(?:AM|PM)?\s*[-–—])\s*\r?\n\s*(\d{1,2}:\d{2})/gi, '$1$2');
-    // Rejoin wrapped section markers (e.g., "2-\nBSIT 2-2-")
     raw = raw.replace(/(\b\d\s*[-–])\s*\r?\n\s*([A-Z]{2,6}\s*\d)/gi, '$1 $2');
 
-    const rawLines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const rawLines = raw.split(/\r?\n/)
+      .map(l => l.replace(/^[\s|[\](){}_•\-–—]+/, '').replace(/[|[\]]+$/g, '').trim())
+      .filter(Boolean);
+
     const filtered = rawLines.filter(l => !(
       /^(?:#\s*)?(?:subject|code|description|lec|lab|unit|schedule|section|total|enrolled)\b/i.test(l) &&
       !/\d{1,2}:\d{2}/.test(l)
     ));
 
-    // Group into logical course records (handles multi-line descriptions & Faculty: sub-rows)
     const records = [];
     let cur = null;
-    const rowStartRe = /^(?:\d{1,2}\s+)?([A-Za-z]{2,8}(?:\s+[0-9OoLlIS]{1,5}[A-Za-z]?|[0-9OoLlIS]{2,5}))\b/;
+    const rowStartRe = /^(?:\d{1,2}[.)]?\s+)?([A-Za-z]{2,8}(?:\s+[0-9OoLlIS]{1,5}[A-Za-z]?|[0-9OoLlIS]{1,5}))\b/;
 
     for (const l of filtered) {
-      if (/^Faculty\s*:/i.test(l)) {
-        const fac = l.replace(/^Faculty\s*:\s*/i, '').trim();
+      if (/^Facu[li1t]+y\s*[:;.]?/i.test(l)) {
+        const fac = l.replace(/^Facu[li1t]+y\s*[:;.]?\s*/i, '').trim();
         if (cur && fac) cur.professor = fac;
         continue;
       }
       const m = l.match(rowStartRe);
       let isNewRow = false;
       if (m) {
-        const hasRowIdx = /^\d{1,2}\s+/.test(l);
+        const hasRowIdx = /^\d{1,2}[.)]?\s+/.test(l);
         const cand = m[1];
-        if (hasRowIdx || /^[A-Z]{2,8}[\s-]?\d{1,5}[A-Z]?$/.test(cand) || this.splitGluedCodeOcr(cand)) {
+        const isDeptCode = /^[A-Z]{2,8}[\s-]?\d{1,5}[A-Z]?$/.test(cand);
+        const isKnownGlued = Boolean(this.splitGluedCodeOcr(cand));
+        // Avoid false split on wrapped title tail like "Fitness 3 2.0 0.0 2.0"
+        const looksLikeTitleTail = !hasRowIdx && !isDeptCode && !isKnownGlued;
+        if (!looksLikeTitleTail && (hasRowIdx || isDeptCode || isKnownGlued)) {
           isNewRow = true;
         }
       }
@@ -2731,13 +3453,21 @@ const ScheduleImporter = {
     }
     if (cur) records.push(cur);
 
-    // Strict time atom: requires :MM or AM/PM so section numbers like "2-2" NEVER match as times
     const tAtom = '(?:\\d{1,2}:\\d{2}\\s*(?:AM|PM)?|\\d{1,2}\\s*(?:AM|PM))';
     const timeRangeRe = new RegExp(`(${tAtom})\\s*(?:-|–|—|\\bto\\b)\\s*(${tAtom})`, 'gi');
     const parsed = [];
 
     for (const rec of records) {
-      const lineNoIdx = rec.raw.replace(/^\d{1,2}\s+/, '').trim();
+      // Strip inline Faculty: before parsing schedule or room
+      let line = rec.raw;
+      let prof = rec.professor || '';
+      const inlineFac = line.match(/Facu[li1t]+y\s*[:;.]?\s*([^\r\n]*)/i);
+      if (inlineFac) {
+        if (!prof && inlineFac[1].trim()) prof = inlineFac[1].trim();
+        line = line.slice(0, inlineFac.index).trim();
+      }
+
+      const lineNoIdx = line.replace(/^\d{1,2}[.)]?\s+/, '').trim();
       const firstTok = (lineNoIdx.split(/\s+/)[0] || '');
       let code = this.splitGluedCodeOcr(firstTok);
       let rest = lineNoIdx;
@@ -2746,7 +3476,7 @@ const ScheduleImporter = {
       } else {
         const cm = lineNoIdx.match(/^([A-Za-z]{2,8}[\s-]?\d{1,5}[A-Za-z]?)\b/);
         if (cm) {
-          code = cm[1].replace(/\s+/g, ' ').toUpperCase().trim();
+          code = this.cleanCourseCode(cm[1]);
           rest = lineNoIdx.slice(cm[0].length).trim();
         } else {
           code = `SUBJ ${parsed.length + 1}`;
@@ -2757,87 +3487,29 @@ const ScheduleImporter = {
       if (!timeMatches.length) continue;
 
       const beforeTimes = rest.slice(0, timeMatches[0].index);
-      const lastTm = timeMatches[timeMatches.length - 1];
-      const afterTimes = rest.slice(lastTm.index + lastTm[0].length);
-
-      // Ignore Lec / Lab / Unit numeric columns (e.g. "2.0 3.0 3.0" or OCR "20 30 30") & keep Unit count
       let units = 3;
       const unitMatches = Array.from(beforeTimes.matchAll(/\b(\d\.\d|\d0)\s+(\d\.\d|\d0)\s+(\d\.\d|\d0)\b/g));
       let titlePart = beforeTimes;
-      let schedPrefix = beforeTimes;
+      let schedSlice = rest;
       if (unitMatches.length) {
         const um = unitMatches[unitMatches.length - 1];
         const rawU = um[3];
         const uVal = (!rawU.includes('.') && rawU.endsWith('0')) ? Number(rawU) / 10 : Number(rawU);
         if (uVal >= 0.5 && uVal <= 9) units = uVal;
         titlePart = beforeTimes.slice(0, um.index).trim();
-        schedPrefix = beforeTimes.slice(um.index + um[0].length).trim();
+        schedSlice = rest.slice(um.index + um[0].length).trim();
       } else {
-        // Fallback: strip trailing day tokens from title
         titlePart = beforeTimes.replace(/\b(?:MWF|TTh|M\/W\/F|M\/W|T\/TH|T\/F|F\/F\/S|M\/TH|MON|TUE|WED|THU|FRI|SAT|SUN)\b.*$/i, '').replace(/[|,\t\-:]+$/g, '').trim();
       }
 
-      // Strip section codes like "2 - BSIT 2-2 -" or "BSIT2-2-" from schedPrefix
-      schedPrefix = schedPrefix.replace(/\b\d?\s*[-–]?\s*[A-Z]{2,6}\s*\d\s*[-–]\s*\d[A-Z]?\s*[-–]?\s*/gi, ' ').trim();
-      schedPrefix = schedPrefix.replace(/^[\s\-–/|]+|[\s\-–/|]+$/g, '');
-
-      let dayTokens = [];
-      const dm = schedPrefix.match(/(?:^|[\s\-–|])((?:SU|SUN|MON|TUE|WED|THU|FRI|SAT|TH|TU|SA|M|T|W|F|S)(?:\s*\/\s*(?:SU|SUN|MON|TUE|WED|THU|FRI|SAT|TH|TU|SA|M|T|W|F|S))*)\s*$/i);
-      if (dm) dayTokens = this.parseCompactDays(dm[1]);
-      if (!dayTokens.length) {
-        const fallbackTok = schedPrefix.split(/[\s,|]+/).reverse().find(t => this.parseCompactDays(t).length);
-        if (fallbackTok) dayTokens = this.parseCompactDays(fallbackTok);
-      }
-      if (!dayTokens.length) dayTokens = [1];
-
-      const timesParsed = timeMatches.map(tm => {
-        const eu = tm[2].toUpperCase();
-        const eap = eu.includes('PM') ? 'PM' : (eu.includes('AM') ? 'AM' : null);
-        const su = tm[1].toUpperCase();
-        const sap = su.includes('PM') ? 'PM' : (su.includes('AM') ? 'AM' : eap);
-        return {
-          startTime: this.parseTime24(tm[1], sap) || '09:00',
-          endTime: this.parseTime24(tm[2], eap) || '10:30'
-        };
-      });
-
-      // Extract Room / Link ONLY if an actual URL or explicit room/building identifier exists (never stray time/slash noise)
-      const urlM = afterTimes.match(/https?:\/\/[^\s|]+/i);
-      const roomM = afterTimes.match(/(?:(?:room|rm\.?|bldg\.?|lab|hall)\s*[A-Z0-9\-]+|\b[A-Z]{1,3}-\d{3,4}\b)/i);
-      const isOnline = Boolean(urlM || /\b(online|zoom|meet|teams|virtual)\b/i.test(afterTimes));
-      const loc = urlM ? urlM[0] : (roomM ? roomM[0].trim() : '');
-      const modality = isOnline ? 'online' : 'onsite';
-
-      const slots = [];
-      if (dayTokens.length === timesParsed.length) {
-        // Exact 1-to-1 pairing: e.g., T/F + 2 times, F/F/S + 3 times, M/TH + 2 times
-        for (let i = 0; i < timesParsed.length; i++) {
-          slots.push({
-            id: uid('sl'), days: [dayTokens[i]],
-            startTime: timesParsed[i].startTime, endTime: timesParsed[i].endTime,
-            modality, locationOrUrl: loc
-          });
-        }
-      } else if (timesParsed.length === 1) {
-        slots.push({
-          id: uid('sl'), days: Array.from(new Set(dayTokens)).sort((a, b) => a - b),
-          startTime: timesParsed[0].startTime, endTime: timesParsed[0].endTime,
-          modality, locationOrUrl: loc
-        });
-      } else {
-        for (let i = 0; i < timesParsed.length; i++) {
-          const d = dayTokens[i] != null ? dayTokens[i] : dayTokens[dayTokens.length - 1];
-          slots.push({
-            id: uid('sl'), days: [d],
-            startTime: timesParsed[i].startTime, endTime: timesParsed[i].endTime,
-            modality, locationOrUrl: loc
-          });
-        }
-      }
+      const seg = this.parseScheduleSegment(schedSlice, prof, '');
+      if (!seg.slots.length) continue;
 
       parsed.push({
-        id: uid('imp'), include: true, code, title: (titlePart || code).slice(0, 80),
-        units, professor: rec.professor || '', slots
+        id: uid('imp'), include: true, code,
+        title: (titlePart || code).slice(0, 90),
+        units, professor: seg.professor || prof,
+        slots: seg.slots
       });
     }
     return parsed;
@@ -2883,37 +3555,112 @@ const ScheduleImporter = {
     return out;
   },
 
-  // Upscale 2x & boost contrast grayscale on an offscreen canvas for dramatically better table OCR
-  preprocessForOcr(dataUrl) {
+  // Detect horizontal & vertical table gridlines on native pixels, erase them, and smoothly upscale 2.2x for accurate OCR
+  preprocessAndDetectTable(dataUrl) {
     return new Promise((resolve) => {
       const img = new Image();
       img.onload = () => {
         try {
-          const scale = img.width < 1500 ? 2 : 1;
-          const pad = 20;
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width * scale + pad * 2;
-          canvas.height = img.height * scale + pad * 2;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(img, pad, pad, img.width * scale, img.height * scale);
+          const nw = img.width, nh = img.height;
+          const probe = document.createElement('canvas');
+          probe.width = nw; probe.height = nh;
+          const pctx = probe.getContext('2d');
+          pctx.drawImage(img, 0, 0);
+          const pData = pctx.getImageData(0, 0, nw, nh).data;
 
-          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const d = imgData.data;
-          for (let i = 0; i < d.length; i += 4) {
-            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            const boosted = lum < 165 ? Math.max(0, (lum - 30) * 0.85) : 255;
-            d[i] = d[i + 1] = d[i + 2] = boosted;
+          // Compute grayscale buffer & check if dark-mode screenshot
+          const gray = new Uint8Array(nw * nh);
+          let sumLum = 0;
+          for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
+            const lum = Math.round(0.299 * pData[p] + 0.587 * pData[p + 1] + 0.114 * pData[p + 2]);
+            gray[i] = lum;
+            sumLum += lum;
           }
-          ctx.putImageData(imgData, 0, 0);
-          resolve(canvas.toDataURL('image/png'));
+          const isDarkImg = (sumLum / gray.length) < 110;
+          if (isDarkImg) {
+            for (let i = 0; i < gray.length; i++) gray[i] = 255 - gray[i];
+          }
+
+          // Detect thin light/medium gray table gridlines (70%+ of row/col within lum 120..242)
+          const hRaw = [];
+          for (let y = 0; y < nh; y++) {
+            let hits = 0;
+            const off = y * nw;
+            for (let x = 0; x < nw; x++) {
+              const v = gray[off + x];
+              if (v >= 115 && v <= 243) hits++;
+            }
+            if (hits / nw >= 0.70) hRaw.push(y);
+          }
+          const vRaw = [];
+          for (let x = 0; x < nw; x++) {
+            let hits = 0;
+            for (let y = 0; y < nh; y++) {
+              const v = gray[y * nw + x];
+              if (v >= 115 && v <= 243) hits++;
+            }
+            if (hits / nh >= 0.70) vRaw.push(x);
+          }
+
+          const cluster = (arr, gap = 6) => {
+            if (!arr.length) return [];
+            const groups = [[arr[0]]];
+            for (let i = 1; i < arr.length; i++) {
+              if (arr[i] - groups[groups.length - 1][groups[groups.length - 1].length - 1] <= gap) {
+                groups[groups.length - 1].push(arr[i]);
+              } else {
+                groups.push([arr[i]]);
+              }
+            }
+            return groups.map(g => Math.round(g.reduce((a, b) => a + b, 0) / g.length));
+          };
+
+          const hLines = cluster(hRaw, 6);
+          const vLines = cluster(vRaw, 6);
+          if (hLines.length && hLines[0] > 20) hLines.unshift(0);
+          if (hLines.length && nh - hLines[hLines.length - 1] > 20) hLines.push(nh - 1);
+          if (vLines.length && vLines[0] > 15) vLines.unshift(0);
+          if (vLines.length && nw - vLines[vLines.length - 1] > 15) vLines.push(nw - 1);
+
+          // Erase detected gridlines & apply smooth stroke-preserving grayscale contrast onto probe canvas
+          const outImg = pctx.createImageData(nw, nh);
+          const od = outImg.data;
+          for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
+            const v = gray[i];
+            // Only whiten light background/gridlines (> 218); preserve antialiased text strokes smoothly!
+            const stretched = v > 218 ? 255 : Math.max(0, Math.min(255, Math.round((v - 16) * (255 / 202))));
+            od[p] = od[p + 1] = od[p + 2] = stretched;
+            od[p + 3] = 255;
+          }
+          pctx.putImageData(outImg, 0, 0);
+
+          // Paint pure white over exact gridlines so Tesseract never sees '|' or '_' characters
+          pctx.fillStyle = '#ffffff';
+          hRaw.forEach(y => pctx.fillRect(0, Math.max(0, y - 1), nw, 3));
+          vRaw.forEach(x => pctx.fillRect(Math.max(0, x - 1), 0, 3, nh));
+
+          // Upscale 2.2x with padding for sharp small-font recognition
+          const scale = nw < 1400 ? 2.2 : 1.2;
+          const pad = 24;
+          const hi = document.createElement('canvas');
+          hi.width = Math.round(nw * scale + pad * 2);
+          hi.height = Math.round(nh * scale + pad * 2);
+          const hctx = hi.getContext('2d');
+          hctx.fillStyle = '#ffffff';
+          hctx.fillRect(0, 0, hi.width, hi.height);
+          hctx.imageSmoothingEnabled = true;
+          hctx.imageSmoothingQuality = 'high';
+          hctx.drawImage(probe, pad, pad, Math.round(nw * scale), Math.round(nh * scale));
+
+          resolve({
+            enhancedUrl: hi.toDataURL('image/png'),
+            grid: { hLines, vLines, scale, pad }
+          });
         } catch {
-          resolve(dataUrl);
+          resolve({ enhancedUrl: dataUrl, grid: null });
         }
       };
-      img.onerror = () => resolve(dataUrl);
+      img.onerror = () => resolve({ enhancedUrl: dataUrl, grid: null });
       img.src = dataUrl;
     });
   },
@@ -2923,7 +3670,7 @@ const ScheduleImporter = {
     reader.onload = async () => {
       this.previewImageUrl = reader.result;
       this.showPreviewImg = true;
-      this.statusMsg = 'Enhancing table photo & scanning text...';
+      this.statusMsg = 'Detecting table grid & scanning text...';
       this.render();
 
       if (navigator.onLine) {
@@ -2933,21 +3680,35 @@ const ScheduleImporter = {
               const s = document.createElement('script');
               s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
               s.onload = res; s.onerror = rej;
-              setTimeout(() => rej(new Error('OCR timeout')), 10000);
+              setTimeout(() => rej(new Error('OCR timeout')), 12000);
               document.head.appendChild(s);
             });
           }
           if (window.Tesseract) {
-            const enhanced = await this.preprocessForOcr(this.previewImageUrl);
-            const result = await window.Tesseract.recognize(enhanced, 'eng');
+            const { enhancedUrl, grid } = await this.preprocessAndDetectTable(this.previewImageUrl);
+            const result = await window.Tesseract.recognize(enhancedUrl, 'eng');
             const extracted = (result?.data?.text || '').trim();
             this.rawText = extracted;
-            const found = this.parseScheduleText(extracted);
+
+            // Path A: Exact table-cell extraction using detected gridlines + word bounding boxes
+            let found = [];
+            let usedGrid = false;
+            if (grid && grid.hLines && grid.hLines.length >= 3 && Array.isArray(result?.data?.words) && result.data.words.length) {
+              found = this.parseFromOcrGrid(result.data.words, grid);
+              if (found.length) usedGrid = true;
+            }
+            // Path B: Hardened text fallback
+            if (!found.length) {
+              found = this.parseScheduleText(extracted);
+            }
+
             if (found.length) {
               this.rows = found;
-              this.statusMsg = `Detected ${found.length} course${found.length === 1 ? '' : 's'} — review & edit slots below before saving.`;
+              this.statusMsg = usedGrid
+                ? `Table grid detected (${grid.hLines.length - 1} rows) · Extracted ${found.length} courses cleanly — review below.`
+                : `Detected ${found.length} course${found.length === 1 ? '' : 's'} — review & edit slots below before saving.`;
             } else {
-              this.statusMsg = 'Photo loaded. OCR could not align all columns — edit the extracted text or add rows manually below.';
+              this.statusMsg = 'Photo loaded. Auto-OCR found partial text — edit or add rows manually below.';
               if (!this.rows.length) this.addBlankRow();
             }
             this.render();
@@ -2956,7 +3717,7 @@ const ScheduleImporter = {
         } catch {}
       }
 
-      this.statusMsg = 'Photo pinned for reference (offline mode). Use + Add Row below while viewing your schedule.';
+      this.statusMsg = 'Photo pinned for reference (offline mode). Use + Add Course below while viewing your schedule.';
       if (!this.rows.length) this.addBlankRow();
       this.render();
     };
@@ -3228,6 +3989,7 @@ const ScheduleImporter = {
 
 const ScheduleView = {
   mode: 'month',
+  weekStyle: 'list', // 'list' | 'grid' (visual timetable board)
   selectedIso: null,
   calYear: null,
   calMonth: null,
@@ -3320,12 +4082,105 @@ const ScheduleView = {
     const dow = DateUtil.dow(this.selectedIso);
     const weekStart = DateUtil.addDays(this.selectedIso, dow === 0 ? -6 : 1 - dow);
     const days = Array.from({ length: 7 }, (_, i) => DateUtil.addDays(weekStart, i));
-    el.innerHTML = days.map(iso => {
-      const occs = ScheduleEngine.getDaySchedule(iso, semId);
-      if (!occs.length) return '';
-      return `<div class="section-head"><span class="section-title">${DateUtil.shortDay(iso)} · ${DateUtil.formatShort(iso)}</span></div>` +
-        occs.map(o => this.renderSessionCard(o, courseById)).join('');
-    }).join('') || '<div class="card muted">No weekly classes configured yet. Tap + Class to add your schedule.</div>';
+    const hasAny = Store.scoped('sessions').length > 0;
+
+    let contentHtml = '';
+    if (!hasAny) {
+      contentHtml = '<div class="card muted">No weekly classes configured yet. Tap + Class to add your schedule.</div>';
+    } else if (this.weekStyle === 'list') {
+      contentHtml = days.map(iso => {
+        const occs = ScheduleEngine.getDaySchedule(iso, semId);
+        if (!occs.length) return '';
+        return `<div class="section-head"><span class="section-title">${DateUtil.shortDay(iso)} · ${DateUtil.formatShort(iso)}</span></div>` +
+          occs.map(o => this.renderSessionCard(o, courseById)).join('');
+      }).join('') || '<div class="card muted">No classes this week.</div>';
+    } else {
+      // Visual Timetable Grid (Mon–Sun columns, time-scaled blocks, NO CLASSES on free days)
+      const sessions = Store.scoped('sessions');
+      let minMin = 7 * 60, maxMin = 20 * 60;
+      sessions.forEach(s => {
+        const sm = DateUtil.toMinutes(s.startTime);
+        const em = DateUtil.toMinutes(s.endTime);
+        if (sm < minMin) minMin = Math.floor(sm / 60) * 60;
+        if (em > maxMin) maxMin = Math.ceil(em / 60) * 60;
+      });
+      minMin = Math.max(6 * 60, Math.min(minMin, 8 * 60));
+      maxMin = Math.min(22 * 60, Math.max(maxMin, 19 * 60));
+      const totalMins = Math.max(60, maxMin - minMin);
+      const pxPerHr = 44;
+      const gridH = Math.round((totalMins / 60) * pxPerHr);
+      const topFor = (m) => ((m - minMin) / totalMins) * gridH;
+
+      const dayHeaders = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+      const colTemplate = '46px repeat(7, 1fr)';
+
+      const hourTicks = [];
+      const hourLines = [];
+      for (let m = minMin; m <= maxMin; m += 60) {
+        const y = topFor(m);
+        if (m < maxMin) {
+          const h24 = Math.floor(m / 60);
+          const h12 = h24 % 12 || 12;
+          const ap = h24 >= 12 ? 'p' : 'a';
+          hourTicks.push(`<div class="tt-time-tick" style="top:${(y + 9).toFixed(1)}px">${h12}${ap}</div>`);
+        }
+        hourLines.push(`<div class="${m === 720 ? 'tt-noon-line' : 'tt-hour-line'}" style="top:${y.toFixed(1)}px"></div>`);
+      }
+
+      const colHtml = days.map((iso) => {
+        const occs = ScheduleEngine.getDaySchedule(iso, semId).filter(o => o.status !== 'cancelled');
+        if (!occs.length) {
+          return `<div class="tt-day-col" style="height:${gridH}px">${hourLines.join('')}<div class="tt-no-class"><span>NO CLASSES</span></div></div>`;
+        }
+        const blocks = occs.map(occ => {
+          const c = courseById[occ.courseId];
+          const sm = DateUtil.toMinutes(occ.startTime);
+          const em = Math.max(sm + 30, DateUtil.toMinutes(occ.endTime));
+          const top = topFor(sm) + 2;
+          const h = Math.max(36, topFor(em) - topFor(sm) - 4);
+          const col = c?.accentColor || 'var(--teal-bright)';
+          const timeLbl = `${TimetableExporter.formatCompact12h(occ.startTime)} - ${TimetableExporter.formatCompact12h(occ.endTime)}`;
+          return `<button class="tt-block" data-occ="${occ.sessionId}|${occ.date}|${occ.originalDate || occ.date}" type="button" style="top:${top.toFixed(1)}px;height:${h.toFixed(1)}px;border-left:3.5px solid ${escHtml(col)};border-color:${escHtml(col)}">
+            <div class="tt-block-time">${escHtml(timeLbl)}</div>
+            <div class="tt-block-div" style="background:${escHtml(col)}"></div>
+            <div class="tt-block-title">${escHtml(c?.title || c?.code || 'Class')}</div>
+            ${h >= 66 ? `<div class="tt-block-sub">${escHtml(occ.locationOrUrl || c?.code || '')}</div>` : ''}
+          </button>`;
+        }).join('');
+        return `<div class="tt-day-col" style="height:${gridH}px">${hourLines.join('')}${blocks}</div>`;
+      }).join('');
+
+      contentHtml = `
+        <div class="tt-scroll" data-hscroll="1">
+          <div class="tt-board">
+            <div class="tt-head-row" style="grid-template-columns:${colTemplate}">
+              <div class="tt-head-cell" style="color:var(--text-3)">TIME</div>
+              ${dayHeaders.map(d => `<div class="tt-head-cell">${d}</div>`).join('')}
+            </div>
+            <div class="tt-body-grid" style="grid-template-columns:${colTemplate}">
+              <div class="tt-time-axis" style="height:${gridH}px">${hourTicks.join('')}</div>
+              ${colHtml}
+            </div>
+          </div>
+        </div>
+        <div class="muted-xs" style="text-align:center;margin-top:7px">Scroll horizontally to view all days · Tap any block to edit</div>
+      `;
+    }
+
+    el.innerHTML = `
+      <div class="row-between" style="margin-bottom:10px;gap:8px">
+        <div class="seg-bar cols-2" style="flex:1">
+          <button class="seg-btn ${this.weekStyle === 'list' ? 'active' : ''}" data-wstyle="list" type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:5px">${iconSvg('list', 13)} List</button>
+          <button class="seg-btn ${this.weekStyle === 'grid' ? 'active' : ''}" data-wstyle="grid" type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:5px">${iconSvg('grid', 13)} Timetable</button>
+        </div>
+        ${hasAny ? `<button class="btn-ghost btn-sm" id="btnExportTt" type="button" style="min-height:38px;border-radius:11px">${iconSvg('download', 14)} Photo</button>` : ''}
+      </div>
+      ${contentHtml}
+    `;
+
+    el.querySelectorAll('[data-wstyle]').forEach(b => { b.onclick = () => { this.weekStyle = b.dataset.wstyle; UI.renderTab(1); }; });
+    const expBtn = el.querySelector('#btnExportTt');
+    if (expBtn) expBtn.onclick = () => TimetableExporter.open();
     this.bindOccClicks(el);
   },
 
@@ -3522,7 +4377,6 @@ const ScheduleView = {
     };
   },
 
-  // Multi-Slot Schedule Editor (supports different times across multiple days on a single course + scroll preservation)
   openSessionForm(existing = null, defaultCourseId = null) {
     if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
     const courses = Store.scoped('courses');
@@ -3535,7 +4389,6 @@ const ScheduleView = {
     let slots = [];
 
     if (existing) {
-      // Load ALL existing recurring slots for this course so user can edit multiple days/times together!
       const sameCourse = Store.scoped('sessions').filter(s => s.courseId === courseId);
       slots = sameCourse.map(s => ({
         existingId: s.id, masterId: s.masterId || null,
@@ -4025,7 +4878,7 @@ const CoursesView = {
           </div>
           <div class="row-gap" style="margin-top:11px">
             <button class="btn-ghost btn-sm" id="btnOpenPerf" style="flex:1" type="button">${iconSvg('chart', 14)} Performance &amp; Grades Summary</button>
-            ${!Store.isReadOnly() && courses.length ? `<button class="btn-ghost btn-sm" id="btnQuickGradeTop" type="button">${iconSvg('plus', 13)} Grade</button>` : ''}
+            ${!Store.isReadOnly() && courses.length ? `<button class="btn-ghost btn-sm" id="btnQuickGradeTop" type="button">${iconSvg('plus', 13)} Score</button>` : ''}
           </div>
         </div>
       </div>
@@ -4214,7 +5067,7 @@ const CoursesView = {
           <strong style="display:block;font-size:15px">Performance &amp; Grades</strong>
           <span class="muted-xs">${escHtml(sem?.name || '')}</span>
         </div>
-        <button class="btn-primary btn-sm" id="btnPerfAddGrade" type="button">${iconSvg('plus', 13)} Grade</button>
+        <button class="btn-primary btn-sm" id="btnPerfAddGrade" type="button">${iconSvg('plus', 13)} Score</button>
       </div>
       <div class="sub-body">
         <div class="hero-card" style="padding:15px">
@@ -4299,7 +5152,7 @@ const CoursesView = {
     });
   },
 
-  // Fast Global Grade Input Sheet (for Sidebar "New Grade" shortcut & Quick Add)
+  // Fast Global Grade Input Sheet (for Sidebar "Input Score" shortcut & Quick Add)
   openQuickGrade(onDone = null) {
     if (Store.isReadOnly()) return UI.toast('Archived term is read-only', false);
     UI.setDrawer(false);
@@ -4318,7 +5171,7 @@ const CoursesView = {
       if (!crits.some(x => x.id === critId)) critId = crits[0]?.id || '';
       const curCrit = crits.find(x => x.id === critId);
 
-      const body = UI.openSheet('Log New Grade', `
+      const body = UI.openSheet('Input Score', `
         <div class="field">
           <label>Course</label>
           <button class="cselect-trigger" id="qgCourse" type="button">
@@ -4337,7 +5190,7 @@ const CoursesView = {
             <div class="field"><label>Earned</label><div class="input-wrap"><input class="input" id="qgEarned" type="number" step="0.5" data-calc="1" placeholder="45" /></div></div>
             <div class="field"><label>Max Points</label><div class="input-wrap"><input class="input" id="qgMax" type="number" step="0.5" data-calc="1" placeholder="50" /></div></div>
           </div>
-          <button class="btn-primary" id="btnSaveQg" style="width:100%" type="button">Save Grade Score</button>
+          <button class="btn-primary" id="btnSaveQg" style="width:100%" type="button">Save Score</button>
         ` : `
           <div class="card muted" style="padding:12px">
             <strong>${escHtml(c.code)}</strong> has no grading criteria set yet.
@@ -7194,7 +8047,10 @@ const SettingsHub = {
 
         <div class="card" style="padding:6px 13px">
           <div class="switch-row">
-            <div><strong style="font-size:13px">Dark Mode</strong><div class="muted-xs">Neutral charcoal theme</div></div>
+            <div class="row-gap">
+              <span class="ic" style="color:var(--teal-text)">${iconSvg(AppMeta.theme === 'dark' ? 'moon' : 'sun', 18)}</span>
+              <div><strong style="font-size:13px">${AppMeta.theme === 'dark' ? 'Dark Mode' : 'Light Mode'}</strong><div class="muted-xs">Switch appearance theme</div></div>
+            </div>
             <button class="toggle ${AppMeta.theme === 'dark' ? 'on' : ''}" id="setThemeTog" type="button"></button>
           </div>
           <div class="switch-row">
@@ -7384,7 +8240,7 @@ const SettingsHub = {
   }
 };
 
-// Push-Slide Sidebar Drawer — Shortcuts (New Task / New Schedule / New Grade) + Expandable Sections (Chevrons ONLY on expandable groups)
+// Push-Slide Sidebar Drawer — Shortcuts (New Task / New Schedule / Input Score) + Expandable Sections (Chevrons ONLY on expandable groups)
 const drawerGroups = {
   views: true,
   tools: false,
@@ -7425,7 +8281,7 @@ Modules.drawerRenderer = (container) => {
       </button>
       <button class="drawer-tile" id="drNewGrade" type="button">
         <span class="ic" style="color:var(--cyan)">${iconSvg('award', 22)}</span>
-        <span>New Grade</span>
+        <span>Input Score</span>
       </button>
     </div>
 
@@ -7499,7 +8355,7 @@ Modules.drawerRenderer = (container) => {
     </button>
     ${drawerGroups.settings ? `
       <div class="drawer-indent">
-        <button class="drawer-row" id="drTheme" type="button"><span>Theme</span><span class="badge">${AppMeta.theme}</span></button>
+        <button class="drawer-row" id="drTheme" type="button"><span class="row-gap">${iconSvg(AppMeta.theme === 'dark' ? 'moon' : 'sun', 18)}<span>${AppMeta.theme === 'dark' ? 'Dark Mode' : 'Light Mode'}</span></span><span class="badge">${AppMeta.theme === 'dark' ? 'Dark' : 'Light'}</span></button>
         <button class="drawer-row" id="drChHist" type="button"><span class="row-gap">${iconSvg('history', 18)}<span>Change History</span></span></button>
         <button class="drawer-row" id="drSettings" type="button"><span class="row-gap">${iconSvg('sliders', 18)}<span>Settings, Sync &amp; Backup</span></span></button>
       </div>
@@ -7554,7 +8410,7 @@ Modules.onQuickAdd = () => {
       </button>
       <button class="qa-tile" id="qaGrade" type="button">
         <span class="qa-icon" style="background:rgba(6,182,212,0.16);color:var(--cyan)">${iconSvg('award', 20)}</span>
-        <div><strong style="display:block;font-size:13.5px">New Grade</strong><span class="muted-xs">Log a score fast</span></div>
+        <div><strong style="display:block;font-size:13.5px">Input Score</strong><span class="muted-xs">Log a score fast</span></div>
       </button>
     </div>
     <button class="btn-ghost" id="qaPaste" style="width:100%;margin-top:10px" type="button">${iconSvg('paste', 15)} Smart Paste Multiple Tasks</button>

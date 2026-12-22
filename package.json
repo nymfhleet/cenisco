@@ -1,7 +1,7 @@
 {
   "name": "cenisco",
-  "version": "1.3.0",
-  "versionCode": 10300,
+  "version": "1.3.1",
+  "versionCode": 10301,
   "private": true,
   "type": "module",
   "scripts": {
